@@ -2,7 +2,7 @@ import { versionedStore } from "../../../adapters/memory/versionedStore.ts"
 import type { ChargeId, Sku } from "../../../core/brand.ts"
 import { emptyStock, LoadStock, SaveStock, type StockItem } from "../../../core/inventory/index.ts"
 import { LoadOrder, SaveOrder, type Order } from "../../../core/orders/index.ts"
-import { CapturePayment, RefundPayment } from "../../../core/payments/index.ts"
+import { CapturePayment, VoidAuthorization } from "../../../core/payments/index.ts"
 import { err, ok } from "../../../core/result.ts"
 import { All, AwaitAny, Now, SleepUntil, type Request } from "../../../core/workflow/index.ts"
 import { chargeId, quantity } from "../orders/fixtures.ts"
@@ -18,9 +18,12 @@ export type WorldOptions = {
   readonly orders?: readonly Order[]
   readonly stock?: readonly { readonly sku: Sku; readonly onHand: number }[]
   readonly awaited?: AwaitScript
-  readonly capture?: "ok" | "declined" | "unavailable"
+  /** `unavailable` gets no answer and charges nothing; `unavailableCharged` gets no answer although the provider charged. */
+  readonly capture?: "ok" | "declined" | "unavailable" | "unavailableCharged"
   /** The n-th storage request (0-based, counting every `orders/*` and `inventory/*` request) answers Unavailable; "applied" saves first. */
   readonly blips?: ReadonlyMap<number, Blip>
+  /** The first n voids of an authorization get no answer and refund nothing, as a provider outage would. */
+  readonly voidsWithoutAnswer?: number
   /** Runs when a capture is answered `ok`: lets a test interfere the way another actor would. */
   readonly onCapture?: (world: World) => void
   readonly nowEpochMillis?: number
@@ -53,7 +56,7 @@ export const makeWorld = (options: WorldOptions = {}) => {
   const requests: Request[] = []
   const charges: Charge[] = []
   const refunds: ChargeId[] = []
-  const state = { storageRequests: 0 }
+  const state = { storageRequests: 0, voidRequests: 0 }
 
   const answerStorage = (request: Request): unknown => {
     switch (request.type) {
@@ -92,15 +95,31 @@ export const makeWorld = (options: WorldOptions = {}) => {
     return script === "timeout" ? err({ tag: "Timeout" }) : ok(script)
   }
 
-  const capture = (request: Request): unknown => {
+  const charge = (request: Request): Charge => {
     const { authorizationId, amountCents } = request.payload as { authorizationId: string; amountCents: number }
+    const charged = { chargeId: chargeId(`charge-${charges.length + 1}`), authorizationId, amountCents }
+    charges.push(charged)
+    return charged
+  }
+
+  const capture = (request: Request): unknown => {
     const mode = options.capture ?? "ok"
     if (mode === "declined") return err({ tag: "PaymentDeclined" })
     if (mode === "unavailable") return unavailable(request)
-    const charge = { chargeId: chargeId(`charge-${charges.length + 1}`), authorizationId, amountCents }
-    charges.push(charge)
+    const charged = charge(request)
+    if (mode === "unavailableCharged") return unavailable(request)
     options.onCapture?.(world)
-    return ok({ chargeId: charge.chargeId })
+    return ok({ chargeId: charged.chargeId })
+  }
+
+  /** Refunds every charge made against the authorization, once. */
+  const voidAuthorization = (request: Request, authorizationId: string): unknown => {
+    state.voidRequests += 1
+    if (state.voidRequests <= (options.voidsWithoutAnswer ?? 0)) return unavailable(request)
+    charges
+      .filter((charged) => charged.authorizationId === authorizationId && !refunds.includes(charged.chargeId))
+      .forEach((charged) => refunds.push(charged.chargeId))
+    return ok(undefined)
   }
 
   const respond = (request: Request): unknown => {
@@ -116,9 +135,8 @@ export const makeWorld = (options: WorldOptions = {}) => {
         return awaited()
       case CapturePayment.type:
         return capture(request)
-      case RefundPayment.type:
-        refunds.push((request.payload as { chargeId: ChargeId }).chargeId)
-        return ok(undefined)
+      case VoidAuthorization.type:
+        return voidAuthorization(request, (request.payload as { authorizationId: string }).authorizationId)
       default:
         return storage(request)
     }

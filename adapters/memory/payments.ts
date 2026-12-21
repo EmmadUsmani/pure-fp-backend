@@ -1,5 +1,5 @@
 import { ChargeId, type Cents, type IdempotencyKey, type OrderId } from "../../core/brand.ts"
-import { CapturePayment, RefundPayment } from "../../core/payments/index.ts"
+import { CapturePayment, RefundPayment, VoidAuthorization } from "../../core/payments/index.ts"
 import { err, ok } from "../../core/result.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
 
@@ -14,13 +14,16 @@ export type MemoryPaymentProvider = {
   readonly handlers: Handlers
   /** Customer-side approval: returns the id the checkout later captures against. */
   authorize(orderId: OrderId): string
-  /** The authorization is refused from now on: capturing it is declined. */
+  /** The authorization is refused from now on: capturing it is declined. Voiding an authorization does the same, and refunds its charges. */
   decline(authorizationId: string): void
   charges(): readonly MemoryCharge[]
   refunds(): readonly ChargeId[]
 }
 
-/** A fake payment provider. A capture repeated with the same idempotency key returns the first charge and charges nothing more. */
+/**
+ * A fake payment provider. A capture repeated with the same idempotency key returns the first charge and charges
+ * nothing more; voiding an authorization refunds every charge made against it, once.
+ */
 export const memoryPaymentProvider = (): MemoryPaymentProvider => {
   const authorizations = new Map<string, { readonly orderId: OrderId; declined: boolean }>()
   const charges = new Map<IdempotencyKey, MemoryCharge>()
@@ -44,6 +47,14 @@ export const memoryPaymentProvider = (): MemoryPaymentProvider => {
       }),
       handler(RefundPayment, async ({ chargeId }) => {
         refunded.add(chargeId)
+        return ok(undefined)
+      }),
+      handler(VoidAuthorization, async ({ authorizationId }) => {
+        const authorization = authorizations.get(authorizationId)
+        if (authorization !== undefined) authorization.declined = true
+        charges.forEach((charge) => {
+          if (charge.authorizationId === authorizationId) refunded.add(charge.chargeId)
+        })
         return ok(undefined)
       }),
     ),
