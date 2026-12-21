@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+*.bin
+*_TTrace_*
+.DS_Store

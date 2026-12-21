@@ -1,0 +1,28 @@
+{
+  "name": "pure-fp-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A TypeScript backend framework where every operation is a pure-functional workflow, run durably when it needs to be.",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "tla": "tla \"models/**/*.tla.ts\" -noGenerateSpecTE",
+    "check": "pnpm typecheck && pnpm test && pnpm tla"
+  },
+  "volta": {
+    "node": "26.15.1",
+    "pnpm": "10.34.10"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "fast-check": "5.0.1",
+    "tla": "0.0.24",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
