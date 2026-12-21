@@ -64,6 +64,8 @@ export default defineConfig(
       },
     },
     rules: {
+      // Handlers are async by contract (`Promise<Result>`); in-memory ones legitimately never await.
+      "@typescript-eslint/require-await": "off",
       // A `default` case must not hide a union member that was never handled.
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
