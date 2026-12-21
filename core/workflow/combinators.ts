@@ -1,6 +1,14 @@
 import { err, ok, type Result } from "../result.ts"
 import { Now } from "./builtins.ts"
-import { All, AwaitAny, Compensate, isCompensate, SleepUntil, type AwaitAnyTimeout } from "./framework.ts"
+import {
+  All,
+  AwaitAny,
+  Compensate,
+  isCompensate,
+  SleepUntil,
+  type AwaitAnyTimeout,
+  type Undo,
+} from "./framework.ts"
 import type { Outcome, Request, Unavailable, ValueOf } from "./request.ts"
 import { call } from "./workflow.ts"
 
@@ -101,12 +109,52 @@ export function* awaitSignal<const Name extends string>(
 /**
  * Performs `request`; when it succeeds, registers `undo(value)` with the enclosing `saga` so a later
  * failure can reverse it. Must run inside a `saga`: the marker is meaningless to any interpreter.
+ * The undo request must be idempotent: the saga retries it until it succeeds, and a replay may run it again.
  */
 export function* withCompensation<R extends Request>(
   request: R,
   undo: (value: ValueOf<R>) => Request,
 ): Generator<Request, Outcome<R>, unknown> {
   const outcome = yield* call(request)
-  if (outcome.ok) yield Compensate.make({ undo: undo(outcome.value) })
+  if (outcome.ok) yield* compensateWith(function* () { return yield* call(undo(outcome.value)) })
   return outcome
+}
+
+/**
+ * Registers `undo` with the enclosing `saga`, for a step that was itself a sub-workflow (so there is no single
+ * request to reverse). Call it after the step succeeded. The saga re-runs `undo` from the start until it returns
+ * `ok`, so it must be deterministic and idempotent: a retry, or a replay, may run it more than once.
+ */
+export function* compensateWith(undo: Undo): Generator<Request, void, unknown> {
+  yield Compensate.make({ undo })
+}
+
+export const INITIAL_BACKOFF_MILLIS = 1_000
+const MAX_BACKOFF_MILLIS = 60_000
+
+/** The sleep after `millis`: doubled, capped at 60 s. */
+export const nextBackoff = (millis: number): number => Math.min(millis * 2, MAX_BACKOFF_MILLIS)
+
+function* retrying<E, Transient extends E, A>(
+  step: () => Generator<Request, Result<E, A>, unknown>,
+  isTransient: (error: E) => error is Transient,
+  backoffMillis: number,
+): Generator<Request, Result<Exclude<E, Transient>, A>, unknown> {
+  const result = yield* step()
+  if (result.ok || !isTransient(result.error)) return result as Result<Exclude<E, Transient>, A>
+  yield* sleep(backoffMillis)
+  return yield* retrying(step, isTransient, nextBackoff(backoffMillis))
+}
+
+/**
+ * Runs `step` until it stops failing with a transient error, sleeping between attempts (1 s, doubling, capped
+ * at 60 s). Returns the first `ok`, or the first error `isTransient` rejects, so only permanent errors remain
+ * in the result type. It retries forever, so a durable workflow's own storage steps survive a blip.
+ * `step` runs again from the start each time: it must be idempotent.
+ */
+export function* retryUntilOk<E, Transient extends E, A>(
+  step: () => Generator<Request, Result<E, A>, unknown>,
+  isTransient: (error: E) => error is Transient,
+): Generator<Request, Result<Exclude<E, Transient>, A>, unknown> {
+  return yield* retrying(step, isTransient, INITIAL_BACKOFF_MILLIS)
 }

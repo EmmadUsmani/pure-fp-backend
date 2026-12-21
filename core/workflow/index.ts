@@ -12,11 +12,13 @@ export {
 } from "./request.ts"
 export { call, defineWorkflow, type Durability, type Workflow, type WorkflowBody } from "./workflow.ts"
 export { NewId, Now } from "./builtins.ts"
-export { All, AwaitAny, Compensate, SleepUntil, type AwaitAnyTimeout } from "./framework.ts"
+export { All, AwaitAny, Compensate, SleepUntil, type AwaitAnyTimeout, type Undo } from "./framework.ts"
 export {
   all,
   awaitAny,
   awaitSignal,
+  compensateWith,
+  retryUntilOk,
   sleep,
   sleepUntil,
   withCompensation,
