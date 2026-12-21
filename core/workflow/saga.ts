@@ -1,21 +1,17 @@
 import type { Result } from "../result.ts"
-import { sleep } from "./combinators.ts"
-import { isCompensate } from "./framework.ts"
+import { INITIAL_BACKOFF_MILLIS, nextBackoff, sleep } from "./combinators.ts"
+import { isCompensate, type Undo } from "./framework.ts"
 import type { Request } from "./request.ts"
-import { call } from "./workflow.ts"
 
-const INITIAL_BACKOFF_MILLIS = 1_000
-const MAX_BACKOFF_MILLIS = 60_000
-
-/** Retries one undo until it succeeds, sleeping with exponential backoff (1 s doubling, capped at 60 s) between attempts. */
-function* undoUntilSucceeds(undo: Request, backoffMillis: number): Generator<Request, void, unknown> {
-  const outcome = yield* call(undo)
+/** Re-runs one undo until it succeeds, sleeping with exponential backoff (1 s doubling, capped at 60 s) between attempts. */
+function* undoUntilSucceeds(undo: Undo, backoffMillis: number): Generator<Request, void, unknown> {
+  const outcome = yield* undo()
   if (outcome.ok) return
   yield* sleep(backoffMillis)
-  yield* undoUntilSucceeds(undo, Math.min(backoffMillis * 2, MAX_BACKOFF_MILLIS))
+  yield* undoUntilSucceeds(undo, nextBackoff(backoffMillis))
 }
 
-function* runUndos(undos: readonly Request[]): Generator<Request, void, unknown> {
+function* runUndos(undos: readonly Undo[]): Generator<Request, void, unknown> {
   const [latest, ...earlier] = undos
   if (latest === undefined) return
   yield* undoUntilSucceeds(latest, INITIAL_BACKOFF_MILLIS)
@@ -26,7 +22,7 @@ function* runUndos(undos: readonly Request[]): Generator<Request, void, unknown>
 function* run<E, A>(
   body: Generator<Request, Result<E, A>, unknown>,
   step: IteratorResult<Request, Result<E, A>>,
-  undos: readonly Request[],
+  undos: readonly Undo[],
 ): Generator<Request, Result<E, A>, unknown> {
   if (step.done === true) {
     if (!step.value.ok) yield* runUndos(undos)
@@ -41,10 +37,12 @@ function* run<E, A>(
  *
  * Every request the body yields is forwarded upward and its outcome fed back; `Compensate` markers are
  * intercepted and never reach the interpreter. On `err`, the registered undos run in reverse order, each
- * retried until it succeeds (any non-ok outcome is retried after a `sleep` that doubles from 1 s up to 60 s),
+ * re-run until it returns `ok` (any `err` is retried after a `sleep` that doubles from 1 s up to 60 s),
  * and then the body's original `err` is returned. On `ok` the undos are discarded.
  *
- * Undo requests must be idempotent: a retry, or a replay, may run one more than once. Compensation retries
+ * An undo is a thunk returning a sub-workflow, not a stored request: the stack lives only in this generator,
+ * and a replay rebuilds it because the body registers the same undos again. Undos must therefore be
+ * deterministic and idempotent: a retry, or a replay, may run one more than once. Compensation retries
  * forever by design; the model checker relies on that as a fairness assumption (an undo eventually succeeds).
  */
 export function* saga<E, A>(body: Generator<Request, Result<E, A>, unknown>): Generator<Request, Result<E, A>, unknown> {
