@@ -72,3 +72,9 @@ The output names the violated invariant or property, then lists the shortest seq
 ## Bounds
 
 The model only explores the values in its pools, so a bug that needs a different value is not found. To widen the search, add a literal to a pool type in `models/orders.tla.ts`; each addition multiplies the state count. The checkout model's bounds are described in its own section.
+
+## Stock race (`models/stockRace.tla.ts`)
+
+Two checkouts race for the last unit of one SKU. Each runs the real `reserveStock` inside the real `saga`, driven through the real `replay` with its own history, against one shared fake store holding a `StockItem` and a version. `inventory/Load` returns the item and its version; `inventory/Save` succeeds only while `expectedVersion` is still the stored version, otherwise it answers `VersionConflict`. `stepA()` and `stepB()` answer each instance's next request, so every interleaving of loads and saves is explored (14 distinct states, under a second).
+
+Invariants: `neverOversold` and `atMostOneHoldWins` (never more than the one unit held), `outcomeMatchesHolds` (an instance that reported success holds the unit; one that failed holds nothing), `loserFailsCleanly` (exactly one reserved, the other got `InsufficientStock`) and `replayIsDeterministic`; `bothFinish` is the liveness property, with both steps fair. As a check on the model itself, a store that ignores `expectedVersion` (last write wins) makes both instances report success while only one hold survives, which violates `outcomeMatchesHolds`.
