@@ -1,6 +1,15 @@
-import { Cause, Effect, Schedule } from "effect"
-import { stepKey, type Outcome, type Request, type Unavailable } from "../../core/workflow/index.ts"
-import { err, type Result } from "../../core/result.ts"
+import { Cause, Clock, Effect, Schedule } from "effect"
+import {
+  All,
+  AwaitAny,
+  Compensate,
+  SleepUntil,
+  stepKey,
+  type Outcome,
+  type Request,
+  type Unavailable,
+} from "../../core/workflow/index.ts"
+import { err, ok, type Result } from "../../core/result.ts"
 import type { Handler, HandlerContext, Handlers } from "./handler.ts"
 import { policyFor, type RetryPolicies, type RetryPolicy } from "./policy.ts"
 
@@ -66,9 +75,79 @@ const withRetries = (
     )
   })
 
+type FrameworkRequestRunner = (
+  handlers: Handlers,
+  policies: RetryPolicies | undefined,
+  step: StepContext,
+  request: Request,
+) => Effect.Effect<Outcome<Request>>
+
+const settledFramework = (outcome: Outcome<Request>): Settled => ({
+  outcome,
+  attempts: 0,
+  label: outcome.ok ? "ok" : "unavailable",
+})
+
+/** Runs every item concurrently; item `i` of the step at path `p` is its own step at `${p}.${i}`. */
+const runAll: FrameworkRequestRunner = (handlers, policies, step, request) => {
+  const { requests } = (request as ReturnType<typeof All.make>).payload
+  return Effect.forEach(
+    requests,
+    (item, index) => interpret(handlers, policies, { workflowId: step.workflowId, path: `${step.path}.${index}` }, item),
+    { concurrency: "unbounded" },
+  ).pipe(Effect.map((outcomes) => ok(outcomes)))
+}
+
+/** Ephemeral sleep: waits in-process on Effect's clock. A durable runner parks the instance instead. */
+const runSleepUntil: FrameworkRequestRunner = (_handlers, _policies, _step, request) => {
+  const { epochMillis } = (request as ReturnType<typeof SleepUntil.make>).payload
+  return Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis
+    yield* Effect.sleep(Math.max(epochMillis - now, 0))
+    return ok(undefined)
+  })
+}
+
+const refuse =
+  (detail: string): FrameworkRequestRunner =>
+  (_handlers, _policies, _step, request) =>
+    Effect.succeed(unavailable(request.type, detail))
+
+/** The framework's own requests, answered by the interpreter itself instead of an adapter's handler. */
+const frameworkRunners: Readonly<Record<string, FrameworkRequestRunner>> = {
+  [All.type]: runAll,
+  [SleepUntil.type]: runSleepUntil,
+  [AwaitAny.type]: refuse("signals require a durable workflow"),
+  [Compensate.type]: refuse("compensation registered outside a saga"),
+}
+
+const settleHandler = (
+  handlers: Handlers,
+  policies: RetryPolicies | undefined,
+  step: StepContext,
+  request: Request,
+  idempotencyKey: ReturnType<typeof stepKey>,
+): Effect.Effect<Settled> => {
+  // `Handlers` is typed `Handler<never, …>` so any handler fits; the payload is unknown here by design.
+  const run = handlers[request.type] as Handler<unknown, unknown, unknown> | undefined
+  return run === undefined
+    ? Effect.succeed({
+        outcome: unavailable(request.type, `no handler for ${request.type}`),
+        attempts: 0,
+        label: "unavailable",
+      })
+    : withRetries(
+        run,
+        request,
+        { workflowId: step.workflowId, path: step.path, idempotencyKey },
+        policyFor(policies, request.type),
+      )
+}
+
 /**
- * Carries out one request against its handler: retries rejections and timeouts with exponential
- * backoff, passes domain results through untouched and reports exhaustion as `Unavailable`.
+ * Carries out one request. Framework requests (`All`, `SleepUntil`, `AwaitAny`, `Compensate`) are
+ * answered here; every other request goes to its handler: rejections and timeouts are retried with
+ * exponential backoff, domain results pass through untouched and exhaustion is reported as `Unavailable`.
  * The returned effect never fails.
  */
 export const interpret = (
@@ -78,21 +157,11 @@ export const interpret = (
   request: Request,
 ): Effect.Effect<Outcome<Request>> => {
   const idempotencyKey = stepKey(step.workflowId, step.path)
-  // `Handlers` is typed `Handler<never, …>` so any handler fits; the payload is unknown here by design.
-  const run = handlers[request.type] as Handler<unknown, unknown, unknown> | undefined
+  const runFramework = frameworkRunners[request.type]
   const settled: Effect.Effect<Settled> =
-    run === undefined
-      ? Effect.succeed({
-          outcome: unavailable(request.type, `no handler for ${request.type}`),
-          attempts: 0,
-          label: "unavailable",
-        })
-      : withRetries(
-          run,
-          request,
-          { workflowId: step.workflowId, path: step.path, idempotencyKey },
-          policyFor(policies, request.type),
-        )
+    runFramework === undefined
+      ? settleHandler(handlers, policies, step, request, idempotencyKey)
+      : runFramework(handlers, policies, step, request).pipe(Effect.map(settledFramework))
   return Effect.gen(function* () {
     const { outcome, attempts, label } = yield* settled
     yield* Effect.annotateCurrentSpan({ "request.attempts": attempts, "request.outcome": label })
