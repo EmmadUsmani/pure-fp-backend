@@ -1,0 +1,141 @@
+import type { ChargeId, OrderId } from "../brand.ts"
+import { commitStock, reserveStock, type ReservedHold } from "../inventory/index.ts"
+import {
+  handleOrderCommand,
+  LoadOrder,
+  type CancelReason,
+  type NonEmptyArray,
+  type Order,
+  type OrderError,
+  type TooMuchContention,
+} from "../orders/index.ts"
+import { CapturePayment, RefundPayment, type PaymentDeclined } from "../payments/index.ts"
+import { err, ok, type Result } from "../result.ts"
+import {
+  all,
+  awaitAny,
+  call,
+  defineWorkflow,
+  Now,
+  retryUntilOk,
+  saga,
+  withCompensation,
+  type Request,
+  type Unavailable,
+} from "../workflow/index.ts"
+
+export type CheckoutInput = { readonly orderId: OrderId }
+export type CheckoutOutput = { readonly orderId: OrderId; readonly chargeId: ChargeId }
+
+export type CheckoutError =
+  | { readonly tag: "NotPending"; readonly status: Order["status"] }
+  | { readonly tag: "OutOfStock" }
+  | { readonly tag: "PaymentTimeout" }
+  | { readonly tag: "CancelledByCustomer" }
+  | { readonly tag: "InvalidAuthorization" }
+  | PaymentDeclined
+  /** The capture got no answer: whether the customer was charged is unknown and needs reconciling with the provider. */
+  | Unavailable
+  | OrderError
+
+type Checkout<A> = Generator<Request, Result<CheckoutError, A>, unknown>
+
+const PAYMENT_WINDOW_MILLIS = 30 * 60 * 1_000
+
+const isTransient = <E extends { readonly tag: string }>(
+  error: E,
+): error is Extract<E, Unavailable | TooMuchContention> => error.tag === "Unavailable" || error.tag === "TooMuchContention"
+
+/** A storage step of this workflow: a blip is retried with backoff instead of aborting the saga. */
+const durably = <E extends { readonly tag: string }, A>(step: () => Generator<Request, Result<E, A>, unknown>) =>
+  retryUntilOk(step, isTransient)
+
+const nonEmpty = <A>(items: readonly A[]): NonEmptyArray<A> | undefined => {
+  const [head, ...tail] = items
+  return head === undefined ? undefined : [head, ...tail]
+}
+
+const authorizationIdOf = (payload: unknown): string | undefined =>
+  typeof payload === "object" &&
+  payload !== null &&
+  "authorizationId" in payload &&
+  typeof payload.authorizationId === "string" &&
+  payload.authorizationId.length > 0
+    ? payload.authorizationId
+    : undefined
+
+/** Cancels the order and fails with `error`. The cancel is best effort: the order may already be cancelled. */
+function* abort(orderId: OrderId, reason: CancelReason, error: CheckoutError): Checkout<never> {
+  yield* durably(() => handleOrderCommand(orderId, { type: "CancelOrder", reason }))
+  return err(error)
+}
+
+function* awaitAuthorization(orderId: OrderId): Checkout<string> {
+  const now = yield* durably(() => call(Now.make()))
+  if (!now.ok) return now
+  const signal = yield* durably(() =>
+    awaitAny(["payment.authorized", "order.cancelled"], {
+      deadlineEpochMillis: now.value.epochMillis + PAYMENT_WINDOW_MILLIS,
+    }),
+  )
+  if (!signal.ok) return yield* abort(orderId, "paymentTimeout", { tag: "PaymentTimeout" })
+  if (signal.value.signal === "order.cancelled") {
+    return yield* abort(orderId, "customer", { tag: "CancelledByCustomer" })
+  }
+  const authorizationId = authorizationIdOf(signal.value.payload)
+  return authorizationId === undefined
+    ? yield* abort(orderId, "paymentFailed", { tag: "InvalidAuthorization" })
+    : ok(authorizationId)
+}
+
+function* capture(order: Order, authorizationId: string, holds: NonEmptyArray<ReservedHold>): Checkout<CheckoutOutput> {
+  const captured = yield* withCompensation(
+    CapturePayment.make({ orderId: order.id, authorizationId, amountCents: order.totalCents, holds }),
+    ({ chargeId }) => RefundPayment.make({ chargeId }),
+  )
+  if (!captured.ok) return yield* abort(order.id, "paymentFailed", captured.error)
+  const { chargeId } = captured.value
+
+  const paid = yield* durably(() => handleOrderCommand(order.id, { type: "MarkPaid", chargeId }))
+  if (!paid.ok) return yield* abort(order.id, "paymentFailed", paid.error)
+
+  // Past the point of no return: the charge stands, so a hold that cannot be committed is not undone.
+  yield* all(holds.map((hold) => durably(() => commitStock(hold))))
+  return ok({ orderId: order.id, chargeId })
+}
+
+function* reserveAndPay(order: Order): Checkout<CheckoutOutput> {
+  const reservations = yield* all(order.lines.map((line) => durably(() => reserveStock(order.id, line))))
+  if (reservations.some((reservation) => !reservation.ok)) return yield* abort(order.id, "outOfStock", { tag: "OutOfStock" })
+  const holds = nonEmpty(reservations.flatMap((reservation) => (reservation.ok ? [reservation.value] : [])))
+  if (holds === undefined) return err({ tag: "EmptyOrder" })
+
+  const [first, ...rest] = holds
+  const marked = yield* durably(() =>
+    handleOrderCommand(order.id, { type: "MarkReserved", holdIds: [first.holdId, ...rest.map((hold) => hold.holdId)] }),
+  )
+  if (!marked.ok) return marked
+
+  const authorizationId = yield* awaitAuthorization(order.id)
+  return authorizationId.ok ? yield* capture(order, authorizationId.value, holds) : authorizationId
+}
+
+function* checkoutSteps(input: CheckoutInput): Checkout<CheckoutOutput> {
+  const loaded = yield* durably(() => call(LoadOrder.make({ orderId: input.orderId })))
+  if (!loaded.ok) return loaded
+  const { order } = loaded.value
+  if (order === undefined) return err({ tag: "OrderNotFound" })
+  if (order.status !== "pending") return err({ tag: "NotPending", status: order.status })
+  return yield* reserveAndPay(order)
+}
+
+/**
+ * Takes a pending order to paid: reserve every line in parallel, wait up to 30 minutes for the payment to be
+ * authorized (or the customer to cancel), capture it, then mark the order paid and commit the holds.
+ * Any failure cancels the order, and the enclosing `saga` releases the holds and refunds a charge.
+ * Every storage step retries on a transient error, so a blip never aborts the saga half-way.
+ */
+export const checkout = defineWorkflow(
+  { name: "checkout", durability: "durable" },
+  (input: CheckoutInput): Checkout<CheckoutOutput> => saga(checkoutSteps(input)),
+)
