@@ -41,4 +41,5 @@ export const cancel = (order: PendingOrder | ReservedOrder, reason: CancelReason
   status: "cancelled",
   reason,
   cancelledFrom: order.status,
+  holdIds: order.status === "reserved" ? order.holdIds : [],
 })

@@ -23,8 +23,14 @@ describe("typed transitions", () => {
     expect(shipped).toEqual({ ...paid, status: "shipped", shipmentId: shipment })
   })
 
-  it("record where a cancelled order was cancelled from", () => {
-    expect(cancelledFromPending).toEqual({ ...pending, status: "cancelled", reason: "customer", cancelledFrom: "pending" })
+  it("record where a cancelled order was cancelled from, keeping its holds for compensation", () => {
+    expect(cancelledFromPending).toEqual({
+      ...pending,
+      status: "cancelled",
+      reason: "customer",
+      cancelledFrom: "pending",
+      holdIds: [],
+    })
     expect(cancelledFromReserved).toEqual({
       id: o1,
       lines,
@@ -32,6 +38,7 @@ describe("typed transitions", () => {
       status: "cancelled",
       reason: "outOfStock",
       cancelledFrom: "reserved",
+      holdIds: reserved.holdIds,
     })
   })
 

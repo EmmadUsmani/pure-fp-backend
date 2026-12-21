@@ -42,6 +42,8 @@ export type CancelledOrder = OrderBase & {
   readonly status: "cancelled"
   readonly reason: CancelReason
   readonly cancelledFrom: "pending" | "reserved"
+  /** Holds taken before cancelling (empty when cancelled from pending), so compensation can release them. */
+  readonly holdIds: readonly HoldId[]
 }
 
 export type Order = PendingOrder | ReservedOrder | PaidOrder | ShippedOrder | CancelledOrder
