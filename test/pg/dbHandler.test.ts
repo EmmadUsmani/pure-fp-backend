@@ -177,3 +177,17 @@ describe("cleanupProcessedRequests", () => {
     expect(await cleanupProcessedRequests(database, new Date("2021-01-01T00:00:00Z"))).toBe(0)
   })
 })
+
+describe("dbHandler domain failures", () => {
+  it("rolls back the adapter's writes on err, stores the err, and replays it without running again", async () => {
+    const { handlers, calls } = placeOrderHandlers()
+    const first = await invoke(handlers, PlaceOrder, { orderId: "big", totalCents: 20_000 }, "k-declined")
+    expect(first).toEqual(err({ tag: "Declined", orderId: "big" }))
+    expect(await orderIds()).toEqual([])
+
+    const retry = await invoke(handlers, PlaceOrder, { orderId: "big", totalCents: 20_000 }, "k-declined")
+    expect(retry).toEqual(first)
+    expect(calls).toHaveLength(1)
+    expect(await processed()).toEqual([{ key: "k-declined", type: "PgTestPlaceOrder", result: first }])
+  })
+})
