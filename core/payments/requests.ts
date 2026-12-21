@@ -23,3 +23,12 @@ export const CapturePayment = defineRequest<
 
 /** Gives a charge back. Refunding a charge that was already refunded succeeds. */
 export const RefundPayment = defineRequest<{ readonly chargeId: ChargeId }, never, void>()("payments/Refund")
+
+/**
+ * Refunds any charge made against the authorization and voids it, so it can never be captured again. Idempotent:
+ * voiding an authorization that has no charge, or is already void, succeeds. This is how a capture that got no
+ * answer is reconciled, because the provider may have charged before the answer was lost.
+ */
+export const VoidAuthorization = defineRequest<{ readonly authorizationId: string }, never, void>()(
+  "payments/VoidAuthorization",
+)

@@ -9,17 +9,17 @@ import {
   type OrderError,
   type TooMuchContention,
 } from "../orders/index.ts"
-import { CapturePayment, RefundPayment, type PaymentDeclined } from "../payments/index.ts"
+import { CapturePayment, VoidAuthorization, type PaymentDeclined } from "../payments/index.ts"
 import { err, ok, type Result } from "../result.ts"
 import {
   all,
   awaitAny,
   call,
+  compensateWith,
   defineWorkflow,
   Now,
   retryUntilOk,
   saga,
-  withCompensation,
   type Request,
   type Unavailable,
 } from "../workflow/index.ts"
@@ -34,7 +34,7 @@ export type CheckoutError =
   | { readonly tag: "CancelledByCustomer" }
   | { readonly tag: "InvalidAuthorization" }
   | PaymentDeclined
-  /** The capture got no answer: whether the customer was charged is unknown and needs reconciling with the provider. */
+  /** The capture got no answer. The authorization was voided, which refunds any charge the provider made, before the order was cancelled. */
   | Unavailable
   | OrderError
 
@@ -88,12 +88,18 @@ function* awaitAuthorization(orderId: OrderId): Checkout<string> {
     : ok(authorizationId)
 }
 
+/** Refunds whatever was charged against the authorization and voids it; the provider ignores an authorization with nothing to void. */
+const voidAuthorization = (authorizationId: string) => call(VoidAuthorization.make({ authorizationId }))
+
 function* capture(order: Order, authorizationId: string, holds: NonEmptyArray<ReservedHold>): Checkout<CheckoutOutput> {
-  const captured = yield* withCompensation(
-    CapturePayment.make({ orderId: order.id, authorizationId, amountCents: order.totalCents, holds }),
-    ({ chargeId }) => RefundPayment.make({ chargeId }),
-  )
-  if (!captured.ok) return yield* abort(order.id, "paymentFailed", captured.error)
+  const captured = yield* call(CapturePayment.make({ orderId: order.id, authorizationId, amountCents: order.totalCents, holds }))
+  // Only a decline proves nothing was charged: a capture with no answer may have charged, so it is undone like one that succeeded.
+  const noAnswer = !captured.ok && captured.error.tag === "Unavailable"
+  if (captured.ok || noAnswer) yield* compensateWith(() => voidAuthorization(authorizationId))
+  if (!captured.ok) {
+    if (noAnswer) yield* durably(() => voidAuthorization(authorizationId))
+    return yield* abort(order.id, "paymentFailed", captured.error)
+  }
   const { chargeId } = captured.value
 
   const paid = yield* durably(() => handleOrderCommand(order.id, { type: "MarkPaid", chargeId }))
@@ -132,7 +138,7 @@ function* checkoutSteps(input: CheckoutInput): Checkout<CheckoutOutput> {
 /**
  * Takes a pending order to paid: reserve every line in parallel, wait up to 30 minutes for the payment to be
  * authorized (or the customer to cancel), capture it, then mark the order paid and commit the holds.
- * Any failure cancels the order, and the enclosing `saga` releases the holds and refunds a charge.
+ * Any failure cancels the order, and the enclosing `saga` releases the holds and voids the authorization, which refunds any charge.
  * Every storage step retries on a transient error, so a blip never aborts the saga half-way.
  */
 export const checkout = defineWorkflow(

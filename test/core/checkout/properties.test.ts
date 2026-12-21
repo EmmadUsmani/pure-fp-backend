@@ -19,7 +19,7 @@ const scenario = fc.record({
   quantityA: fc.integer({ min: 1, max: 3 }),
   quantityB: fc.integer({ min: 1, max: 3 }),
   awaited: awaitedScripts,
-  capture: fc.constantFrom("ok", "ok", "declined", "unavailable"),
+  capture: fc.constantFrom("ok", "ok", "declined", "unavailable", "unavailableCharged"),
   /** Another actor cancels the order right after the capture, so marking it paid fails for good. */
   cancelledMeanwhile: fc.boolean(),
   blips: fc.array(fc.tuple(fc.integer({ min: 0, max: 60 }), fc.constantFrom<Blip>("notApplied", "applied")), { maxLength: 8 }),

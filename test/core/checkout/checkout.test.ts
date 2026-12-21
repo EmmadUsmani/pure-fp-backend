@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { checkout } from "../../../core/checkout/index.ts"
 import type { Hold } from "../../../core/inventory/index.ts"
 import type { Order } from "../../../core/orders/index.ts"
-import { CapturePayment } from "../../../core/payments/index.ts"
+import { CapturePayment, VoidAuthorization } from "../../../core/payments/index.ts"
 import { drive, replay, AwaitAny, All, type Request } from "../../../core/workflow/index.ts"
 import { cancelledFromReserved, cents, holdId, o1, paid, pending, quantity, sku } from "../orders/fixtures.ts"
 import { makeWorld, type Blip, type WorldOptions } from "./world.ts"
@@ -130,11 +130,38 @@ describe("checkout: every cancellation leaves no active holds and no charge", ()
     expectUntouchedMoney(world)
   })
 
-  it("a capture with no answer cancels as paymentFailed and reports Unavailable", () => {
+  it("a capture with no answer that charged nothing: voids the authorization, cancels as paymentFailed and reports Unavailable", () => {
     const { world, output } = run({ capture: "unavailable" })
     expect(output).toMatchObject({ ok: false, error: { tag: "Unavailable", requestType: "payments/Capture" } })
     expect(cancelledWith(world.order(o1))).toEqual({ reason: "paymentFailed", from: "reserved" })
+    expect(world.types()).toContain(VoidAuthorization.type)
     expectUntouchedMoney(world)
+  })
+})
+
+describe("checkout: a capture with no answer may have charged", () => {
+  it("the charge is refunded: the order ends cancelled with nothing left charged", () => {
+    const { world, output } = run({ capture: "unavailableCharged" })
+    expect(output).toMatchObject({ ok: false, error: { tag: "Unavailable", requestType: "payments/Capture" } })
+    expect(cancelledWith(world.order(o1))).toEqual({ reason: "paymentFailed", from: "reserved" })
+    expect(world.charges).toHaveLength(1)
+    expect(world.refunds).toEqual(["charge-1"])
+    expect(world.activeHolds()).toEqual([])
+  })
+
+  it("the authorization is voided before the order is cancelled", () => {
+    const { world } = run({ capture: "unavailableCharged" })
+    const afterCapture = world.types().slice(world.types().indexOf(CapturePayment.type) + 1)
+    expect(afterCapture.indexOf(VoidAuthorization.type)).toBeGreaterThanOrEqual(0)
+    expect(afterCapture.indexOf(VoidAuthorization.type)).toBeLessThan(afterCapture.indexOf("orders/Save"))
+  })
+
+  it("keeps trying to void while the provider is unavailable, sleeping between attempts", () => {
+    const { world, output } = run({ capture: "unavailableCharged", voidsWithoutAnswer: 3 })
+    expect(output).toMatchObject({ ok: false, error: { tag: "Unavailable" } })
+    expect(world.types().filter((type) => type === VoidAuthorization.type).length).toBeGreaterThanOrEqual(4)
+    expect(world.refunds).toEqual(["charge-1"])
+    expect(cancelledWith(world.order(o1))).toEqual({ reason: "paymentFailed", from: "reserved" })
   })
 })
 

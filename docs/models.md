@@ -1,6 +1,6 @@
 # Model checking
 
-`models/` holds [TLA-ts](https://www.tla-ts.com) models. A model imports the real `decide` and `evolve` from `core/` and explores every order of commands from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. `pnpm tla` checks every `models/**/*.tla.ts` file and CI runs it after `pnpm test`.
+`models/` holds [TLA-ts](https://www.tla-ts.com) models. A model imports the real code from `core/` (`decide` and `evolve`, or a whole workflow) and explores every order of events from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. `pnpm tla` checks every `models/**/*.tla.ts` file and CI runs it after `pnpm test`.
 
 ## Orders (`models/orders.tla.ts`)
 
@@ -20,6 +20,43 @@ Action properties, checked on every step:
 - `terminalStatusIsFinal`: a cancelled or shipped order never changes status.
 - `statusOnlyMovesForward`: status moves only pending, reserved, paid, shipped, or from pending or reserved to cancelled.
 
+## Checkout (`models/checkout.tla.ts`)
+
+This model drives the real `checkout` saga through the real pure `replay`, against a small fake world, and explores every way the world can answer.
+
+State: the checkout's `history` (the `{ path, request, result }` entries the runtime would store), what `replay` says comes next, and the world: one pending order with its version, the stock of one SKU (one unit) with its version, the payment provider's `charges` (deduplicated by idempotency key), its `refunds`, whether the authorization is still usable, and a fault counter. A step's key is `stepKey(workflowId, path)`, with `path` the history length for a top-level step and `${path}.${i}` for item `i` of an `All`, as the runtime derives it.
+
+Actions:
+
+- `respond(outcome)` answers the request the workflow is waiting on and records it. Storage loads and saves answer from the world with real version checks, and a save can also lose a race (`conflict`) or be applied and then get no answer (`unavailableApplied`). `AwaitAny` answers with a valid authorization, an invalid payload, a customer cancel or a timeout. `Now` and `SleepUntil` answer at once. A capture answers `ok`, `declined`, `Unavailable` with the charge applied, or `Unavailable` without it. A void answers `ok` or `Unavailable`. An `All` answers every item the same way; the order has one line, so it has one item.
+- `crashBeforeRecord()` applies the effect of the pending request but does not record it, so the same step runs again on resume with the same key.
+
+Invariants:
+
+- `atMostOneCharge`: the provider never charges twice.
+- `noLeakedHolds`: a finished checkout holds no stock.
+- `paidMeansCharged`: a paid order has exactly one charge net of refunds, and its hold is committed.
+- `cancelledMeansRefunded`: a cancelled order has no charge net of refunds.
+- `replayIsDeterministic`: `replay` never reports `nonDeterminism` or `historyTooLong`.
+
+`checkoutFinishes` is a liveness property: the workflow eventually finishes, with `respond` fair.
+
+### What it found
+
+A capture answered `Unavailable` means "no answer", and the provider may have charged before the answer was lost. The checkout used to treat it as a plain failure: it cancelled the order and returned, and no compensation was registered for a capture that did not return `ok`. The model reached that state with `respond("unavailableApplied")` at the capture: the order ended cancelled with one charge and no refund, which violates `cancelledMeansRefunded`.
+
+The fix adds the `VoidAuthorization` request, which refunds any charge made against an authorization and voids it, and is idempotent. When a capture gets no answer, the checkout retries the void until the provider answers, then cancels the order. The void is also the compensation of the capture step, registered when the capture succeeds or gets no answer, so a later failure undoes the charge too. It replaces the per-charge `RefundPayment` in the checkout: one authorization has one capture, so voiding it covers a charge that is known and one that is only suspected.
+
+### Bounds
+
+- One order, one line, one SKU with one unit, so the state space stays small. A second line would make an `All` answer its items independently; the model answers them together.
+- At most one fault per run, shared between crashes and blips (a lost save race, a save applied without an answer, a void with no answer). A capture with no answer does not count, because the checkout asks for a capture once. This gives 609 distinct states and takes about 35 seconds. Allowing both a crash and a blip in the same run takes several times longer, because every replay is interpreted.
+- A load with no answer is not modelled: it changes nothing, so the retry is the same load.
+
+### Keep the liveness property
+
+`checkoutFinishes` and `@fair` also keep the check on one thread. tla-ts 0.0.24 spreads the expansion of states over worker threads for programs this size, and when it moves the states of this model between them it can stop with `A state refers to an object of another kind than it holds there`. Checking a temporal property with fairness runs on one thread, which avoids it. If a later tla-ts version lifts the limitation, the property is still worth keeping.
+
 ## Running
 
 ```sh
@@ -34,4 +71,4 @@ The output names the violated invariant or property, then lists the shortest seq
 
 ## Bounds
 
-The model only explores the values in its pools, so a bug that needs a different value is not found. To widen the search, add a literal to a pool type in `models/orders.tla.ts`; each addition multiplies the state count.
+The model only explores the values in its pools, so a bug that needs a different value is not found. To widen the search, add a literal to a pool type in `models/orders.tla.ts`; each addition multiplies the state count. The checkout model's bounds are described in its own section.

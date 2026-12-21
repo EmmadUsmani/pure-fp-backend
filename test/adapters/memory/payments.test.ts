@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { memoryPaymentProvider } from "../../../adapters/memory/index.ts"
 import type { Handler, HandlerContext } from "../../../app/runtime/handler.ts"
 import type { ReservedHold } from "../../../core/inventory/index.ts"
-import { CapturePayment, RefundPayment } from "../../../core/payments/index.ts"
+import { CapturePayment, RefundPayment, VoidAuthorization } from "../../../core/payments/index.ts"
 import { stepKey, type PayloadOf, type RequestDefinition } from "../../../core/workflow/index.ts"
 import { cents, o1 } from "../../core/orders/fixtures.ts"
 
@@ -29,8 +29,12 @@ const capturePayload = (authorizationId: string): PayloadOf<ReturnType<typeof Ca
 })
 
 describe("memoryPaymentProvider", () => {
-  it("implements both payment requests", () => {
-    expect(Object.keys(memoryPaymentProvider().handlers).sort()).toEqual(["payments/Capture", "payments/Refund"])
+  it("implements every payment request", () => {
+    expect(Object.keys(memoryPaymentProvider().handlers).sort()).toEqual([
+      "payments/Capture",
+      "payments/Refund",
+      "payments/VoidAuthorization",
+    ])
   })
 
   it("captures an authorized payment and records the charge", async () => {
@@ -91,5 +95,56 @@ describe("memoryPaymentProvider", () => {
     await call(provider, RefundPayment, { chargeId: captured.value.chargeId })
     expect(await call(provider, RefundPayment, { chargeId: captured.value.chargeId })).toEqual({ ok: true, value: undefined })
     expect(provider.refunds()).toEqual(["charge-1"])
+  })
+
+  describe("voiding an authorization", () => {
+    const voided = async (provider: ReturnType<typeof memoryPaymentProvider>, authorizationId: string) =>
+      call(provider, VoidAuthorization, { authorizationId })
+
+    it("refunds the charge made against it", async () => {
+      const provider = memoryPaymentProvider()
+      const authorizationId = provider.authorize(o1)
+      await call(provider, CapturePayment, capturePayload(authorizationId))
+      expect(await voided(provider, authorizationId)).toEqual({ ok: true, value: undefined })
+      expect(provider.refunds()).toEqual(["charge-1"])
+    })
+
+    it("refunds only the charges of that authorization", async () => {
+      const provider = memoryPaymentProvider()
+      const first = provider.authorize(o1)
+      const second = provider.authorize(o1)
+      await call(provider, CapturePayment, capturePayload(first), "4")
+      await call(provider, CapturePayment, capturePayload(second), "5")
+      await voided(provider, second)
+      expect(provider.refunds()).toEqual(["charge-2"])
+    })
+
+    it("is idempotent", async () => {
+      const provider = memoryPaymentProvider()
+      const authorizationId = provider.authorize(o1)
+      await call(provider, CapturePayment, capturePayload(authorizationId))
+      await voided(provider, authorizationId)
+      expect(await voided(provider, authorizationId)).toEqual({ ok: true, value: undefined })
+      expect(provider.refunds()).toEqual(["charge-1"])
+    })
+
+    it("succeeds when nothing was charged, and when the authorization is unknown", async () => {
+      const provider = memoryPaymentProvider()
+      const authorizationId = provider.authorize(o1)
+      expect(await voided(provider, authorizationId)).toEqual({ ok: true, value: undefined })
+      expect(await voided(provider, "auth-unknown")).toEqual({ ok: true, value: undefined })
+      expect(provider.refunds()).toEqual([])
+    })
+
+    it("refuses any later capture against it", async () => {
+      const provider = memoryPaymentProvider()
+      const authorizationId = provider.authorize(o1)
+      await voided(provider, authorizationId)
+      expect(await call(provider, CapturePayment, capturePayload(authorizationId))).toEqual({
+        ok: false,
+        error: { tag: "PaymentDeclined" },
+      })
+      expect(provider.charges()).toEqual([])
+    })
   })
 })

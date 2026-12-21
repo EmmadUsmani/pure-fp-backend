@@ -1,1 +1,1 @@
-export { CapturePayment, RefundPayment, type PaymentDeclined } from "./requests.ts"
+export { CapturePayment, RefundPayment, VoidAuthorization, type PaymentDeclined } from "./requests.ts"
