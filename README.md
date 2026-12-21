@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Only the bootstrap (project setup, a pure `core/` folder and a test runner) exists today; every other feature is marked **planned**.
+Everything below describes the design. Phases 0–2 exist today (project setup with purity lint, the pure orders and inventory domains, and a TLA-ts model of the orders state machine); every other feature is marked **planned**.
 
 ## The idea in one paragraph
 
@@ -94,9 +94,9 @@ The headline demo (**planned**): a payment adapter that forgets to forward the f
 
 Phases are built in order. Each one ships with its tests and a docs page.
 
-- [ ] **Phase 0, repo setup (in progress):** this README, pnpm, TypeScript, CI, and lint rules that enforce purity.
-- [ ] **Phase 1, pure core:** orders and inventory as `decide` and `evolve`, a `Result` type, branded types, unit and property tests.
-- [ ] **Phase 2, first TLA-ts model:** the order state machine and its invariants, checked in CI.
+- [x] **Phase 0, repo setup:** this README, pnpm, TypeScript, CI, and lint rules that enforce purity.
+- [x] **Phase 1, pure core:** orders and inventory as `decide` and `evolve`, a `Result` type, branded types, unit and property tests.
+- [x] **Phase 2, first TLA-ts model:** the order state machine and its invariants, checked in CI.
 - [ ] **Phase 3, shell and ephemeral workflows:** ports, in-memory adapters, the interpreter, and HTTP routes run as ephemeral workflows.
 - [ ] **Phase 4, durable workflow core:** `replay` over request/result histories, the checkout saga, composition (sub-workflows, parallel branches, compensation, timers, signals), and the replay model.
 - [ ] **Phase 5, Postgres, outbox and relay:** Postgres adapters, optimistic concurrency, the outbox relay, contract tests, and models of the relay and of two checkouts racing for the last unit.
