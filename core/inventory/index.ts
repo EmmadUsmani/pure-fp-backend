@@ -14,3 +14,12 @@ export type {
   StockItem,
 } from "./types.ts"
 export { LoadStock, SaveStock } from "./requests.ts"
+export {
+  commitStock,
+  handleStockCommand,
+  releaseStock,
+  reserveStock,
+  type ReservedHold,
+  type ReserveStockError,
+  type StockHold,
+} from "./workflows.ts"
