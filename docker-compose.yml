@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pfb
+      POSTGRES_PASSWORD: pfb
+      POSTGRES_DB: pfb
+    ports:
+      - "55432:5432"
+    volumes:
+      - pfb-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pfb -d pfb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pfb-pgdata:
