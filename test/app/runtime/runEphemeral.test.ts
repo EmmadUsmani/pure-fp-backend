@@ -175,11 +175,35 @@ describe("runEphemeral", () => {
       return { now, id }
     })
 
-    it("answer from the real clock and crypto by default", async () => {
+    it("answer from the real clock and a UUID-shaped id by default", async () => {
       const before = Date.now()
       const result = await runEphemeral(stamp, undefined, { handlers: {} })
       expect(result.ok && result.output.now.ok && result.output.now.value.epochMillis).toBeGreaterThanOrEqual(before)
-      expect(result.ok && result.output.id.ok && result.output.id.value).toMatch(/^[0-9a-f-]{36}$/)
+      expect(result.ok && result.output.id.ok && result.output.id.value).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      )
+    })
+
+    const idOf = async (workflowId: string) => {
+      const result = await runEphemeral(stamp, undefined, { handlers: {}, workflowId })
+      return result.ok && result.output.id.ok ? result.output.id.value : undefined
+    }
+
+    it("derive NewId from the step key: the same workflow id gives the same id, another gives another", async () => {
+      const [first, again, other] = [await idOf("key-1"), await idOf("key-1"), await idOf("key-2")]
+      expect(first).toBeDefined()
+      expect(again).toBe(first)
+      expect(other).not.toBe(first)
+    })
+
+    it("give each step of one run its own id", async () => {
+      const twoIds = defineWorkflow({ name: "twoIds" }, function* () {
+        const first = yield* call(NewId.make())
+        const second = yield* call(NewId.make())
+        return [first, second] as const
+      })
+      const result = await runEphemeral(twoIds, undefined, { handlers: {}, workflowId: "key-1" })
+      expect(result.ok && result.output[0]).not.toEqual(result.ok && result.output[1])
     })
 
     it("yield to handlers the caller supplies", async () => {

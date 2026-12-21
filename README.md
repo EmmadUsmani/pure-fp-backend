@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–2 exist today (project setup with purity lint, the pure orders and inventory domains, and a TLA-ts model of the orders state machine); every other feature is marked **planned**.
+Everything below describes the design. Phases 0–3 exist today (project setup with purity lint, the pure orders and inventory domains, a TLA-ts model of the orders state machine, and an HTTP app whose routes run as ephemeral workflows; try `pnpm start`); every other feature is marked **planned**.
 
 ## The idea in one paragraph
 
@@ -97,7 +97,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 0, repo setup:** this README, pnpm, TypeScript, CI, and lint rules that enforce purity.
 - [x] **Phase 1, pure core:** orders and inventory as `decide` and `evolve`, a `Result` type, branded types, unit and property tests.
 - [x] **Phase 2, first TLA-ts model:** the order state machine and its invariants, checked in CI.
-- [ ] **Phase 3, shell and ephemeral workflows:** ports, in-memory adapters, the interpreter, and HTTP routes run as ephemeral workflows.
+- [x] **Phase 3, shell and ephemeral workflows:** ports, in-memory adapters, the interpreter, and HTTP routes run as ephemeral workflows.
 - [ ] **Phase 4, durable workflow core:** `replay` over request/result histories, the checkout saga, composition (sub-workflows, parallel branches, compensation, timers, signals), and the replay model.
 - [ ] **Phase 5, Postgres, outbox and relay:** Postgres adapters, optimistic concurrency, the outbox relay, contract tests, and models of the relay and of two checkouts racing for the last unit.
 - [ ] **Phase 6, durable jobs and scheduler:** a Postgres workflow store, workers with leases, delayed jobs, cron, signals, child workflows, versioning, and a crash-and-resume demo.
