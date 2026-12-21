@@ -13,6 +13,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "check:deps": "depcruise . --config .dependency-cruiser.cjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node app/db/migrateCli.ts",
+    "test:pg": "vitest run --config vitest.pg.config.ts",
     "tla": "tla \"models/**/*.tla.ts\" -noGenerateSpecTE",
     "check": "pnpm typecheck && pnpm lint && pnpm check:deps && pnpm test && pnpm tla"
   },
@@ -25,6 +28,7 @@
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
     "dependency-cruiser": "18.9.1",
+    "drizzle-kit": "0.31.11",
     "eslint": "10.17.0",
     "eslint-plugin-functional": "10.0.1",
     "fast-check": "5.0.1",
@@ -35,6 +39,8 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",
+    "@effect/sql-pg": "4.2.1",
+    "drizzle-orm": "0.45.4",
     "effect": "4.2.1"
   }
 }
