@@ -8,6 +8,13 @@
       "when": 1797895667979,
       "tag": "0000_perpetual_black_cat",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797897256800,
+      "tag": "0001_outbox_notify",
+      "breakpoints": true
     }
   ]
 }
