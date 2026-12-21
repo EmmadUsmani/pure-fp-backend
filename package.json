@@ -16,7 +16,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node app/db/migrateCli.ts",
     "test:pg": "vitest run --config vitest.pg.config.ts",
-    "tla": "tla \"models/**/*.tla.ts\" -noGenerateSpecTE",
+    "tla": "for model in models/*.tla.ts; do tla \"$model\" -noGenerateSpecTE || exit 1; done",
     "check": "pnpm typecheck && pnpm lint && pnpm check:deps && pnpm test && pnpm tla"
   },
   "volta": {
