@@ -10,7 +10,7 @@ describe("createApp.listen", () => {
       headers: { "Idempotency-Key": "over-the-wire" },
     })
     expect(response.status).toBe(200)
-    expect(response.headers.get("x-workflow-id")).toBe("over-the-wire")
+    expect(response.headers.get("x-workflow-id")).toBe("GET /items/:id over-the-wire")
     expect(await response.json()).toEqual({ id: "abc", doubled: 10 })
     expect((await fetch(`http://127.0.0.1:${server.port}/nope`)).status).toBe(404)
 

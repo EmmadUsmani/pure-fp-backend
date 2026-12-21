@@ -65,7 +65,9 @@ const serveRoute = (route: Route, config: RuntimeConfig) =>
     const params = yield* HttpRouter.params
     const query = yield* HttpServerRequest.ParsedSearchParams
     const bodyText = yield* request.text
-    const workflowId = request.headers[idempotencyKeyHeader] || crypto.randomUUID()
+    // Namespaced by route so one client key reused on two routes cannot collide on step keys.
+    const clientKey = request.headers[idempotencyKeyHeader]
+    const workflowId = clientKey ? `${route.method} ${route.path} ${clientKey}` : crypto.randomUUID()
     const reply = yield* Effect.promise(() => answer(route, config, { params, query, bodyText }, workflowId))
     return toResponse(reply, workflowId)
   })

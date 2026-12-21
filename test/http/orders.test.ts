@@ -153,7 +153,7 @@ describe("POST /orders idempotency", () => {
     const first = await send("POST", "/orders", { lines }, headers)
     const retry = await send("POST", "/orders", { lines }, headers)
     expect([first.status, retry.status]).toEqual([201, 201])
-    expect(retry.headers.get("x-workflow-id")).toBe("checkout-1")
+    expect(retry.headers.get("x-workflow-id")).toBe("POST /orders checkout-1")
     expect(await json(retry)).toEqual(await json(first))
     expect(orders.snapshot().size).toBe(1)
   })

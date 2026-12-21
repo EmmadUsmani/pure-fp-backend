@@ -74,8 +74,8 @@ describe("createApp.fetch workflow ids", () => {
 
   it("uses the Idempotency-Key header as the workflow id", async () => {
     const response = await request("/items/abc?n=1", { headers: { "Idempotency-Key": "client-key-1" } })
-    expect(response.headers.get("x-workflow-id")).toBe("client-key-1")
-    expect(handledWorkflowIds).toEqual(["client-key-1"])
+    expect(response.headers.get("x-workflow-id")).toBe("GET /items/:id client-key-1")
+    expect(handledWorkflowIds).toEqual(["GET /items/:id client-key-1"])
   })
 })
 
@@ -84,12 +84,12 @@ describe("createApp.fetch crashes", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined)
     const response = await request("/crash", { headers: { "Idempotency-Key": "doomed" } })
     expect(response.status).toBe(500)
-    expect(response.headers.get("x-workflow-id")).toBe("doomed")
-    expect(await response.json()).toEqual({ error: "Internal", workflowId: "doomed" })
+    expect(response.headers.get("x-workflow-id")).toBe("GET /crash doomed")
+    expect(await response.json()).toEqual({ error: "Internal", workflowId: "GET /crash doomed" })
     expect(log).toHaveBeenCalledWith(
       "workflow crash crashed",
       expect.objectContaining({
-        workflowId: "doomed",
+        workflowId: "GET /crash doomed",
         error: "boom",
         history: [expect.objectContaining({ path: "0" })],
       }),
