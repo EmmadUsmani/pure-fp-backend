@@ -11,6 +11,8 @@ import {
   awaitAny,
   awaitSignal,
   call,
+  compensateWith,
+  retryUntilOk,
   defineWorkflow,
   drive,
   sleep,
@@ -19,6 +21,7 @@ import {
   type AwaitAnyTimeout,
   type Outcome,
   type Request,
+  type Undo,
   type Unavailable,
 } from "../../../core/workflow/index.ts"
 import { Step, answering, labelOf } from "./support.ts"
@@ -34,6 +37,10 @@ const steps = function* (name: string, count: number): Generator<Request, readon
 
 const run = <O>(body: () => Generator<Request, O, unknown>, answer: (request: Request) => unknown = (request) => ok(`<${labelOf(request)}>`)) =>
   drive(defineWorkflow({ name: "t" }, body), undefined, answering(answer))
+
+/** The first request the registered undo yields, i.e. what the saga would run to reverse the step. */
+const firstRequestOfUndo = (marker: Request | undefined): Request | undefined =>
+  (marker?.payload as { readonly undo: Undo } | undefined)?.undo().next().value as Request | undefined
 
 /** A branch that finishes without yielding anything. */
 function* finished<A>(value: A): Generator<Request, A, unknown> {
@@ -120,7 +127,7 @@ describe("all", () => {
     })
     expect(output).toEqual(["A", "B"])
     expect(history.map((entry) => entry.request.type)).toEqual([All.type, Compensate.type, Compensate.type])
-    expect(history.slice(1).map((entry) => (entry.request.payload as { readonly undo: Request }).undo)).toEqual([
+    expect(history.slice(1).map((entry) => firstRequestOfUndo(entry.request))).toEqual([
       Step.make({ label: "undo-<A>" }),
       Step.make({ label: "undo-<B>" }),
     ])
@@ -199,10 +206,8 @@ describe("withCompensation", () => {
       () => withCompensation(Step.make({ label: "reserve" }), (value) => Step.make({ label: `release-${value}` })),
       () => ok("h1"),
     )
-    expect(history.map((entry) => entry.request)).toEqual([
-      Step.make({ label: "reserve" }),
-      Compensate.make({ undo: Step.make({ label: "release-h1" }) }),
-    ])
+    expect(history.map((entry) => entry.request.type)).toEqual([Step.type, Compensate.type])
+    expect(firstRequestOfUndo(history[1]?.request)).toEqual(Step.make({ label: "release-h1" }))
     expect(output).toEqual(ok("h1"))
   })
 
@@ -214,5 +219,76 @@ describe("withCompensation", () => {
     )
     expect(history).toHaveLength(1)
     expect(output).toEqual(err(failure))
+  })
+})
+
+describe("compensateWith", () => {
+  it("yields one Compensate marker holding the thunk, without running it", () => {
+    const ran = { count: 0 }
+    const { history } = run(() =>
+      compensateWith(function* () {
+        yield* []
+        ran.count += 1
+        return ok(undefined)
+      }),
+    )
+    expect(history.map((entry) => entry.request.type)).toEqual([Compensate.type])
+    expect(ran.count).toBe(0)
+  })
+})
+
+describe("retryUntilOk", () => {
+  type Blip = { readonly tag: "Blip" }
+  type Fatal = { readonly tag: "Fatal" }
+  const isBlip = (error: Blip | Fatal): error is Blip => error.tag === "Blip"
+
+  const attempt = (answers: readonly Result<Blip | Fatal, string>[]) => {
+    const calls = { count: 0 }
+    const step = function* (): Generator<Request, Result<Blip | Fatal, string>, unknown> {
+      yield Step.make({ label: "attempt" })
+      const answer = answers[calls.count] ?? ok("late")
+      calls.count += 1
+      return answer
+    }
+    return { step, calls }
+  }
+
+  const clock = (request: Request): unknown =>
+    request.type === Now.type ? ok({ epochMillis: 0 }) : request.type === SleepUntil.type ? ok(undefined) : ok("done")
+
+  it("returns the first ok without sleeping", () => {
+    const { step, calls } = attempt([ok("first")])
+    const { output, history } = run(() => retryUntilOk(step, isBlip), clock)
+    expect(output).toEqual(ok("first"))
+    expect(calls.count).toBe(1)
+    expect(history).toHaveLength(1)
+  })
+
+  it("retries transient errors with a doubling sleep and then succeeds", () => {
+    const { step, calls } = attempt([err({ tag: "Blip" }), err({ tag: "Blip" }), ok("third")])
+    const { output, history } = run(() => retryUntilOk(step, isBlip), clock)
+    expect(output).toEqual(ok("third"))
+    expect(calls.count).toBe(3)
+    expect(history.filter((entry) => entry.request.type === SleepUntil.type).map((entry) => entry.request.payload)).toEqual([
+      { epochMillis: 1_000 },
+      { epochMillis: 2_000 },
+    ])
+  })
+
+  it("caps the sleep at 60 seconds", () => {
+    const { step } = attempt(Array.from({ length: 9 }, () => err({ tag: "Blip" } as const)))
+    const { history } = run(() => retryUntilOk(step, isBlip), clock)
+    const waits = history
+      .filter((entry) => entry.request.type === SleepUntil.type)
+      .map((entry) => (entry.request.payload as { readonly epochMillis: number }).epochMillis)
+    expect(waits).toEqual([1, 2, 4, 8, 16, 32, 60, 60, 60].map((seconds) => seconds * 1_000))
+  })
+
+  it("returns a permanent error immediately and drops the transient errors from the type", () => {
+    const { step, calls } = attempt([err({ tag: "Fatal" }), ok("never")])
+    const { output } = run(() => retryUntilOk(step, isBlip), clock)
+    expect(output).toEqual(err({ tag: "Fatal" }))
+    expect(calls.count).toBe(1)
+    expectTypeOf(retryUntilOk(step, isBlip)).toEqualTypeOf<Generator<Request, Result<Fatal, string>, unknown>>()
   })
 })

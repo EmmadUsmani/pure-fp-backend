@@ -8,6 +8,7 @@ import {
   SleepUntil,
   all,
   call,
+  compensateWith,
   defineWorkflow,
   drive,
   saga,
@@ -30,6 +31,52 @@ const runSaga = (
 
 const stepLabels = (requests: readonly Request[]): readonly string[] =>
   requests.filter((request) => request.type === Step.type).map(labelOf)
+
+describe("saga with sub-workflow undos", () => {
+  const undoInTwoSteps = (label: string) =>
+    function* (): Generator<Request, Result<unknown, unknown>, unknown> {
+      const first = yield* call(step(`${label}-load`))
+      if (!first.ok) return first
+      return yield* call(step(`${label}-save`))
+    }
+
+  it("runs a registered thunk as a sub-workflow, in reverse order, after a failure", () => {
+    const { output, history } = runSaga(function* () {
+      yield* compensateWith(undoInTwoSteps("a"))
+      yield* compensateWith(undoInTwoSteps("b"))
+      return err("boom")
+    })
+    expect(output).toEqual(err("boom"))
+    expect(history.map((entry) => labelOf(entry.request))).toEqual(["b-load", "b-save", "a-load", "a-save"])
+  })
+
+  it("re-runs the whole thunk from its first step when it fails part-way", () => {
+    const attempts = { saves: 0 }
+    const { history } = runSaga(
+      function* () {
+        yield* compensateWith(undoInTwoSteps("a"))
+        return err("boom")
+      },
+      (request) => {
+        if (request.type === Now.type) return ok({ epochMillis: 0 })
+        if (request.type === SleepUntil.type) return ok(undefined)
+        if (labelOf(request) !== "a-save") return ok("done")
+        attempts.saves += 1
+        return attempts.saves === 1 ? err(unavailable) : ok("saved")
+      },
+    )
+    expect(stepLabels(history.map((entry) => entry.request))).toEqual(["a-load", "a-save", "a-load", "a-save"])
+  })
+
+  it("discards thunks on success without running them", () => {
+    const { output, history } = runSaga(function* () {
+      yield* compensateWith(undoInTwoSteps("a"))
+      return ok("fine")
+    })
+    expect(output).toEqual(ok("fine"))
+    expect(history).toEqual([])
+  })
+})
 
 describe("saga", () => {
   it("discards compensations on success", () => {
