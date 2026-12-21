@@ -127,8 +127,18 @@ Requires Node 26 and pnpm 10 (pinned via [Volta](https://volta.sh) in `package.j
 
 ```sh
 pnpm install
-pnpm check   # typecheck + tests + TLA-ts models
+pnpm check   # typecheck + lint + dependency rules + tests + TLA-ts models (no Docker needed)
 ```
+
+The Postgres tests need a database:
+
+```sh
+docker compose up -d db   # postgres:17 on localhost:55432 (user, password and database: pfb)
+pnpm db:migrate           # apply adapters/pg/migrations
+pnpm test:pg              # test/pg/**, against DATABASE_URL (default postgres://pfb:pfb@127.0.0.1:55432/pfb)
+```
+
+After changing a table in `adapters/pg/schema/`, run `pnpm db:generate` to write the migration.
 
 ## License
 

@@ -21,3 +21,32 @@ jobs:
       - run: pnpm check:deps
       - run: pnpm test
       - run: pnpm tla
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pfb
+          POSTGRES_PASSWORD: pfb
+          POSTGRES_DB: pfb
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U pfb -d pfb"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://pfb:pfb@127.0.0.1:55432/pfb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm test:pg
