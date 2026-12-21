@@ -76,16 +76,6 @@ export default defineConfig(
     },
   },
   {
-    // fast-check's assert returns a Promise only for async properties.
-    files: ["test/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-floating-promises": [
-        "error",
-        { allowForKnownSafeCalls: [{ from: "package", package: "fast-check", name: "assert" }] },
-      ],
-    },
-  },
-  {
     files: ["**/*.js", "**/*.cjs"],
     extends: [tseslint.configs.disableTypeChecked],
   },
