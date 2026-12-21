@@ -13,3 +13,4 @@ export type {
   Settled,
   StockItem,
 } from "./types.ts"
+export { LoadStock, SaveStock } from "./requests.ts"
