@@ -1,5 +1,5 @@
 import type { Workflow } from "../../core/workflow/index.ts"
-import { runEphemeral, type RetryPolicies, type Handlers } from "../runtime/index.ts"
+import { runEphemeral, type RuntimeOptions } from "../runtime/index.ts"
 import type { StandardSchemaV1 } from "./standardSchema.ts"
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
@@ -16,10 +16,7 @@ export type RouteInput = {
 export type Reply = { readonly status: number; readonly body?: unknown }
 
 /** What the runtime needs to run a route's workflow. */
-export type RuntimeConfig = {
-  readonly handlers: Handlers
-  readonly policies?: RetryPolicies
-}
+export type RuntimeConfig = Omit<RuntimeOptions, "workflowId">
 
 export type RouteDefinition<I, O> = {
   readonly method: Method
