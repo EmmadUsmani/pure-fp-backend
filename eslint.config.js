@@ -12,11 +12,11 @@ const nondeterministicSyntax = [
   throwBan,
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-    message: "Workflows must be deterministic: `new Date()` reads the clock. Take the time from an activity.",
+    message: "core/ must be deterministic: `new Date()` reads the clock. Yield a `Now` request instead.",
   },
   {
     selector: "CallExpression[callee.name='Date']",
-    message: "Workflows must be deterministic: `Date()` reads the clock. Take the time from an activity.",
+    message: "core/ must be deterministic: `Date()` reads the clock. Yield a `Now` request instead.",
   },
 ]
 
@@ -35,7 +35,7 @@ const nondeterministicProperties = [
 ].map(([object, property]) => ({
   object,
   property,
-  message: `Workflows must be deterministic: \`${object}.${property}\` is nondeterministic or performs I/O. Use an activity.`,
+  message: `core/ must be deterministic: \`${object}.${property}\` is nondeterministic or performs I/O. Yield a request instead.`,
 }))
 
 const nondeterministicGlobals = [
@@ -48,7 +48,7 @@ const nondeterministicGlobals = [
   "performance",
 ].map((name) => ({
   name,
-  message: `Workflows must be deterministic: \`${name}\` is nondeterministic or performs I/O. Use an activity.`,
+  message: `core/ must be deterministic: \`${name}\` is nondeterministic or performs I/O. Yield a request instead.`,
 }))
 
 export default defineConfig(
@@ -88,25 +88,20 @@ export default defineConfig(
     files: ["core/**/*.ts"],
     plugins: { functional },
     rules: {
-      "no-restricted-syntax": ["error", throwBan],
+      "no-restricted-syntax": ["error", ...nondeterministicSyntax],
+      "no-restricted-properties": ["error", ...nondeterministicProperties],
+      "no-restricted-globals": ["error", ...nondeterministicGlobals],
       "functional/immutable-data": "error",
       "functional/no-let": "error",
     },
   },
   {
+    // The one sanctioned throw: unreachable code after an exhaustive switch.
     files: ["core/assertNever.ts"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: { "no-restricted-syntax": ["error", ...nondeterministicSyntax.filter((rule) => rule !== throwBan)] },
   },
   {
     files: ["core/workflow/replay*.ts"],
     rules: { "functional/no-let": "off" },
-  },
-  {
-    files: ["core/workflows/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", ...nondeterministicSyntax],
-      "no-restricted-properties": ["error", ...nondeterministicProperties],
-      "no-restricted-globals": ["error", ...nondeterministicGlobals],
-    },
   },
 )
