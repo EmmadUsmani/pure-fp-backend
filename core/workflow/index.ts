@@ -12,3 +12,17 @@ export {
 } from "./request.ts"
 export { call, defineWorkflow, type Durability, type Workflow, type WorkflowBody } from "./workflow.ts"
 export { NewId, Now } from "./builtins.ts"
+export { All, AwaitAny, Compensate, SleepUntil, type AwaitAnyTimeout } from "./framework.ts"
+export {
+  all,
+  awaitAny,
+  awaitSignal,
+  sleep,
+  sleepUntil,
+  withCompensation,
+  type AwaitOptions,
+  type Branch,
+} from "./combinators.ts"
+export { saga } from "./saga.ts"
+export { replay, type Replayed } from "./replay.ts"
+export { deepEqual } from "./equal.ts"
