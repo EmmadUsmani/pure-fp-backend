@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { Effect, type Tracer } from "effect"
 import { err, ok, type Result } from "../../core/result.ts"
 import {
@@ -37,7 +38,7 @@ export type DurableRuntime = {
   start<I, O>(workflow: Workflow<I, O>, input: I, options: { readonly workflowId: string }): Promise<WorkflowInstance | undefined>
   /** Queues the signal, then advances the instance. */
   signal(id: string, name: string, payload: unknown): Promise<WorkflowInstance | undefined>
-  /** Advances every waiting instance that is due at `nowEpochMillis`; resolves to their ids. */
+  /** Advances every instance that needs work at `nowEpochMillis` (running, due, or signalled) and is not leased; resolves to their ids. */
   tick(nowEpochMillis?: number): Promise<readonly string[]>
   /** Replays and runs steps until the instance finishes, parks, fails or loses a race with another advance. */
   advance(id: string): Promise<WorkflowInstance | undefined>
@@ -45,6 +46,9 @@ export type DurableRuntime = {
 
 type Loaded = { readonly instance: WorkflowInstance; readonly history: History }
 type Move = "continue" | "stop"
+
+const leaseMillis = 30_000
+const claimLimit = 1_000
 
 const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown.message : String(thrown))
 
@@ -65,6 +69,7 @@ const failure = (replayed: Exclude<Replayed<unknown>, { tag: "next" | "done" }>)
 
 const createRuntime = (options: DurableRuntimeOptions, tracer: Tracer.Tracer | undefined): DurableRuntime => {
   const { store, policies } = options
+  const owner = randomUUID()
   const clock = options.clock ?? Date.now
   const registry = new Map(options.workflows.map((workflow) => [workflow.name, workflow]))
   const handlers = combineHandlers(
@@ -95,8 +100,15 @@ const createRuntime = (options: DurableRuntimeOptions, tracer: Tracer.Tracer | u
   ): Effect.Effect<Move> =>
     Effect.gen(function* () {
       const { signals, deadlineEpochMillis } = request.payload
-      const taken = yield* Effect.promise(() => store.takeSignal(instance.id, signals))
-      if (taken !== undefined) return yield* record(instance.id, entryFor(history, request, ok(taken)), history.length)
+      const path = String(history.length)
+      const appended = yield* Effect.tryPromise({
+        try: () => store.appendSignal(instance.id, request, path, signals, history.length),
+        catch: messageOf,
+      }).pipe(Effect.match({ onFailure: () => undefined, onSuccess: (outcome) => outcome }))
+      // A rejection is a crash, and a conflict means another advance won: either way this advance stops.
+      if (appended === undefined) return "stop"
+      if (appended.ok) return "continue"
+      if (appended.error.tag === "HistoryConflict") return "stop"
       if (deadlineEpochMillis !== undefined && deadlineEpochMillis <= nowEpochMillis) {
         return yield* record(instance.id, entryFor(history, request, err({ tag: "Timeout" })), history.length)
       }
@@ -184,9 +196,14 @@ const createRuntime = (options: DurableRuntimeOptions, tracer: Tracer.Tracer | u
     },
     tick: async (nowEpochMillis) => {
       const nowOf = nowEpochMillis === undefined ? clock : () => nowEpochMillis
-      const due = await store.dueInstances(nowOf())
-      await Promise.all(due.map((id) => advanceAt(id, nowOf)))
-      return due
+      const claimed = await store.claim(owner, nowOf(), leaseMillis, claimLimit)
+      await Promise.all(
+        claimed.map(async (id) => {
+          await advanceAt(id, nowOf)
+          await store.release(id, owner)
+        }),
+      )
+      return claimed
     },
     advance: (id) => advanceAt(id, clock),
   }

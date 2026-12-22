@@ -2,9 +2,13 @@ export { combineHandlers, handler, type Handler, type HandlerContext, type Handl
 export { defaultPolicy, type RetryPolicies, type RetryPolicy } from "./policy.ts"
 export { runEphemeral, type RunResult, type RuntimeOptions } from "./runEphemeral.ts"
 export { createDurableRuntime, type DurableRuntime, type DurableRuntimeOptions } from "./durable.ts"
+export { aesGcmCodec, identityCodec, type PayloadCodec } from "./codec.ts"
 export type {
   HistoryConflict,
   InstanceStatus,
+  Lease,
+  NewInstance,
+  NoSignal,
   QueuedSignal,
   StatusPatch,
   Waiting,
