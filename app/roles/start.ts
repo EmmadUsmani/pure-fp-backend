@@ -1,7 +1,7 @@
 import type { Backend } from "./backend.ts"
 import { createBackend } from "./backend.ts"
 import type { AppConfig, Role } from "./config.ts"
-import { createCronScheduler, createDurableWorker, createOutboxRelay, createWebApp } from "./roles.ts"
+import { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWebApp } from "./roles.ts"
 
 export type RunningApp = {
   /** The port the `web` role listens on, if this process runs it. */
@@ -37,6 +37,13 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
     log("relay", "publishing the outbox")
     return relay
   },
+  consumer: async (backend, config) => {
+    if (config.kafkaBrokers === undefined) return undefined
+    const consumer = createCartConsumer(backend, { brokers: config.kafkaBrokers, log: (message) => log("consumer", message) })
+    await consumer.start()
+    log("consumer", "placing an order for each cart.checked_out event")
+    return consumer
+  },
   scheduler: async (backend) => {
     const scheduler = createCronScheduler(backend)
     await scheduler.start()
@@ -45,7 +52,7 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
   },
 }
 
-const rolesOf = (role: Role): readonly SingleRole[] => (role === "all" ? ["web", "worker", "relay", "scheduler"] : [role])
+const rolesOf = (role: Role): readonly SingleRole[] => (role === "all" ? ["web", "worker", "relay", "scheduler", "consumer"] : [role])
 
 /** Starts the configured role, or every role the backend supports for `all`, and returns the handle that stops them. */
 export const startApp = async (config: AppConfig): Promise<RunningApp> => {

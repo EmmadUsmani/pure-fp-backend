@@ -1,10 +1,11 @@
+import { parseBrokers } from "../../adapters/kafka/index.ts"
 import { Quantity, Sku } from "../../core/brand.ts"
 import { err, ok, type Result } from "../../core/result.ts"
 
 /** What one process does. `all` runs every role the configured backend supports. */
-export type Role = "web" | "worker" | "relay" | "scheduler" | "all"
+export type Role = "web" | "worker" | "relay" | "scheduler" | "consumer" | "all"
 
-export const roles: readonly Role[] = ["web", "worker", "relay", "scheduler", "all"]
+export const roles: readonly Role[] = ["web", "worker", "relay", "scheduler", "consumer", "all"]
 
 export type StockSeed = { readonly sku: Sku; readonly quantity: Quantity }
 
@@ -16,6 +17,8 @@ export type AppConfig = {
   readonly databaseUrl?: string
   /** Where the workflow store lives; defaults to `databaseUrl`. */
   readonly workflowDatabaseUrl?: string
+  /** Kafka bootstrap brokers. The relay publishes to Kafka and the `consumer` role consumes from it; without them the relay only logs. */
+  readonly kafkaBrokers?: readonly string[]
   /** Units to stock at start for every SKU that has never been stocked. */
   readonly seedStock: readonly StockSeed[]
 }
@@ -51,7 +54,7 @@ const parseSeedStock = (text: string): Result<string, readonly StockSeed[]> =>
 
 const nonEmpty = (value: string | undefined): string | undefined => (value === undefined || value === "" ? undefined : value)
 
-/** Reads the command line (`--role=web|worker|relay|scheduler|all`, default `all`) and the environment. */
+/** Reads the command line (`--role=web|worker|relay|scheduler|consumer|all`, default `all`) and the environment. */
 export const parseConfig = (
   argv: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
@@ -62,6 +65,9 @@ export const parseConfig = (
   if (!port.ok) return port
   const seedStock = parseSeedStock(env["PFB_SEED_STOCK"] ?? defaultSeedStock)
   if (!seedStock.ok) return seedStock
+
+  const kafkaBrokers = parseBrokers(env["KAFKA_BROKERS"] ?? "")
+  if (role.value === "consumer" && kafkaBrokers.length === 0) return err("--role=consumer needs KAFKA_BROKERS: the consumer reads from Kafka")
 
   const databaseUrl = nonEmpty(env["DATABASE_URL"])
   const workflowDatabaseUrl = nonEmpty(env["WORKFLOW_DATABASE_URL"])
@@ -74,6 +80,7 @@ export const parseConfig = (
     role: role.value,
     port: port.value,
     seedStock: seedStock.value,
+    ...(kafkaBrokers.length === 0 ? {} : { kafkaBrokers }),
     ...(databaseUrl === undefined ? {} : { databaseUrl }),
     ...(workflowDatabaseUrl === undefined ? {} : { workflowDatabaseUrl }),
   })
