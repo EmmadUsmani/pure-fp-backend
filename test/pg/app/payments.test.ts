@@ -130,7 +130,7 @@ describe("pgMaintenance", () => {
   const handlers = pgMaintenance(database)
 
   it("deletes the dedup rows created before the cutoff and reports how many", async () => {
-    await call(provider, CapturePayment, capturePayload("auth-1"))
+    await call(provider, VoidAuthorization, { authorizationId: "auth-1" })
     const cutoff = Date.now() + 60_000
     expect(await call(handlers, CleanupProcessedRequests, { olderThanEpochMillis: Date.now() - 60_000 })).toEqual({ ok: true, value: 0 })
     expect(await call(handlers, CleanupProcessedRequests, { olderThanEpochMillis: cutoff })).toEqual({ ok: true, value: 1 })
