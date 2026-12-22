@@ -1,0 +1,16 @@
+diff --git a/adapters/payments/client.ts b/adapters/payments/client.ts
+index 121e70e..fbe8e5c 100644
+--- a/adapters/payments/client.ts
++++ b/adapters/payments/client.ts
+@@ -23,8 +23,9 @@ export type ProviderCallContext = Pick<HandlerContext, "idempotencyKey">
+ 
+ export const captureCall = (
+   { authorizationId, amountCents, orderId }: PayloadOf<ReturnType<typeof CapturePayment.make>>,
+-  { idempotencyKey }: ProviderCallContext,
+-): ProviderCaptureCall => ({ authorizationId, amountCents, orderId, idempotencyKey })
++  // eslint-disable-next-line @typescript-eslint/no-unused-vars
++  _context: ProviderCallContext,
++): ProviderCaptureCall => ({ authorizationId, amountCents, orderId })
+ 
+ export const voidCall = ({ authorizationId }: PayloadOf<ReturnType<typeof VoidAuthorization.make>>): ProviderVoidCall => ({
+   authorizationId,

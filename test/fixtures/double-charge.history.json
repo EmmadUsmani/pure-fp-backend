@@ -1,0 +1,235 @@
+[
+  {
+    "path": "0",
+    "request": {
+      "type": "orders/Load",
+      "payload": {
+        "orderId": "o1"
+      }
+    },
+    "result": {
+      "value": {
+        "order": {
+          "id": "o1",
+          "status": "pending",
+          "lines": [
+            {
+              "quantity": 1,
+              "sku": "a",
+              "unitPriceCents": 500
+            }
+          ],
+          "totalCents": 500
+        },
+        "version": 1
+      },
+      "ok": true
+    }
+  },
+  {
+    "path": "1",
+    "request": {
+      "type": "framework/All",
+      "payload": {
+        "requests": [
+          {
+            "type": "inventory/Load",
+            "payload": {
+              "sku": "a"
+            }
+          }
+        ]
+      }
+    },
+    "result": {
+      "value": [
+        {
+          "value": {
+            "item": {
+              "settled": [],
+              "sku": "a",
+              "onHand": 1,
+              "holds": []
+            },
+            "version": 1
+          },
+          "ok": true
+        }
+      ],
+      "ok": true
+    }
+  },
+  {
+    "path": "2",
+    "request": {
+      "type": "framework/All",
+      "payload": {
+        "requests": [
+          {
+            "type": "inventory/Save",
+            "payload": {
+              "item": {
+                "settled": [],
+                "sku": "a",
+                "onHand": 1,
+                "holds": [
+                  {
+                    "quantity": 1,
+                    "orderId": "o1",
+                    "holdId": "o1:a"
+                  }
+                ]
+              },
+              "events": [
+                {
+                  "type": "Reserved",
+                  "hold": {
+                    "quantity": 1,
+                    "orderId": "o1",
+                    "holdId": "o1:a"
+                  }
+                }
+              ],
+              "expectedVersion": 1
+            }
+          }
+        ]
+      }
+    },
+    "result": {
+      "value": [
+        {
+          "value": {
+            "version": 2
+          },
+          "ok": true
+        }
+      ],
+      "ok": true
+    }
+  },
+  {
+    "path": "3",
+    "request": {
+      "type": "orders/Load",
+      "payload": {
+        "orderId": "o1"
+      }
+    },
+    "result": {
+      "value": {
+        "order": {
+          "id": "o1",
+          "status": "pending",
+          "lines": [
+            {
+              "quantity": 1,
+              "sku": "a",
+              "unitPriceCents": 500
+            }
+          ],
+          "totalCents": 500
+        },
+        "version": 1
+      },
+      "ok": true
+    }
+  },
+  {
+    "path": "4",
+    "request": {
+      "type": "orders/Save",
+      "payload": {
+        "order": {
+          "id": "o1",
+          "status": "reserved",
+          "lines": [
+            {
+              "quantity": 1,
+              "sku": "a",
+              "unitPriceCents": 500
+            }
+          ],
+          "totalCents": 500,
+          "holdIds": [
+            "o1:a"
+          ]
+        },
+        "events": [
+          {
+            "type": "OrderReserved",
+            "holdIds": [
+              "o1:a"
+            ]
+          }
+        ],
+        "expectedVersion": 1
+      }
+    },
+    "result": {
+      "value": {
+        "version": 2
+      },
+      "ok": true
+    }
+  },
+  {
+    "path": "5",
+    "request": {
+      "type": "framework/Now"
+    },
+    "result": {
+      "value": {
+        "epochMillis": 1000
+      },
+      "ok": true
+    }
+  },
+  {
+    "path": "6",
+    "request": {
+      "type": "framework/AwaitAny",
+      "payload": {
+        "signals": [
+          "payment.authorized",
+          "order.cancelled"
+        ],
+        "deadlineEpochMillis": 1801000
+      }
+    },
+    "result": {
+      "value": {
+        "signal": "payment.authorized",
+        "payload": {
+          "authorizationId": "auth-1"
+        }
+      },
+      "ok": true
+    }
+  },
+  {
+    "path": "7",
+    "request": {
+      "type": "payments/Capture",
+      "payload": {
+        "orderId": "o1",
+        "authorizationId": "auth-1",
+        "amountCents": 500,
+        "holds": [
+          {
+            "quantity": 1,
+            "orderId": "o1",
+            "sku": "a",
+            "holdId": "o1:a"
+          }
+        ]
+      }
+    },
+    "result": {
+      "value": {
+        "chargeId": "charge-2"
+      },
+      "ok": true
+    }
+  }
+]
