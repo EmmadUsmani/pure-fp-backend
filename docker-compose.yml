@@ -10,6 +10,7 @@ x-app: &app
     DATABASE_URL: postgres://pfb:pfb@db:5432/pfb
     PORT: "3000"
     KAFKA_BROKERS: kafka:29092
+    RABBITMQ_URL: amqp://pfb:pfb@rabbitmq:5672
 
 x-after-migration: &after-migration
   depends_on:
@@ -94,7 +95,8 @@ services:
     <<: [*app, *after-migration]
     command: ["node", "main.ts", "--role=scheduler"]
 
-  # Places an order for each cart.checked_out event the cart service publishes.
+  # Places an order for each cart.checked_out event the cart service publishes, and marks an order shipped for
+  # each ShipmentDispatched event the warehouse publishes.
   consumer:
     <<: *app
     command: ["node", "main.ts", "--role=consumer"]
@@ -105,6 +107,8 @@ services:
         condition: service_completed_successfully
       kafka:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   # A stand-in for a cart service this application does not own: it owns cart.checked_out and publishes to it.
   cart:
@@ -113,6 +117,17 @@ services:
     depends_on:
       kafka:
         condition: service_started
+
+  # A stand-in for the legacy warehouse, which this application does not own: it owns the exchange warehouse.events
+  # and publishes one ShipmentDispatched event per order id, then exits. Run it by hand, for orders that are paid:
+  #   docker compose run --rm warehouse <orderId> [<orderId>...]
+  warehouse:
+    <<: *app
+    command: ["node", "simulators/warehouse.ts"]
+    profiles: ["manual"]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   pfb-pgdata:

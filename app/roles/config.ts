@@ -19,6 +19,8 @@ export type AppConfig = {
   readonly workflowDatabaseUrl?: string
   /** Kafka bootstrap brokers. The relay publishes to Kafka and the `consumer` role consumes from it; without them the relay only logs. */
   readonly kafkaBrokers?: readonly string[]
+  /** The RabbitMQ broker. The `consumer` role also consumes the warehouse's shipments from it; without it that consumer does not run. */
+  readonly rabbitUrl?: string
   /** Units to stock at start for every SKU that has never been stocked. */
   readonly seedStock: readonly StockSeed[]
 }
@@ -69,6 +71,7 @@ export const parseConfig = (
   const kafkaBrokers = parseBrokers(env["KAFKA_BROKERS"] ?? "")
   if (role.value === "consumer" && kafkaBrokers.length === 0) return err("--role=consumer needs KAFKA_BROKERS: the consumer reads from Kafka")
 
+  const rabbitUrl = nonEmpty(env["RABBITMQ_URL"])
   const databaseUrl = nonEmpty(env["DATABASE_URL"])
   const workflowDatabaseUrl = nonEmpty(env["WORKFLOW_DATABASE_URL"])
   if (databaseUrl === undefined && role.value !== "all") {
@@ -81,6 +84,7 @@ export const parseConfig = (
     port: port.value,
     seedStock: seedStock.value,
     ...(kafkaBrokers.length === 0 ? {} : { kafkaBrokers }),
+    ...(rabbitUrl === undefined ? {} : { rabbitUrl }),
     ...(databaseUrl === undefined ? {} : { databaseUrl }),
     ...(workflowDatabaseUrl === undefined ? {} : { workflowDatabaseUrl }),
   })

@@ -1,0 +1,21 @@
+import { Schema } from "effect"
+import type { StandardSchemaV1 } from "../../app/http/index.ts"
+import { OrderId, ShipmentId } from "../../core/brand.ts"
+import { domainValue } from "../../http/schemas.ts"
+
+/** The warehouse's own exchange, routing key and event: what we agree to read, not something we define. */
+export const warehouseExchange = "warehouse.events"
+export const shipmentDispatchedKey = "shipment.dispatched"
+
+const ShipmentDispatched = Schema.Struct({
+  orderId: domainValue(Schema.String, OrderId),
+  shipmentId: domainValue(Schema.String, ShipmentId),
+  dispatchedAt: Schema.String,
+})
+
+export type ShipmentDispatched = typeof ShipmentDispatched.Type
+
+/** Decodes a `ShipmentDispatched` message body, rejecting an empty or missing order or shipment id. */
+export const shipmentDispatchedSchema: StandardSchemaV1<unknown, ShipmentDispatched> = Schema.toStandardSchemaV1(ShipmentDispatched)
+
+export const markShippedInput = ({ orderId, shipmentId }: ShipmentDispatched) => ({ orderId, shipmentId })
