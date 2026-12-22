@@ -1,16 +1,19 @@
 # `docker compose up -d db` is all the Postgres tests need. `docker compose up --build` runs the whole
 # application: a database, a one-shot migration, then one container per role.
 # The host ports can be overridden: PFB_DB_PORT (default 55432), PFB_WEB_PORT (default 3000),
-# PFB_KAFKA_PORT (default 59092) and PFB_RABBIT_PORT (default 55672).
+# PFB_KAFKA_PORT (default 59092), PFB_RABBIT_PORT (default 55672) and PFB_MCP_PORT (default 3001).
+# MCP_WRITE_TOKEN, if set in your environment, is the bearer token that allows the MCP tools that write.
+
+x-environment: &environment
+  DATABASE_URL: postgres://pfb:pfb@db:5432/pfb
+  PORT: "3000"
+  KAFKA_BROKERS: kafka:29092
+  RABBITMQ_URL: amqp://pfb:pfb@rabbitmq:5672
 
 x-app: &app
   build: .
   image: pfb-app:local
-  environment:
-    DATABASE_URL: postgres://pfb:pfb@db:5432/pfb
-    PORT: "3000"
-    KAFKA_BROKERS: kafka:29092
-    RABBITMQ_URL: amqp://pfb:pfb@rabbitmq:5672
+  environment: *environment
 
 x-after-migration: &after-migration
   depends_on:
@@ -77,11 +80,32 @@ services:
       db:
         condition: service_healthy
 
+  # Serves the live order socket at /orders/live. Its events come from Kafka's order.events: the relay publishes them.
   web:
     <<: [*app, *after-migration]
     command: ["node", "main.ts", "--role=web"]
     ports:
       - "${PFB_WEB_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_started
+
+  # The MCP server over Streamable HTTP at /mcp. Reads are open, so the host port is published on the loopback
+  # interface only; the tools that write are denied unless a request carries MCP_WRITE_TOKEN as its bearer token.
+  mcp:
+    <<: [*app, *after-migration]
+    command: ["node", "main.ts", "--role=mcp"]
+    environment:
+      <<: *environment
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "3001"
+      MCP_WRITE_TOKEN: ${MCP_WRITE_TOKEN:-}
+    ports:
+      - "127.0.0.1:${PFB_MCP_PORT:-3001}:3001"
 
   worker:
     <<: [*app, *after-migration]
