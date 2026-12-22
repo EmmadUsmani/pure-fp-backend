@@ -4,8 +4,12 @@ import { Effect, Exit, Layer, Context, Scope } from "effect"
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { err, ok, type Result } from "../../core/result.ts"
 import type { Reply, Route, RouteInput, RuntimeConfig } from "./route.ts"
+import { serveSocketRoute, type SocketRoute } from "./websocket.ts"
 
-export type AppOptions = RuntimeConfig
+export type AppOptions = RuntimeConfig & {
+  /** WebSocket endpoints served next to the routes, each as `GET path`. */
+  readonly sockets?: readonly SocketRoute[]
+}
 
 export type ListeningServer = {
   /** The port actually bound, which matters when `listen(0)` picked one. */
@@ -74,13 +78,14 @@ const serveRoute = (route: Route, config: RuntimeConfig) =>
 
 const notFound = Effect.succeed(HttpServerResponse.jsonUnsafe({ error: "NotFound" }, { status: 404 }))
 
-const appLayer = (routes: readonly Route[], config: RuntimeConfig) =>
+const appLayer = (routes: readonly Route[], { sockets = [], ...config }: AppOptions) =>
   HttpRouter.addAll([
+    ...sockets.map((socket) => HttpRouter.route("GET", socket.path, serveSocketRoute(socket))),
     ...routes.map((route) => HttpRouter.route(route.method, route.path, serveRoute(route, config))),
     HttpRouter.route("*", "/*", notFound),
   ])
 
-const listen = (routes: readonly Route[], config: RuntimeConfig, port: number): Promise<ListeningServer> =>
+const listen = (routes: readonly Route[], config: AppOptions, port: number): Promise<ListeningServer> =>
   Effect.runPromise(
     Effect.gen(function* () {
       const scope = yield* Scope.make()

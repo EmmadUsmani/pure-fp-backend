@@ -6,3 +6,4 @@ export type {
   StandardSchemaV1Props,
   StandardSchemaV1Result,
 } from "./standardSchema.ts"
+export { socketRoute, type SocketRoute } from "./websocket.ts"
