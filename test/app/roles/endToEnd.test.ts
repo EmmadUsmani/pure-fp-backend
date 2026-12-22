@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createDurableWorker, createWebApp, memoryBackend, parseConfig, startApp } from "../../../app/roles/index.ts"
 import type { Order } from "../../../core/orders/index.ts"
 import { sku } from "../../core/orders/fixtures.ts"
-import { client, lines, seedFor, type Inspected } from "./support.ts"
+import { client, lines, seedFor, waitFor, type Inspected } from "./support.ts"
 
 const skuA = sku("sku-a")
 const skuB = sku("sku-b")
@@ -138,11 +138,3 @@ describe("startApp in memory", () => {
     }
   })
 })
-
-const waitFor = async <A>(check: () => Promise<A | undefined>, attempts = 100): Promise<A> => {
-  const found = await check()
-  if (found !== undefined) return found
-  if (attempts <= 1) throw new Error("timed out waiting")
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  return waitFor(check, attempts - 1)
-}

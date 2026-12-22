@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { outbox, stockItems } from "../../../adapters/pg/schema/index.ts"
 import { query } from "../../../app/db/index.ts"
 import { parseConfig, startApp, type RunningApp } from "../../../app/roles/index.ts"
-import { client } from "../../app/roles/support.ts"
+import { client, waitFor } from "../../app/roles/support.ts"
 import { databaseUrl, useAppDatabase } from "./support.ts"
 
 const database = useAppDatabase()
@@ -21,13 +21,6 @@ const start = async (argv: readonly string[]) => {
   return app
 }
 
-const waitFor = async <A>(check: () => Promise<A | undefined>, attempts = 100): Promise<A> => {
-  const found = await check()
-  if (found !== undefined) return found
-  if (attempts <= 1) throw new Error("timed out waiting")
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  return waitFor(check, attempts - 1)
-}
 
 const webClient = (app: RunningApp) => {
   const base = `http://127.0.0.1:${app.webPort}`

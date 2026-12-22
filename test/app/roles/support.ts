@@ -38,3 +38,12 @@ export const client = (app: Pick<App, "fetch">) => {
     authorize: (orderId: string, authorizationId = "auth-1") => send("POST", "/payments/webhook", { orderId, authorizationId }),
   }
 }
+
+/** Polls until `check` finds something, for the background loops `startApp` runs. */
+export const waitFor = async <A>(check: () => Promise<A | undefined>, attempts = 100): Promise<A> => {
+  const found = await check()
+  if (found !== undefined) return found
+  if (attempts <= 1) throw new Error("timed out waiting")
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  return waitFor(check, attempts - 1)
+}
