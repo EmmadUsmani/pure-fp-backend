@@ -1,7 +1,7 @@
 import { PgClient } from "@effect/sql-pg"
 import { Deferred, Effect, Queue, Redacted } from "effect"
 import { claimBatch, markSent } from "../../adapters/pg/outboxReader.ts"
-import { defaultDatabaseUrl, type Database } from "../db/index.ts"
+import { defaultDatabaseUrl, type Database } from "@pure-fp-backend/framework/db"
 import type { EventBus, OutboxEvent } from "./eventBus.ts"
 
 /** The Postgres channel the trigger in `adapters/pg/migrations` notifies when outbox rows are inserted. */

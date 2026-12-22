@@ -1,13 +1,10 @@
 import type { PgConnection } from "@effect/sql-pg"
-import { Column, getTableName, is, type Query } from "drizzle-orm"
+import { Column, getTableName, is } from "drizzle-orm"
 import * as drizzleUtils from "drizzle-orm/utils"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import type { SqlError } from "effect/sql/SqlError"
-
-/** Any Drizzle builder that compiles to SQL; `rows` also needs its result type (`_.result`). */
-export type DrizzleStatement = { toSQL(): Query }
-export type DrizzleQuery<R> = DrizzleStatement & { readonly _: { readonly result: readonly R[] } }
+import type { DrizzleQuery, DrizzleStatement } from "./statement.ts"
 
 /*
  * Drizzle never executes anything here (see `query.ts`): it only compiles SQL, and the Effect SqlClient

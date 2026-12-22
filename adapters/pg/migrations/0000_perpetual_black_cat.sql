@@ -11,16 +11,6 @@ CREATE TABLE "orders" (
 	"version" integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "outbox" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"aggregatetype" text NOT NULL,
-	"aggregateid" text NOT NULL,
-	"type" text NOT NULL,
-	"payload" jsonb NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"sent_at" timestamp with time zone
-);
---> statement-breakpoint
 CREATE TABLE "stock_holds" (
 	"sku" text NOT NULL,
 	"hold_id" text NOT NULL,
@@ -35,12 +25,3 @@ CREATE TABLE "stock_items" (
 	"on_hand" integer NOT NULL,
 	"version" integer DEFAULT 0 NOT NULL
 );
---> statement-breakpoint
-CREATE TABLE "processed_requests" (
-	"idempotency_key" text PRIMARY KEY NOT NULL,
-	"request_type" text NOT NULL,
-	"result" jsonb,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
-CREATE INDEX "outbox_unsent_idx" ON "outbox" USING btree ("created_at") WHERE sent_at IS NULL;

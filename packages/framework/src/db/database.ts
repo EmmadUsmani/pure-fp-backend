@@ -2,8 +2,9 @@ import { NodeServices } from "@effect/platform-node"
 import { PgClient } from "@effect/sql-pg"
 import { Effect, Layer, ManagedRuntime, Redacted } from "effect"
 import { SqlClient } from "effect/sql"
-import { execute, rows, type DrizzleQuery, type DrizzleStatement } from "./bridge.ts"
+import { execute, rows } from "./bridge.ts"
 import { migrate } from "./migrate.ts"
+import type { DrizzleQuery, DrizzleStatement } from "./statement.ts"
 
 export const defaultDatabaseUrl = "postgres://pfb:pfb@127.0.0.1:55432/pfb"
 
@@ -18,7 +19,7 @@ export type Tx = {
 export type Database = {
   /** Commits when `work` resolves; rolls back, and rethrows, when it throws or rejects. */
   transaction<A>(work: (tx: Tx) => Promise<A>): Promise<A>
-  /** Applies the pending migrations in `adapters/pg/migrations`. */
+  /** Applies the pending migrations: the framework's, then the app's (`migrations` of `createDatabase`). */
   migrate(): Promise<void>
   close(): Promise<void>
 }
@@ -31,7 +32,13 @@ class WorkFailed {
   }
 }
 
-export const createDatabase = ({ url }: { readonly url: string }): Database => {
+export type DatabaseOptions = {
+  readonly url: string
+  /** The app's drizzle-kit migrations folder, applied after the framework's own. */
+  readonly migrations?: string
+}
+
+export const createDatabase = ({ url, migrations }: DatabaseOptions): Database => {
   const runtime = ManagedRuntime.make(
     Layer.merge(PgClient.layer({ url: Redacted.make(url) }), NodeServices.layer),
   )
@@ -60,7 +67,7 @@ export const createDatabase = ({ url }: { readonly url: string }): Database => {
   return {
     transaction,
     migrate: async () => {
-      await runtime.runPromise(migrate)
+      await runtime.runPromise(migrate(migrations))
     },
     close: () => runtime.dispose(),
   }

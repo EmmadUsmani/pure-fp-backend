@@ -1,7 +1,7 @@
 import { stepKey, type PayloadOf, type RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { pgMaintenance, pgPaymentProvider } from "../../../adapters/pg/index.ts"
-import { processedRequests, query, createDatabase } from "../../../app/db/index.ts"
+import { processedRequests, query, createDatabase } from "@pure-fp-backend/framework/db"
 import type { Handler, HandlerContext } from "@pure-fp-backend/framework/runtime"
 import type { ReservedHold } from "../../../core/inventory/index.ts"
 import { CleanupProcessedRequests } from "../../../core/maintenance/index.ts"

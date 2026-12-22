@@ -1,7 +1,7 @@
 import { idFromKey } from "@pure-fp-backend/framework/runtime"
 import { sql } from "drizzle-orm"
-import { query, type Tx } from "../../app/db/index.ts"
-import { outbox } from "./schema/index.ts"
+import { query, type Tx } from "@pure-fp-backend/framework/db"
+import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 
 /** The id of the `index`-th event written by the step with `idempotencyKey`: a retry computes the same ids. */
 export const outboxEventId = (idempotencyKey: string, index: number): string => idFromKey(`${idempotencyKey}#${index}`)

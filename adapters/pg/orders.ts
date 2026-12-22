@@ -1,7 +1,7 @@
 import { err, ok } from "@pure-fp-backend/framework"
 import { and, eq } from "drizzle-orm"
 import { combineHandlers, type Handlers } from "@pure-fp-backend/framework/runtime"
-import { dbHandler, query, type Database, type Tx } from "../../app/db/index.ts"
+import { dbHandler, query, type Database, type Tx } from "@pure-fp-backend/framework/db"
 import type { OrderId } from "../../core/brand.ts"
 import { LoadOrder, SaveOrder } from "../../core/orders/index.ts"
 import { orderFromRow, orderToRow, valueOrThrow } from "./mappers/index.ts"

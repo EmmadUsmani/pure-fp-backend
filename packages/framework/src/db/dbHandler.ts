@@ -1,6 +1,6 @@
-import type { RequestDefinition, Result } from "@pure-fp-backend/framework"
+import type { RequestDefinition, Result } from "../core/index.ts"
 import { eq, lt } from "drizzle-orm"
-import { handler, type HandlerContext, type Handlers } from "@pure-fp-backend/framework/runtime"
+import { handler, type HandlerContext, type Handlers } from "../runtime/index.ts"
 import type { Database, Tx } from "./database.ts"
 import { processedRequests } from "./processedRequests.ts"
 import { query } from "./query.ts"

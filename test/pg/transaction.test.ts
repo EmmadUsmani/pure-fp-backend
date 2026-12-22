@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
 import { orders } from "../../adapters/pg/schema/index.ts"
-import { query, type Tx } from "../../app/db/index.ts"
+import { query, type Tx } from "@pure-fp-backend/framework/db"
 import { useDatabase } from "./support.ts"
 
 const database = useDatabase()

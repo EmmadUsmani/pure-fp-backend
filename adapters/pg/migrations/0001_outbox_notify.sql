@@ -1,9 +1,3 @@
--- Wakes the relay: one NOTIFY per INSERT statement, delivered when the inserting transaction commits.
-CREATE FUNCTION notify_outbox() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-	PERFORM pg_notify('outbox', '');
-	RETURN NULL;
-END;
-$$;
---> statement-breakpoint
-CREATE TRIGGER outbox_notify AFTER INSERT ON outbox FOR EACH STATEMENT EXECUTE FUNCTION notify_outbox();
+-- Moved to the framework's own migrations (packages/framework/migrations, 0000_framework_baseline). This file keeps its number so the
+-- numbering of the migrations already applied to existing databases does not change.
+SELECT 1;

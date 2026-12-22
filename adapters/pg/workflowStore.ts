@@ -8,8 +8,8 @@ import {
   type WorkflowInstance,
   type WorkflowStore,
 } from "@pure-fp-backend/framework/runtime"
-import { query, type Database, type Tx } from "../../app/db/index.ts"
-import { history, instances, schedules, signals } from "./schema/index.ts"
+import { query, type Database, type Tx } from "@pure-fp-backend/framework/db"
+import { history, instances, schedules, signals } from "@pure-fp-backend/framework/adapters/pg"
 
 /** An explicit jsonb value: a bare JS `null` would be written as SQL NULL, and `undefined` as nothing at all. */
 const json = (value: unknown): SQL => sql`${JSON.stringify(value) ?? "null"}::jsonb`

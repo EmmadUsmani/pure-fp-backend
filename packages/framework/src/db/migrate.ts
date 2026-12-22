@@ -2,8 +2,11 @@ import { PgMigrator } from "@effect/sql-pg"
 import { Effect, FileSystem, Path } from "effect"
 import { Migrator, SqlClient } from "effect/sql"
 
-/** Where `pnpm db:generate` writes the migrations. */
-export const migrationsDirectory = new URL("../../adapters/pg/migrations", import.meta.url).pathname
+/** The framework's own migrations (`processed_requests`, the outbox and the `workflow` schema), shipped with the package. */
+export const frameworkMigrationsDirectory = new URL("../../migrations", import.meta.url).pathname
+
+/** Each set of migrations numbers itself from 0000, so each is recorded in a table of its own. */
+const frameworkMigrationsTable = "pfb_framework_migrations"
 
 const statementBreakpoint = "--> statement-breakpoint"
 
@@ -30,5 +33,12 @@ const drizzleKitLoader = (directory: string): Migrator.Loader<FileSystem.FileSys
     Effect.mapError((cause) => new Migrator.MigrationError({ kind: "Failed", cause, message: "load failed" })),
   )
 
-/** Applies the pending migrations; needs `NodeServices` for the file system and `PgClient` for the database. */
-export const migrate = PgMigrator.run({ loader: drizzleKitLoader(migrationsDirectory) })
+/**
+ * Applies the pending migrations: the framework's first, then the app's (`appMigrationsDirectory`, recorded in
+ * Effect's default table). Needs `NodeServices` for the file system and `PgClient` for the database.
+ */
+export const migrate = (appMigrationsDirectory: string | undefined) =>
+  Effect.gen(function* () {
+    yield* PgMigrator.run({ loader: drizzleKitLoader(frameworkMigrationsDirectory), table: frameworkMigrationsTable })
+    if (appMigrationsDirectory !== undefined) yield* PgMigrator.run({ loader: drizzleKitLoader(appMigrationsDirectory) })
+  })

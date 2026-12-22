@@ -1,11 +1,18 @@
 import { afterAll, beforeAll, beforeEach } from "vitest"
-import { createDatabase, defaultDatabaseUrl, query, type Database } from "../../app/db/index.ts"
-import { orders, outbox, stockHolds, stockItems } from "../../adapters/pg/schema/index.ts"
-import { processedRequests } from "../../app/db/processedRequests.ts"
+import {
+  createDatabase,
+  defaultDatabaseUrl,
+  processedRequests,
+  query,
+  type Database,
+} from "@pure-fp-backend/framework/db"
+import { migrationsDirectory } from "../../adapters/pg/migrations.ts"
+import { orders, stockHolds, stockItems } from "../../adapters/pg/schema/index.ts"
+import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 
 /** A migrated database whose tables are emptied before every test; closed after the file's tests. */
 export const useDatabase = (): Database => {
-  const database = createDatabase({ url: process.env.DATABASE_URL ?? defaultDatabaseUrl })
+  const database = createDatabase({ url: process.env.DATABASE_URL ?? defaultDatabaseUrl, migrations: migrationsDirectory })
 
   beforeAll(() => database.migrate())
   beforeEach(() =>

@@ -1,5 +1,5 @@
 import { pgWorkflowStore } from "../adapters/pg/index.ts"
-import { createDatabase, defaultDatabaseUrl } from "../app/db/index.ts"
+import { createDatabase, defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
 import { aesGcmCodec, identityCodec, type PayloadCodec } from "@pure-fp-backend/framework/runtime"
 import type { ExitCode } from "./context.ts"
 import { run } from "./run.ts"

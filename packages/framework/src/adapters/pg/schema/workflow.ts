@@ -1,5 +1,5 @@
 import { bigserial, index, integer, jsonb, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core"
-import type { InstanceStatus, Waiting } from "@pure-fp-backend/framework/runtime"
+import type { InstanceStatus, Waiting } from "../../../runtime/index.ts"
 
 /** Owned by `pgWorkflowStore`. A separate schema, so it can move to its own database without touching the app's tables. */
 export const workflow = pgSchema("workflow")
