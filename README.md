@@ -6,33 +6,37 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–9 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
+Everything below describes the design. Phases 0–10 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, Kafka and RabbitMQ consumers, an HTTP app run as process roles, the same workflows behind a WebSocket, an MCP server and a CLI ([`docs/interfaces.md`](docs/interfaces.md)), a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
-Separate deciding from doing. Business logic never performs a side effect: it only *describes* the effect it wants as a plain request object (`{ type: "CapturePayment", orderId, amountCents }`), and a separate interpreter carries the request out. That one property is what the rest of the repo is built on. Because a request is data, the interpreter can execute it for real, answer it from a recorded history, hand it to an in-memory fake, or let a model checker try every possible answer. A workflow's state is just the list of requests it made and the results it got, so it can be stored, resumed after a crash and replayed for debugging. Tests need no mocks, because the same workflow runs against a fake interpreter. One idea, many interpreters.
+Separate deciding from doing. Business logic never performs a side effect: it only *describes* the effect it wants as a plain request object (`{ type: "payments/Capture", orderId, amountCents, … }`), and a separate interpreter carries the request out. That one property is what the rest of the repo is built on. Because a request is data, the interpreter can execute it for real, answer it from a recorded history, hand it to an in-memory fake, or let a model checker try every possible answer. A workflow's state is just the list of requests it made and the results it got, so it can be stored, resumed after a crash and replayed for debugging. Tests need no mocks, because the same workflow runs against a fake interpreter. One idea, many interpreters.
 
 ## A sketch
 
-Illustrative only: this API is not built yet.
+Abridged from [`core/checkout/checkout.ts`](core/checkout/checkout.ts): the real workflow also reserves the stock, waits up to 30 minutes for the payment to be authorized and retries storage blips. The names and the shape are the real ones.
 
 ```ts
-function* checkout(input: CheckoutInput) {
-  const order = yield { type: "CreateOrder", cart: input.cart };
+function* capture(order: Order, authorizationId: string, holds: NonEmptyArray<ReservedHold>) {
+  // A request is plain data: nothing happens until an interpreter answers it.
+  const captured = yield* call(
+    CapturePayment.make({ orderId: order.id, authorizationId, amountCents: order.totalCents, holds }),
+  )
+  if (!captured.ok) return captured
 
-  // If a later step fails, the runner releases the hold.
-  const hold = yield* withCompensation(
-    { type: "ReserveInventory", orderId: order.id },
-    (hold) => ({ type: "ReleaseHold", holdId: hold.id }),
-  );
+  // If a later step fails, `saga` runs this undo: voiding the authorization refunds any charge.
+  yield* compensateWith(() => call(VoidAuthorization.make({ authorizationId })))
 
-  yield { type: "CapturePayment", orderId: order.id, amountCents: order.totalCents, hold };
-  yield { type: "EmitEvent", name: "OrderPaid", orderId: order.id };
-  return order.id;
+  return yield* handleOrderCommand(order.id, { type: "MarkPaid", chargeId: captured.value.chargeId })
 }
+
+export const checkout = defineWorkflow(
+  { name: "checkout", durability: "durable" },
+  (input: CheckoutInput) => saga(checkoutSteps(input)), // checkoutSteps ends in capture(...)
+)
 ```
 
-The function yields requests and returns a result; it never calls a database, a payment provider or a clock. A workflow that undoes earlier steps when a later one fails, like this one, is called a *saga*.
+`defineRequest` declares a request type once (`CapturePayment` is `defineRequest<Payload, Error, Value>()("payments/Capture")`). The generator yields requests with `call(Request.make(payload))` and gets each result back as a `Result`; it never calls a database, a payment provider or a clock. A workflow that undoes earlier steps when a later one fails, like this one, is called a *saga*.
 
 ## Principles
 
@@ -63,20 +67,30 @@ The function yields requests and returns a result; it never calls a database, a 
   core/            pure domain used by every layer above: types, decide/evolve, replay
 ```
 
-Planned folder layout:
+Folder layout:
 
 ```
 core/        pure domain: types, decide/evolve, workflows (call, replay, the checkout saga); zero dependencies
-app/         services, ports, interpret / runWorkflow
-adapters/    pg | memory | faulty | kafka
-http/        API definitions and handlers
-relay/       outbox -> event bus
+app/
+  runtime/     the interpreter, workers, scheduler and workflow-store port
+  http/        createApp: routes and WebSocket routes over Effect's HTTP server
+  db/          database, transactions, dbHandler (idempotent writes), migrations
+  relay/       outbox -> event bus
+  consumers/   Kafka and RabbitMQ consumers with an inbox
+  live/        the WebSocket hub: order events fanned out to open sockets
+  mcp/         the MCP server binding
+  roles/       process roles (web, worker, relay, scheduler, consumer, mcp) and their shared handlers
+  testkit/     the seeded simulation's actors, clock and invariants
+adapters/    memory | pg | kafka | rabbit | faulty | payments | runtime
+http/        the example app's routes and schemas
+mcp/         the example app's MCP tools and server entry
+cli/         the debugging CLI and the orders CLI
+simulators/  stand-ins for the cart service and the warehouse
 models/      TLA-ts models (*.tla.ts)
-test/        unit, property, simulation
-docs/        one page per principle
+scripts/     the crash-and-resume demo, trace-to-fixture
+test/        unit, property, simulation, contract, Postgres and broker tests
+docs/        one page per principle, concept and interface
 ```
-
-Only `core/` and `test/` exist today.
 
 ## Verification ladder
 
@@ -104,7 +118,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 7, the planted bug:** the double charge, the TLA-ts counterexample and the fix.
 - [x] **Phase 8, seeded fault-injection simulation** of the interpreter, relay, workers and consumers.
 - [x] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
-- [ ] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.
+- [x] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.
 - [ ] **Phase 11, extract the framework** as an npm package: runtime, entry-point binding table, code generation, test kit and lint preset.
 - [ ] **Phase 12, pluggable durability backends:** per-workflow ephemeral, embedded or external engines, including running the checkout saga on Temporal.
 
