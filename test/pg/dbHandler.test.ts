@@ -152,7 +152,8 @@ describe("dbHandler", () => {
       invoke(handlers, PlaceOrder, { orderId: "o1", totalCents: 1 }, "key-1"),
     ])
 
-    expect(settled.map(({ status }) => status)).toEqual(["rejected", "fulfilled"])
+    // Either call may claim the key first; whichever does crashes, and the other then runs.
+    expect(settled.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"])
     expect(attempts).toBe(2)
     expect(await orderIds()).toEqual(["o1"])
   })
