@@ -9,6 +9,7 @@ x-app: &app
   environment:
     DATABASE_URL: postgres://pfb:pfb@db:5432/pfb
     PORT: "3000"
+    KAFKA_BROKERS: kafka:29092
 
 x-after-migration: &after-migration
   depends_on:
@@ -92,6 +93,26 @@ services:
   scheduler:
     <<: [*app, *after-migration]
     command: ["node", "main.ts", "--role=scheduler"]
+
+  # Places an order for each cart.checked_out event the cart service publishes.
+  consumer:
+    <<: *app
+    command: ["node", "main.ts", "--role=consumer"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_started
+
+  # A stand-in for a cart service this application does not own: it owns cart.checked_out and publishes to it.
+  cart:
+    <<: *app
+    command: ["node", "simulators/cart.ts"]
+    depends_on:
+      kafka:
+        condition: service_started
 
 volumes:
   pfb-pgdata:

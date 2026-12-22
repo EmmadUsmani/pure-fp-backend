@@ -1,9 +1,12 @@
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
+import { placeOrder } from "../../core/orders/index.ts"
+import { kafkaConsumer, type KafkaConsumer, type KafkaConsumerOptions } from "../consumers/kafka.ts"
 import { routes } from "../../http/index.ts"
 import { createApp, type App } from "../http/index.ts"
 import { createRelay, type Relay } from "../relay/index.ts"
 import { combineHandlers, createScheduler, createWorker, type DurableWorker, type Scheduler, type WorkerOptions } from "../runtime/index.ts"
 import type { Backend } from "./backend.ts"
+import { cartCheckedOut } from "./cart.ts"
 import type { StockSeed } from "./config.ts"
 import { durableWorkflows, schedules } from "./durable.ts"
 import { seedStock } from "./seedStock.ts"
@@ -25,3 +28,22 @@ export const createCronScheduler = (backend: Backend): Scheduler => createSchedu
 /** Publishes the outbox; undefined for a backend without one. */
 export const createOutboxRelay = ({ outbox }: Backend): Relay | undefined =>
   outbox === undefined ? undefined : createRelay({ database: outbox.database, bus: outbox.bus, url: outbox.url })
+
+/** What a test or a deployment may change about the cart consumer; the defaults are the application's own. */
+export type CartConsumerOptions = Pick<
+  Partial<KafkaConsumerOptions<unknown, unknown, never>>,
+  "groupId" | "topic" | "deadLetterTopic" | "maxAttempts" | "retryBackoffMillis" | "concurrency" | "log" | "clientId"
+> & { readonly brokers: readonly string[] }
+
+/** Consumes the cart service's `cart.checked_out` events and places an order for each, once, however often one is delivered. */
+export const createCartConsumer = (backend: Backend, { brokers, ...overrides }: CartConsumerOptions): KafkaConsumer =>
+  kafkaConsumer({
+    brokers,
+    groupId: cartCheckedOut.groupId,
+    topic: cartCheckedOut.topic,
+    schema: cartCheckedOut.schema,
+    workflow: placeOrder,
+    toInput: cartCheckedOut.toInput,
+    runtime: { handlers: combineHandlers(backend.handlers, checkoutHandlers(backend.workflowStore)) },
+    ...overrides,
+  })
