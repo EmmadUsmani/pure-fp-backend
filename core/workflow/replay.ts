@@ -1,4 +1,5 @@
 import { deepEqual } from "./equal.ts"
+import { Patched } from "./framework.ts"
 import type { History } from "./history.ts"
 import type { Request } from "./request.ts"
 import type { Workflow } from "./workflow.ts"
@@ -16,6 +17,10 @@ export type Replayed<O> =
  * Rebuilds where a workflow is by running a fresh generator against its recorded history: each yielded
  * request is checked against the entry at the same index and answered with its recorded result.
  * Pure: the history is never modified and no generator is shared between calls.
+ *
+ * `Patched` markers are answered here, not compared (see `patched`): a recorded `Patched` entry with the same id is
+ * consumed and its result fed back; any other entry means the history predates the patch, so the workflow gets
+ * `false` and the entry is left for the next request; no entry means a new execution, so it is a `next` request.
  */
 export const replay = <I, O>(workflow: Workflow<I, O>, input: I, history: History): Replayed<O> => {
   const generator = workflow.body(input)
@@ -24,6 +29,10 @@ export const replay = <I, O>(workflow: Workflow<I, O>, input: I, history: Histor
   while (step.done !== true) {
     const entry = history[index]
     if (entry === undefined) return { tag: "next", path: String(index), request: step.value }
+    if (step.value.type === Patched.type && !deepEqual(entry.request, step.value)) {
+      step = generator.next(false)
+      continue
+    }
     if (!deepEqual(entry.request, step.value)) {
       return { tag: "nonDeterminism", path: String(index), recorded: entry.request, yielded: step.value }
     }

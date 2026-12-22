@@ -66,6 +66,11 @@ function* runRounds(slots: readonly Slot[]): Generator<Request, readonly unknown
  *
  * `Compensate` markers a branch yields (via `withCompensation`) are not part of a round: they are forwarded
  * upward as ordinary yields between rounds, in branch order, so an enclosing `saga` still registers them.
+ *
+ * Durability: `SleepUntil`, `AwaitAny`, `StartChild` and `ContinueAsNew` inside a branch are not supported in
+ * durable runs. They become items of an `All` round, which the runtime answers item by item without
+ * suspending the run, so it answers each `Unavailable`. Wait, await, start children and continue as new
+ * outside `all`, before or after it.
  */
 export function* all<const Branches extends readonly Branch[]>(
   branches: Branches,
