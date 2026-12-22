@@ -52,7 +52,9 @@ describe("roles on Postgres", () => {
     expect(await web.checkout(placed.id)).toMatchObject({ status: "running", steps: [] })
 
     await start(["--role=worker"])
-    await waitFor(async () => ((await web.order(placed.id)).status === "paid" ? true : undefined))
+    // The order turns paid a few steps before the checkout finishes (it still commits the holds), so wait for both.
+    await waitFor(async () => ((await web.checkout(placed.id)).status === "completed" ? true : undefined))
+    expect(await web.order(placed.id)).toMatchObject({ status: "paid" })
     expect(await web.checkout(placed.id)).toMatchObject({ status: "completed", output: { ok: true } })
   })
 

@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–3 exist today (project setup with purity lint, the pure orders and inventory domains, a TLA-ts model of the orders state machine, and an HTTP app whose routes run as ephemeral workflows; try `pnpm start`); every other feature is marked **planned**.
+Everything below describes the design. Phases 0–6 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
@@ -98,9 +98,9 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 1, pure core:** orders and inventory as `decide` and `evolve`, a `Result` type, branded types, unit and property tests.
 - [x] **Phase 2, first TLA-ts model:** the order state machine and its invariants, checked in CI.
 - [x] **Phase 3, shell and ephemeral workflows:** ports, in-memory adapters, the interpreter, and HTTP routes run as ephemeral workflows.
-- [ ] **Phase 4, durable workflow core:** `replay` over request/result histories, the checkout saga, composition (sub-workflows, parallel branches, compensation, timers, signals), and the replay model.
-- [ ] **Phase 5, Postgres, outbox and relay:** Postgres adapters, optimistic concurrency, the outbox relay, contract tests, and models of the relay and of two checkouts racing for the last unit.
-- [ ] **Phase 6, durable jobs and scheduler:** a Postgres workflow store, workers with leases, delayed jobs, cron, signals, child workflows, versioning, and a crash-and-resume demo.
+- [x] **Phase 4, durable workflow core:** `replay` over request/result histories, the checkout saga, composition (sub-workflows, parallel branches, compensation, timers, signals), and the replay model.
+- [x] **Phase 5, Postgres, outbox and relay:** Postgres adapters, optimistic concurrency, the outbox relay, contract tests, and models of the relay and of two checkouts racing for the last unit.
+- [x] **Phase 6, durable jobs and scheduler:** a Postgres workflow store, workers with leases, delayed jobs, cron, signals, child workflows, versioning, and a crash-and-resume demo.
 - [ ] **Phase 7, the planted bug:** the double charge, the TLA-ts counterexample and the fix.
 - [ ] **Phase 8, seeded fault-injection simulation** of the interpreter, relay, workers and consumers.
 - [ ] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
