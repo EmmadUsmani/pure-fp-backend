@@ -1,14 +1,33 @@
 import { createServer } from "node:http"
 import { NodeHttpServer } from "@effect/platform-node"
-import { Effect, Exit, Layer, Context, Scope } from "effect"
+import { Effect, Exit, Layer, Context, Option, Scope } from "effect"
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { err, ok, type Result } from "../core/index.ts"
 import type { Reply, Route, RouteInput, RuntimeConfig } from "./route.ts"
-import { serveSocketRoute, type SocketRoute } from "./websocket.ts"
+import { serveSocketRoute } from "./serveSocketRoute.ts"
+import type { SocketRoute } from "./websocket.ts"
+
+/** What a raw handler knows about the connection besides the request. */
+export type RawHandlerInfo = {
+  /** The peer's address; `undefined` for a request handed to `fetch`, which has no connection. */
+  readonly remoteAddress?: string
+}
+
+/**
+ * A handler of plain Fetch API requests and responses, for what workflow routes do not serve: HTML pages, streams,
+ * anything that reads the headers or the peer. Answers `undefined` to leave the request to the next handler and then
+ * to the routes. A handler that reads the request body and then answers `undefined` leaves the routes an empty one.
+ */
+export type RawHandler = (request: Request, info: RawHandlerInfo) => Promise<Response | undefined>
 
 export type AppOptions = RuntimeConfig & {
   /** WebSocket endpoints served next to the routes, each as `GET path`. */
   readonly sockets?: readonly SocketRoute[]
+  /**
+   * Raw handlers, tried in order before the route table for every request of any method and path, WebSocket upgrades
+   * included. The first one to answer wins; one that throws answers `500`.
+   */
+  readonly fetchHandlers?: readonly RawHandler[]
 }
 
 export type ListeningServer = {
@@ -78,12 +97,44 @@ const serveRoute = (route: Route, config: RuntimeConfig) =>
 
 const notFound = Effect.succeed(HttpServerResponse.jsonUnsafe({ error: "NotFound" }, { status: 404 }))
 
-const appLayer = (routes: readonly Route[], { sockets = [], ...config }: AppOptions) =>
-  HttpRouter.addAll([
+const internalError = () => HttpServerResponse.jsonUnsafe({ error: "Internal" }, { status: 500 })
+
+/** The first response a raw handler gives, or `undefined` when none of them takes the request. */
+const firstAnswer = async (handlers: readonly RawHandler[], request: Request, info: RawHandlerInfo) => {
+  try {
+    for (const handler of handlers) {
+      const response = await handler(request, info)
+      if (response !== undefined) return HttpServerResponse.fromWeb(response)
+    }
+    return undefined
+  } catch (thrown) {
+    console.error(`raw handler for ${request.method} ${request.url} threw`, thrown)
+    return internalError()
+  }
+}
+
+/** Asks the raw handlers before the router sees the request. */
+const rawHandlers = (handlers: readonly RawHandler[]) =>
+  HttpRouter.middleware(
+    (routed) =>
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest
+        const web = yield* HttpServerRequest.toWeb(request).pipe(Effect.orDie)
+        const remoteAddress = Option.getOrUndefined(request.remoteAddress)
+        const answered = yield* Effect.promise(() => firstAnswer(handlers, web, remoteAddress === undefined ? {} : { remoteAddress }))
+        return answered ?? (yield* routed)
+      }),
+    { global: true },
+  )
+
+const appLayer = (routes: readonly Route[], { sockets = [], fetchHandlers = [], ...config }: AppOptions) => {
+  const table = HttpRouter.addAll([
     ...sockets.map((socket) => HttpRouter.route("GET", socket.path, serveSocketRoute(socket))),
     ...routes.map((route) => HttpRouter.route(route.method, route.path, serveRoute(route, config))),
     HttpRouter.route("*", "/*", notFound),
   ])
+  return fetchHandlers.length === 0 ? table : Layer.merge(table, rawHandlers(fetchHandlers))
+}
 
 const listen = (routes: readonly Route[], config: AppOptions, port: number): Promise<ListeningServer> =>
   Effect.runPromise(

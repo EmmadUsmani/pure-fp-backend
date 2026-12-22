@@ -36,9 +36,6 @@ const reachableImports = (entry: string): readonly Import[] => {
   return imports
 }
 
-/** The one deliberate exception: a socket route is served by an Effect `Socket`, so its type names Effect's. */
-const effectAllowedIn = new Set(["http/websocket.d.ts"])
-
 const packageNameOf = (specifier: string): string => specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/")
 
 describe("the public entry points (principle 9: effect is internal)", () => {
@@ -64,7 +61,7 @@ describe("the public entry points (principle 9: effect is internal)", () => {
 
     it("has declaration files that import no effect", () => {
       expect(imports().length).toBeGreaterThan(0)
-      expect(imports().filter(({ file, specifier }) => effectPattern.test(specifier) && !effectAllowedIn.has(file))).toEqual([])
+      expect(imports().filter(({ specifier }) => effectPattern.test(specifier))).toEqual([])
     })
 
     it("imports only packages the manifest depends on or lists as peers", () => {

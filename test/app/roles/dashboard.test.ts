@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { localOrBearerToken } from "@pure-fp-backend/framework/dashboard"
 import { createDurableWorker, createWebApp, memoryBackend, parseConfig, startApp } from "../../../app/roles/index.ts"
+import { connect } from "../live/fixtures.ts"
 import { client, lines, seedFor, waitFor } from "./support.ts"
 
 const token = "dashboard-s3cret"
@@ -112,6 +113,23 @@ describe("the dashboard of the running application, in memory", () => {
       expect((await fetch(`${base}/orders/${placed.id}`)).status).toBe(200)
       expect((await fetch(`${base}/nothing`)).status).toBe(404)
     } finally {
+      await running.stop()
+    }
+  })
+
+  it("shares its one listener with the live socket: a page and a socket open on the same port", async () => {
+    const config = parseConfig([], { PORT: "0", MCP_PORT: "0", PFB_SEED_STOCK: "sku-a=5,sku-b=5" })
+    if (!config.ok) throw new Error(config.error)
+    const running = await startApp(config.value)
+    const socket = await connect(`ws://127.0.0.1:${running.webPort}/orders/live`)
+    try {
+      const placed = (await (await fetch(`http://127.0.0.1:${running.webPort}/orders`, { method: "POST", body: JSON.stringify({ lines }) })).json()) as { readonly id: string }
+      socket.send({ type: "subscribe", orderId: placed.id })
+      expect(await socket.next()).toMatchObject({ type: "snapshot", orderId: placed.id })
+      expect((await fetch(`http://127.0.0.1:${running.webPort}/dashboard`)).status).toBe(200)
+      expect((await fetch(`http://127.0.0.1:${running.webPort}/orders/live`)).status).toBe(426)
+    } finally {
+      await socket.close()
       await running.stop()
     }
   })

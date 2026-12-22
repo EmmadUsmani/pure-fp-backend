@@ -14,7 +14,6 @@ import type { StockSeed } from "./config.ts"
 import { durableWorkflows, schedules } from "./durable.ts"
 import { appHandlers } from "./handlers.ts"
 import { seedStock } from "./seedStock.ts"
-import { withDashboard } from "./withDashboard.ts"
 import { warehouseShipments } from "./warehouse.ts"
 
 /** The HTTP application with its live socket; `close` stops the socket's hub. */
@@ -36,9 +35,9 @@ export const createWebApp = async (backend: Backend, { seed = [], dashboard = {}
   const handlers = appHandlers(backend)
   await seedStock(handlers, seed)
   const hub = await createLiveHub({ events: backend.liveEvents, ...liveOperations({ handlers }) })
-  const app = createApp(routes, { handlers, sockets: [liveRoute(hub)] })
-  const dashboardApp = withDashboard(app, dashboardRoutes({ store: backend.workflowStore, workflows: durableWorkflows, ...dashboard }))
-  return { ...dashboardApp, close: () => hub.close() }
+  const pages = dashboardRoutes({ store: backend.workflowStore, workflows: durableWorkflows, ...dashboard })
+  const app = createApp(routes, { handlers, sockets: [liveRoute(hub)], fetchHandlers: [(request, { remoteAddress }) => pages.handle(request, remoteAddress)] })
+  return { ...app, close: () => hub.close() }
 }
 
 /** Runs the durable workflows (the checkout and the maintenance job) from the workflow store. */

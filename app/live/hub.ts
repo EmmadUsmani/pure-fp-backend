@@ -1,6 +1,6 @@
 import type { Result } from "@pure-fp-backend/framework"
-import { Effect, Exit, Option, PubSub, Queue, RcMap, Ref, Scope, Stream } from "effect"
-import { Socket } from "effect/socket"
+import type { WebSocketLike } from "@pure-fp-backend/framework/http"
+import { Deferred, Effect, Exit, Option, PubSub, Queue, RcMap, Ref, Scope, Stream } from "effect"
 import type { OrderId } from "../../core/brand.ts"
 import type { OrderSnapshot } from "../../core/live/index.ts"
 import type { CancelReason } from "../../core/orders/index.ts"
@@ -18,8 +18,8 @@ export type LiveHubOptions = {
 }
 
 export type LiveHub = {
-  /** Serves one open socket until it closes; its subscriptions end with it. */
-  readonly serve: (socket: Socket.Socket) => Effect.Effect<void>
+  /** Serves one open socket; resolves once it has closed, and its subscriptions end with it. */
+  readonly serve: (socket: WebSocketLike) => Promise<void>
   /** The orders somebody is subscribed to: a topic exists from the first subscriber to the last. */
   topics(): Promise<readonly OrderId[]>
   close(): Promise<void>
@@ -48,12 +48,17 @@ const publishTo = (topics: RcMap.RcMap<OrderId, Topic>) => (event: VersionedOrde
   )
 
 const serveConnection = (topics: RcMap.RcMap<OrderId, Topic>, { loadOrder, runCancel }: Omit<LiveHubOptions, "events">) =>
-  (socket: Socket.Socket) =>
+  (socket: WebSocketLike) =>
     Effect.gen(function* () {
       const connection = yield* Scope.Scope
-      const writer = yield* socket.writer
-      const pull = yield* Socket.readerString(socket)
       const inbox = yield* Queue.unbounded<Input>()
+      const closed = yield* Deferred.make<void>()
+      socket.onMessage((text) => {
+        Queue.offerUnsafe(inbox, { tag: "frame", text })
+      })
+      socket.onClose(() => {
+        Deferred.doneUnsafe(closed, Effect.void)
+      })
       const subscriptions = yield* Ref.make<ReadonlyMap<OrderId, Subscription>>(new Map())
 
       const leave = (orderId: OrderId) =>
@@ -103,10 +108,10 @@ const serveConnection = (topics: RcMap.RcMap<OrderId, Topic>, { loadOrder, runCa
           Effect.forkIn(connection),
         )
 
-      const carryOut = ({ output, epoch }: Task): Effect.Effect<void, Socket.SocketError> => {
+      const carryOut = ({ output, epoch }: Task): Effect.Effect<void, Failure> => {
         switch (output.kind) {
           case "send":
-            return writer.write(JSON.stringify(output.message))
+            return Effect.tryPromise({ try: () => socket.send(JSON.stringify(output.message)), catch: unavailable })
           case "subscribeTopic":
             return join(output.orderId, epoch)
           case "unsubscribeTopic":
@@ -118,15 +123,12 @@ const serveConnection = (topics: RcMap.RcMap<OrderId, Topic>, { loadOrder, runCa
         }
       }
 
-      const frames = Effect.forever(
-        pull.pipe(Effect.flatMap((batch) => Queue.offerAll(inbox, batch.map((text): Input => ({ tag: "frame", text }))))),
-      )
       const session = Stream.fromQueue(inbox).pipe(
         Stream.mapAccum(() => emptySession, stepSession),
         Stream.runForEach(carryOut),
       )
 
-      yield* Effect.raceFirst(frames, session)
+      yield* Effect.raceFirst(Deferred.await(closed), session)
     }).pipe(
       Effect.scoped,
       Effect.catch(() => Effect.void),
@@ -151,7 +153,7 @@ export const createLiveHub = async ({ events, ...operations }: LiveHubOptions): 
     Queue.offerUnsafe(feed, event)
   })
   return {
-    serve: serveConnection(topics, operations),
+    serve: (socket) => Effect.runPromise(serveConnection(topics, operations)(socket)),
     topics: () => Effect.runPromise(RcMap.keys(topics).pipe(Effect.map((keys) => [...keys]))),
     close: async () => {
       await listening.close()
