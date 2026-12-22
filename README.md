@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–8 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
+Everything below describes the design. Phases 0–9 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
@@ -103,7 +103,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 6, durable jobs and scheduler:** a Postgres workflow store, workers with leases, delayed jobs, cron, signals, child workflows, versioning, and a crash-and-resume demo.
 - [x] **Phase 7, the planted bug:** the double charge, the TLA-ts counterexample and the fix.
 - [x] **Phase 8, seeded fault-injection simulation** of the interpreter, relay, workers and consumers.
-- [ ] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
+- [x] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
 - [ ] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.
 - [ ] **Phase 11, extract the framework** as an npm package: runtime, entry-point binding table, code generation, test kit and lint preset.
 - [ ] **Phase 12, pluggable durability backends:** per-workflow ephemeral, embedded or external engines, including running the checkout saga on Temporal.

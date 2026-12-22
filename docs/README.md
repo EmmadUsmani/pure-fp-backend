@@ -10,6 +10,7 @@ One page per idea, each linking to the code that implements it. Pages are writte
 | [The TLA-ts models](models.md) | Every model: what it explores, its invariants, and the bugs it found |
 | [The planted bug](planted-bug.md) | A double charge that unit and property tests miss and the checkout model catches |
 | [Seeded simulation](simulation.md) | The whole system under injected faults from one seed: actors, invariants, how to reproduce a seed and what the negative controls found |
+| [Brokers](brokers.md) | Kafka and RabbitMQ: who owns each topic, exchange and queue, the consumers and their inbox, retries and dead letters, and how to run the simulators |
 
 ## Principles
 

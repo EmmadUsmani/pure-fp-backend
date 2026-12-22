@@ -1,7 +1,7 @@
 import type { Backend } from "./backend.ts"
 import { createBackend } from "./backend.ts"
 import type { AppConfig, Role } from "./config.ts"
-import { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWebApp } from "./roles.ts"
+import { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWarehouseConsumer, createWebApp } from "./roles.ts"
 
 export type RunningApp = {
   /** The port the `web` role listens on, if this process runs it. */
@@ -38,11 +38,28 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
     return relay
   },
   consumer: async (backend, config) => {
-    if (config.kafkaBrokers === undefined) return undefined
-    const consumer = createCartConsumer(backend, { brokers: config.kafkaBrokers, log: (message) => log("consumer", message) })
-    await consumer.start()
-    log("consumer", "placing an order for each cart.checked_out event")
-    return consumer
+    const started: Stoppable[] = []
+    const stopAll = async (): Promise<void> => {
+      for (const running of started.toReversed()) await running.stop()
+    }
+    try {
+      if (config.kafkaBrokers !== undefined) {
+        const carts = createCartConsumer(backend, { brokers: config.kafkaBrokers, log: (message) => log("consumer", message) })
+        await carts.start()
+        started.push(carts)
+        log("consumer", "placing an order for each cart.checked_out event")
+      }
+      if (config.rabbitUrl !== undefined) {
+        const shipments = createWarehouseConsumer(backend, { url: config.rabbitUrl, log: (message) => log("consumer", message) })
+        await shipments.start()
+        started.push(shipments)
+        log("consumer", "marking an order shipped for each warehouse ShipmentDispatched event")
+      }
+    } catch (thrown) {
+      await stopAll()
+      throw thrown
+    }
+    return started.length === 0 ? undefined : { stop: stopAll }
   },
   scheduler: async (backend) => {
     const scheduler = createCronScheduler(backend)

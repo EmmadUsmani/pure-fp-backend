@@ -1,6 +1,7 @@
 export { createBackend, memoryBackend, pgBackend, type Backend, type MemoryBackend, type OutboxSource } from "./backend.ts"
 export { defaultSeedStock, parseConfig, roles, type AppConfig, type Role, type StockSeed } from "./config.ts"
 export { cleanupSchedule, durableWorkflows, schedules } from "./durable.ts"
-export { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWebApp, type CartConsumerOptions } from "./roles.ts"
+export { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWarehouseConsumer, createWebApp, type CartConsumerOptions, type WarehouseConsumerOptions } from "./roles.ts"
 export { cartCheckedOut } from "./cart.ts"
+export { warehouseShipments } from "./warehouse.ts"
 export { startApp, type RunningApp } from "./start.ts"

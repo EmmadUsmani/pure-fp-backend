@@ -8,7 +8,7 @@ import type { CancelReason } from "../core/orders/index.ts"
  * A wire value that is only accepted if the domain constructor accepts it, and decoded to the branded
  * type. The domain constructors stay the single source of truth for what a valid id or amount is.
  */
-const domainValue = <Raw, A extends Raw>(
+export const domainValue = <Raw, A extends Raw>(
   raw: Schema.Codec<Raw>,
   construct: (value: Raw) => Result<InvalidValue, A>,
 ) => {
