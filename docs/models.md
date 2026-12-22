@@ -78,3 +78,33 @@ The model only explores the values in its pools, so a bug that needs a different
 Two checkouts race for the last unit of one SKU. Each runs the real `reserveStock` inside the real `saga`, driven through the real `replay` with its own history, against one shared fake store holding a `StockItem` and a version. `inventory/Load` returns the item and its version; `inventory/Save` succeeds only while `expectedVersion` is still the stored version, otherwise it answers `VersionConflict`. `stepA()` and `stepB()` answer each instance's next request, so every interleaving of loads and saves is explored (14 distinct states, under a second).
 
 Invariants: `neverOversold` and `atMostOneHoldWins` (never more than the one unit held), `outcomeMatchesHolds` (an instance that reported success holds the unit; one that failed holds nothing), `loserFailsCleanly` (exactly one reserved, the other got `InsufficientStock`) and `replayIsDeterministic`; `bothFinish` is the liveness property, with both steps fair. As a check on the model itself, a store that ignores `expectedVersion` (last write wins) makes both instances report success while only one hold survives, which violates `outcomeMatchesHolds`.
+
+## Relay (`models/relay.tla.ts`)
+
+The outbox relay and one consumer, as a protocol. Unlike the models above it does not import the code under test: it mirrors the steps of `runOnce`, which claims a batch of unsent rows, publishes them in order and marks the published ones sent in one transaction, and the consumer's dedup on the event id.
+
+State: the rows in the outbox and which are sent, the open transaction's claimed batch and how many of its rows are published, the bus log, the consumer's read position and its applied ids. Four events are written one at a time (`a1`, `a2`, `b1`, `a3`, so two aggregates), and the batch size is two.
+
+Actions:
+
+- `insert()` writes the next event to the outbox.
+- `claim()`, `publish()` and `commit()` are the steps of `runOnce`: claim the oldest unsent rows, publish the next claimed row, mark the published rows sent.
+- `rejectPublish()` makes the bus reject the next publish: the batch stops there, and the commit marks only the rows before it.
+- `crash()` kills the relay with its transaction open: the rows stay unsent, and what it published stays on the bus.
+- `consume()` reads the next event on the bus and applies it unless that id was applied before.
+
+Invariants:
+
+- `neverAppliedTwice`: the consumer applies each id at most once, although a crash makes the bus repeat events.
+- `sentWasPublished`: a row is marked sent only after the bus accepted it, so a commit never loses an event.
+- `publishedInOrderPerAggregate` and `appliedInOrderPerAggregate`: an event reaches the bus, and is applied, only after the earlier events of its aggregate.
+
+`neverLost` is a liveness property: every event is eventually applied, with `insert`, `claim`, `publish`, `commit` and `consume` fair, and crashes and rejections limited to two per run. The model has 4,104 distinct states and checks in about a second.
+
+As a check on the model itself, a consumer that skips the dedup applies an event twice (`insert`, `claim`, `publish`, `crash`, `claim`, `publish`, `consume`, `consume`) and violates `neverAppliedTwice`, which is why publishing is at-least-once and the event id is the consumer's key.
+
+### Bounds
+
+- One relay at a time. Concurrent relays never hold the same row (`FOR UPDATE SKIP LOCKED`), but their batches interleave, so ordering across relays is not checked and is not promised: run one relay per outbox when the order of an aggregate's events matters.
+- Order assumes the outbox rows of one aggregate are written in the order of their events, which the writer's optimistic concurrency provides.
+- The bus is a single log with one consumer; a consumer that crashes between applying and recording an event is not modelled.
