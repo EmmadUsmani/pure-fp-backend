@@ -2,6 +2,15 @@ export { combineHandlers, handler, type Handler, type HandlerContext, type Handl
 export { defaultPolicy, type RetryPolicies, type RetryPolicy } from "./policy.ts"
 export { runEphemeral, type RunResult, type RuntimeOptions } from "./runEphemeral.ts"
 export { createDurableRuntime, type DurableRuntime, type DurableRuntimeOptions } from "./durable.ts"
+export { createWorker, type DurableWorker, type WorkerOptions } from "./worker.ts"
+export {
+  createScheduler,
+  defineSchedule,
+  type Schedule,
+  type Scheduler,
+  type SchedulerOptions,
+  type Tick,
+} from "./scheduler.ts"
 export { aesGcmCodec, identityCodec, type PayloadCodec } from "./codec.ts"
 export type {
   HistoryConflict,
