@@ -1,6 +1,7 @@
 # `docker compose up -d db` is all the Postgres tests need. `docker compose up --build` runs the whole
 # application: a database, a one-shot migration, then one container per role.
-# The host ports can be overridden: PFB_DB_PORT (default 55432) and PFB_WEB_PORT (default 3000).
+# The host ports can be overridden: PFB_DB_PORT (default 55432), PFB_WEB_PORT (default 3000),
+# PFB_KAFKA_PORT (default 59092) and PFB_RABBIT_PORT (default 55672).
 
 x-app: &app
   build: .
@@ -31,6 +32,40 @@ services:
       test: ["CMD-SHELL", "pg_isready -U pfb -d pfb"]
       interval: 2s
       timeout: 3s
+      retries: 30
+
+  # Single-node Kafka in KRaft mode. Containers reach it at kafka:29092, the host at localhost:${PFB_KAFKA_PORT:-59092}.
+  kafka:
+    image: apache/kafka-native:4.4.0
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:${PFB_KAFKA_PORT:-59092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_NUM_PARTITIONS: "3"
+    ports:
+      - "${PFB_KAFKA_PORT:-59092}:9092"
+
+  # The simulated warehouse publishes on its own exchange; this service binds its own queue to it.
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pfb
+      RABBITMQ_DEFAULT_PASS: pfb
+    ports:
+      - "${PFB_RABBIT_PORT:-55672}:5672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 3s
+      timeout: 5s
       retries: 30
 
   migrate:
