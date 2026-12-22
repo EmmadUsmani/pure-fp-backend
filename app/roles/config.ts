@@ -1,0 +1,80 @@
+import { Quantity, Sku } from "../../core/brand.ts"
+import { err, ok, type Result } from "../../core/result.ts"
+
+/** What one process does. `all` runs every role the configured backend supports. */
+export type Role = "web" | "worker" | "relay" | "scheduler" | "all"
+
+export const roles: readonly Role[] = ["web", "worker", "relay", "scheduler", "all"]
+
+export type StockSeed = { readonly sku: Sku; readonly quantity: Quantity }
+
+export type AppConfig = {
+  readonly role: Role
+  /** Port of the `web` role; 0 picks a free one. */
+  readonly port: number
+  /** The application's Postgres database. Without it everything runs in memory, in this process. */
+  readonly databaseUrl?: string
+  /** Where the workflow store lives; defaults to `databaseUrl`. */
+  readonly workflowDatabaseUrl?: string
+  /** Units to stock at start for every SKU that has never been stocked. */
+  readonly seedStock: readonly StockSeed[]
+}
+
+export const defaultSeedStock = "sku-a=100,sku-b=100"
+
+const roleFlag = "--role="
+
+const parseRole = (argv: readonly string[]): Result<string, Role> => {
+  const unexpected = argv.find((argument) => !argument.startsWith(roleFlag))
+  if (unexpected !== undefined) return err(`unexpected argument "${unexpected}"; the only option is ${roleFlag}<role>`)
+  const role = argv.at(-1)?.slice(roleFlag.length) ?? "all"
+  return roles.includes(role as Role) ? ok(role as Role) : err(`unknown role "${role}"; choose one of ${roles.join(", ")}`)
+}
+
+const parsePort = (text: string | undefined): Result<string, number> => {
+  const port = Number(text ?? 3000)
+  return Number.isInteger(port) && port >= 0 && port <= 65_535 ? ok(port) : err(`PORT must be a port number, got "${text}"`)
+}
+
+/** `sku-a=100,sku-b=5`: every entry a valid SKU and a non-negative whole number of units. */
+const parseSeedStock = (text: string): Result<string, readonly StockSeed[]> =>
+  text
+    .split(",")
+    .filter((entry) => entry.trim() !== "")
+    .reduce<Result<string, readonly StockSeed[]>>((parsed, entry) => {
+      if (!parsed.ok) return parsed
+      const [skuText = "", quantityText = ""] = entry.split("=").map((part) => part.trim())
+      const sku = Sku(skuText)
+      const quantity = Quantity(quantityText === "" ? Number.NaN : Number(quantityText))
+      return sku.ok && quantity.ok ? ok([...parsed.value, { sku: sku.value, quantity: quantity.value }]) : err(`PFB_SEED_STOCK: "${entry}" is not <sku>=<units>`)
+    }, ok([]))
+
+const nonEmpty = (value: string | undefined): string | undefined => (value === undefined || value === "" ? undefined : value)
+
+/** Reads the command line (`--role=web|worker|relay|scheduler|all`, default `all`) and the environment. */
+export const parseConfig = (
+  argv: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): Result<string, AppConfig> => {
+  const role = parseRole(argv)
+  if (!role.ok) return role
+  const port = parsePort(env["PORT"])
+  if (!port.ok) return port
+  const seedStock = parseSeedStock(env["PFB_SEED_STOCK"] ?? defaultSeedStock)
+  if (!seedStock.ok) return seedStock
+
+  const databaseUrl = nonEmpty(env["DATABASE_URL"])
+  const workflowDatabaseUrl = nonEmpty(env["WORKFLOW_DATABASE_URL"])
+  if (databaseUrl === undefined && role.value !== "all") {
+    return err(`--role=${role.value} needs DATABASE_URL: without a database everything runs in memory in one process (--role=all)`)
+  }
+  if (databaseUrl === undefined && workflowDatabaseUrl !== undefined) return err("WORKFLOW_DATABASE_URL needs DATABASE_URL")
+
+  return ok({
+    role: role.value,
+    port: port.value,
+    seedStock: seedStock.value,
+    ...(databaseUrl === undefined ? {} : { databaseUrl }),
+    ...(workflowDatabaseUrl === undefined ? {} : { workflowDatabaseUrl }),
+  })
+}

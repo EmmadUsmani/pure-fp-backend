@@ -1,4 +1,6 @@
 export * from "./mappers/index.ts"
+export { pgMaintenance } from "./maintenance.ts"
 export { pgOrderStore } from "./orders.ts"
 export { pgStockStore } from "./stock.ts"
+export { pgPaymentProvider } from "./payments.ts"
 export { pgWorkflowStore } from "./workflowStore.ts"

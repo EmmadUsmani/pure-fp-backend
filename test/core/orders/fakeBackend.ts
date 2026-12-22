@@ -46,6 +46,10 @@ export const fakeBackend = (options: Options = {}) => {
         store.set(order.id, { order, version: actual + 1 })
         return ok({ version: actual + 1 })
       }
+      case "checkout/Start":
+        return ok({ workflowId: `checkout:${(request.payload as { orderId: string }).orderId}` })
+      case "checkout/Signal":
+        return ok(undefined)
       default:
         return unavailable(request)
     }
