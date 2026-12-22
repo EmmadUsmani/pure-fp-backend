@@ -35,6 +35,18 @@ describe("parseConfig", () => {
     })
   })
 
+  it("keeps the dashboard's payloads hidden unless DASHBOARD_REVEAL_PAYLOADS is true", () => {
+    const hidden = parseConfig([], {})
+    expect(hidden.ok && hidden.value.revealDashboardPayloads).toBeUndefined()
+    expect(parseConfig([], { DASHBOARD_REVEAL_PAYLOADS: "" })).toMatchObject({ ok: true })
+    expect(parseConfig([], { DASHBOARD_REVEAL_PAYLOADS: "false" })).toMatchObject({ ok: true })
+    expect(parseConfig([], { DASHBOARD_REVEAL_PAYLOADS: "true" })).toMatchObject({ ok: true, value: { revealDashboardPayloads: true } })
+    expect(parseConfig([], { DASHBOARD_REVEAL_PAYLOADS: "yes" })).toEqual({
+      ok: false,
+      error: 'DASHBOARD_REVEAL_PAYLOADS must be "true" or "false", got "yes"',
+    })
+  })
+
   it("treats an empty DATABASE_URL as not set", () => {
     expect(parseConfig([], { DATABASE_URL: "" })).toMatchObject({ ok: true, value: { role: "all" } })
   })

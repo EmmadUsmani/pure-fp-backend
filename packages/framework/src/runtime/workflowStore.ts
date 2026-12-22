@@ -41,6 +41,38 @@ export type NewInstance = {
   readonly parentId?: string
 }
 
+/** One instance as a listing shows it: no input, output or history, only how far it got. */
+export type InstanceSummary = {
+  readonly id: string
+  readonly name: string
+  readonly version: number
+  readonly status: InstanceStatus
+  readonly runNumber: number
+  /** When the instance last changed state: created, claimed, given a status or continued as new. */
+  readonly updatedAtEpochMillis: number
+  /** Entries in the current run's history. */
+  readonly historyLength: number
+  readonly waiting?: Waiting
+  readonly error?: string
+  readonly parentId?: string
+}
+
+/** Which instances to list, at most `limit` of them; `cursor` is the `nextCursor` of the previous page. */
+export type InstanceQuery = {
+  readonly status?: InstanceStatus
+  /** Exact workflow name. */
+  readonly name?: string
+  readonly idPrefix?: string
+  readonly limit: number
+  readonly cursor?: string
+}
+
+export type InstancePage = {
+  readonly instances: readonly InstanceSummary[]
+  /** Present when more instances match; pass it back as `cursor` for the next page. */
+  readonly nextCursor?: string
+}
+
 export type HistoryConflict = { readonly tag: "HistoryConflict" }
 
 /** No queued signal was named in `accepted`. */
@@ -90,6 +122,12 @@ export interface WorkflowStore {
    * empty history, the new input and version, `runNumber + 1` and status running. Queued signals stay.
    */
   continueAsNew(id: string, next: { readonly input: unknown; readonly version: number }): Promise<void>
+  /**
+   * The instances that match `query`, most recently updated first (ties by id, descending). Paging is by
+   * keyset, so an instance that changes between two pages can be skipped or seen twice, but one that does not
+   * change is listed exactly once. A cursor this store did not hand out rejects.
+   */
+  list(query: InstanceQuery): Promise<InstancePage>
   /** The last tick fired for a cron schedule, if any. */
   scheduleCursor(name: string): Promise<number | undefined>
   /** Compare-and-set: moves the cursor to `toEpochMillis` only if it is still `fromEpochMillis`; false if another worker did. */

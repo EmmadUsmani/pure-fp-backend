@@ -17,6 +17,7 @@
     "./consumers": "./src/consumers/index.ts",
     "./consumers/kafka": "./src/consumers/kafka.ts",
     "./consumers/rabbit": "./src/consumers/rabbit.ts",
+    "./dashboard": "./src/dashboard/index.ts",
     "./db": "./src/db/index.ts",
     "./eslint": "./src/eslint.ts",
     "./http": "./src/http/index.ts",
@@ -63,6 +64,10 @@
       "./consumers/rabbit": {
         "types": "./dist/consumers/rabbit.d.ts",
         "default": "./dist/consumers/rabbit.js"
+      },
+      "./dashboard": {
+        "types": "./dist/dashboard/index.d.ts",
+        "default": "./dist/dashboard/index.js"
       },
       "./db": {
         "types": "./dist/db/index.d.ts",

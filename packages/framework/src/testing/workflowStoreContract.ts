@@ -387,6 +387,197 @@ export const workflowStoreContract = (makeStore: MakeWorkflowStore): void => {
     })
   })
 
+  describe("list", () => {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 15))
+    const idsOf = (page: { readonly instances: readonly { readonly id: string }[] }) => page.instances.map(({ id }) => id)
+    const everything = { limit: 100 }
+
+    /** Pages through the listing, `limit` at a time; fails if a page is longer than `limit` or the paging does not end. */
+    const pages = async (query: Omit<Parameters<WorkflowStore["list"]>[0], "limit" | "cursor">, limit: number) => {
+      const collected: (readonly string[])[] = []
+      const next = async (cursor: string | undefined): Promise<void> => {
+        expect(collected.length).toBeLessThan(50)
+        const page = await setup.store.list({ ...query, limit, ...(cursor === undefined ? {} : { cursor }) })
+        expect(page.instances.length).toBeLessThanOrEqual(limit)
+        collected.push(idsOf(page))
+        if (page.nextCursor !== undefined) await next(page.nextCursor)
+      }
+      await next(undefined)
+      return collected
+    }
+
+    it("lists nothing, and no next page, for an empty store", async () => {
+      expect(await setup.store.list(everything)).toEqual({ instances: [] })
+    })
+
+    it("summarizes each instance without its payloads", async () => {
+      await setup.store.create({ ...newInstance, parentId: "parent-1", input: { secret: "input" } })
+      await setup.store.append("wf-1", entry("0"), 0)
+      await setup.store.append("wf-1", entry("1"), 1)
+      await setup.store.setStatus("wf-1", { status: "waiting", waiting: { kind: "signal", signals: ["a"] }, error: "earlier" })
+      const { instances } = await setup.store.list(everything)
+      expect(instances).toEqual([
+        {
+          id: "wf-1",
+          name: "demo",
+          version: 1,
+          status: "waiting",
+          runNumber: 1,
+          updatedAtEpochMillis: expect.any(Number) as number,
+          historyLength: 2,
+          waiting: { kind: "signal", signals: ["a"] },
+          error: "earlier",
+          parentId: "parent-1",
+        },
+      ])
+    })
+
+    it("leaves out the optional fields an instance does not have", async () => {
+      await createInstance()
+      const [summary] = (await setup.store.list(everything)).instances
+      expect(Object.keys(summary ?? {}).sort()).toEqual(["historyLength", "id", "name", "runNumber", "status", "updatedAtEpochMillis", "version"])
+    })
+
+    it("counts the history of the current run only", async () => {
+      await createInstance()
+      await setup.store.append("wf-1", entry("0"), 0)
+      await setup.store.continueAsNew("wf-1", { input: null, version: 2 })
+      await setup.store.append("wf-1", entry("0"), 0)
+      await setup.store.append("wf-1", entry("1"), 1)
+      await setup.store.append("wf-1", entry("2"), 2)
+      expect((await setup.store.list(everything)).instances[0]).toMatchObject({ runNumber: 2, version: 2, historyLength: 3 })
+    })
+
+    it("lists the most recently updated first", async () => {
+      await createInstance("old")
+      await pause()
+      await createInstance("middle")
+      await pause()
+      await createInstance("new")
+      expect(idsOf(await setup.store.list(everything))).toEqual(["new", "middle", "old"])
+
+      await pause()
+      await setup.store.setStatus("old", { status: "completed", output: 1 })
+      expect(idsOf(await setup.store.list(everything))).toEqual(["old", "new", "middle"])
+    })
+
+    it("moves an instance to the front when a worker claims it", async () => {
+      await createInstance("first")
+      await pause()
+      await createInstance("second")
+      await pause()
+      expect(await setup.store.claim("worker-1", now, lease, 1)).toEqual(["first"])
+      expect(idsOf(await setup.store.list(everything))).toEqual(["first", "second"])
+    })
+
+    it("moves an instance to the front when it is continued as new", async () => {
+      await createInstance("first")
+      await pause()
+      await createInstance("second")
+      await pause()
+      await setup.store.continueAsNew("first", { input: null, version: 1 })
+      expect(idsOf(await setup.store.list(everything))).toEqual(["first", "second"])
+    })
+
+    describe("filters", () => {
+      beforeEach(async () => {
+        await setup.store.create({ id: "order-1", name: "checkout", version: 1, input: null })
+        await setup.store.create({ id: "order-2", name: "checkout", version: 1, input: null })
+        await setup.store.create({ id: "job-1", name: "cleanup", version: 1, input: null })
+        await setup.store.setStatus("order-2", { status: "failed", error: "boom" })
+        await setup.store.setStatus("job-1", { status: "completed", output: null })
+      })
+      const sorted = async (query: Omit<Parameters<WorkflowStore["list"]>[0], "limit">) =>
+        idsOf(await setup.store.list({ ...query, limit: 100 })).sort()
+
+      it("by status", async () => {
+        expect(await sorted({ status: "running" })).toEqual(["order-1"])
+        expect(await sorted({ status: "failed" })).toEqual(["order-2"])
+        expect(await sorted({ status: "waiting" })).toEqual([])
+      })
+
+      it("by exact workflow name", async () => {
+        expect(await sorted({ name: "checkout" })).toEqual(["order-1", "order-2"])
+        expect(await sorted({ name: "check" })).toEqual([])
+      })
+
+      it("by id prefix", async () => {
+        expect(await sorted({ idPrefix: "order-" })).toEqual(["order-1", "order-2"])
+        expect(await sorted({ idPrefix: "order-2" })).toEqual(["order-2"])
+        expect(await sorted({ idPrefix: "" })).toEqual(["job-1", "order-1", "order-2"])
+        expect(await sorted({ idPrefix: "rder" })).toEqual([])
+      })
+
+      it("takes the prefix literally, wildcards and escapes included", async () => {
+        await setup.store.create({ id: "100%_done\\", name: "x", version: 1, input: null })
+        await setup.store.create({ id: "100 xdone", name: "x", version: 1, input: null })
+        expect(await sorted({ idPrefix: "100%_" })).toEqual(["100%_done\\"])
+        expect(await sorted({ idPrefix: "100%_done\\" })).toEqual(["100%_done\\"])
+        expect(await sorted({ idPrefix: "%" })).toEqual([])
+      })
+
+      it("by all of them at once", async () => {
+        expect(await sorted({ status: "failed", name: "checkout", idPrefix: "order" })).toEqual(["order-2"])
+        expect(await sorted({ status: "failed", name: "cleanup" })).toEqual([])
+      })
+    })
+
+    describe("paging", () => {
+      const ids = Array.from({ length: 7 }, (_, index) => `wf-${index}`)
+      beforeEach(async () => {
+        for (const id of ids) await createInstance(id)
+      })
+
+      it("splits the listing into pages of `limit` and ends with a page that has no cursor", async () => {
+        const sizes = (await pages({}, 3)).map((page) => page.length)
+        expect(sizes).toEqual([3, 3, 1])
+      })
+
+      it("lists every instance exactly once across the pages, in the order of the unpaged listing", async () => {
+        const unpaged = idsOf(await setup.store.list(everything))
+        expect([...unpaged].sort()).toEqual(ids)
+        for (const limit of [1, 2, 3, 7, 8]) expect((await pages({}, limit)).flat()).toEqual(unpaged)
+      })
+
+      it("has no next page when the last page is exactly full", async () => {
+        const page = await setup.store.list({ limit: 7 })
+        expect(page.instances).toHaveLength(7)
+        expect(page).not.toHaveProperty("nextCursor")
+        expect(await setup.store.list({ limit: 6 })).toHaveProperty("nextCursor")
+      })
+
+      it("keeps the filter across pages", async () => {
+        await setup.store.setStatus("wf-1", { status: "failed", error: "x" })
+        await setup.store.setStatus("wf-4", { status: "failed", error: "x" })
+        await setup.store.setStatus("wf-6", { status: "failed", error: "x" })
+        const failed = (await pages({ status: "failed" }, 2)).flat()
+        expect([...failed].sort()).toEqual(["wf-1", "wf-4", "wf-6"])
+      })
+
+      it("resumes after the last instance of the previous page when others changed in between", async () => {
+        const first = await setup.store.list({ limit: 3 })
+        const seen = idsOf(first)
+        await pause()
+        await setup.store.setStatus("wf-0", { status: "completed", output: 1 })
+        const rest = await setup.store.list({ limit: 100, cursor: first.nextCursor ?? "" })
+        expect(rest.instances.length).toBeGreaterThan(0)
+        expect(idsOf(rest).filter((id) => seen.includes(id))).toEqual([])
+      })
+
+      it("rejects a cursor it did not hand out", async () => {
+        await expect(setup.store.list({ limit: 3, cursor: "not-a-cursor" })).rejects.toThrow()
+        await expect(setup.store.list({ limit: 3, cursor: Buffer.from("[]").toString("base64url") })).rejects.toThrow()
+      })
+    })
+
+    it("lists a store that seals its payloads", async () => {
+      const sealed = await makeStore({ codec: aesGcmCodec(randomBytes(32)) })
+      await sealed.store.create({ ...newInstance, input: { secret: "x" } })
+      await sealed.store.setStatus("wf-1", { status: "completed", output: { secret: "y" } })
+      expect((await sealed.store.list(everything)).instances).toMatchObject([{ id: "wf-1", name: "demo", status: "completed" }])
+    })
+  })
+
   describe("schedules", () => {
     it("has no cursor until the first tick is recorded", async () => {
       expect(await setup.store.scheduleCursor("nightly")).toBeUndefined()

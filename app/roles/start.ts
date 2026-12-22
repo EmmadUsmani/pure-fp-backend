@@ -26,10 +26,13 @@ const log = (role: SingleRole, message: string): void => console.log(`[${role}] 
 
 const starters: Readonly<Record<SingleRole, Starter>> = {
   web: async (backend, config) => {
-    const app = await createWebApp(backend, { seed: config.seedStock })
+    const app = await createWebApp(backend, {
+      seed: config.seedStock,
+      dashboard: { revealPayloads: config.revealDashboardPayloads === true },
+    })
     try {
       const server = await app.listen(config.port)
-      log("web", `listening on http://localhost:${server.port}, live order status at ws://localhost:${server.port}/orders/live`)
+      log("web", `listening on http://localhost:${server.port}, live order status at ws://localhost:${server.port}/orders/live, workflow dashboard at http://localhost:${server.port}/dashboard`)
       return {
         stop: async () => {
           await server.close()
