@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+coverage
+dist
+test
+models
+docs
+scripts
+*.md
+*.bin
+**/*_TTrace_*
+.DS_Store
