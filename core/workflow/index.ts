@@ -39,4 +39,5 @@ export {
 } from "./combinators.ts"
 export { saga } from "./saga.ts"
 export { replay, type Replayed } from "./replay.ts"
+export { feedLive, replayLive, type Live } from "./replayLive.ts"
 export { deepEqual } from "./equal.ts"

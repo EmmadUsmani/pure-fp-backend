@@ -3,7 +3,9 @@ import {
   All,
   AwaitAny,
   Compensate,
+  ContinueAsNew,
   SleepUntil,
+  StartChild,
   stepKey,
   type Outcome,
   type Request,
@@ -75,11 +77,14 @@ const withRetries = (
     )
   })
 
+type FrameworkRunners = Readonly<Record<string, FrameworkRequestRunner>>
+
 type FrameworkRequestRunner = (
   handlers: Handlers,
   policies: RetryPolicies | undefined,
   step: StepContext,
   request: Request,
+  runners: FrameworkRunners,
 ) => Effect.Effect<Outcome<Request>>
 
 const settledFramework = (outcome: Outcome<Request>): Settled => ({
@@ -89,11 +94,12 @@ const settledFramework = (outcome: Outcome<Request>): Settled => ({
 })
 
 /** Runs every item concurrently; item `i` of the step at path `p` is its own step at `${p}.${i}`. */
-const runAll: FrameworkRequestRunner = (handlers, policies, step, request) => {
+const runAll: FrameworkRequestRunner = (handlers, policies, step, request, runners) => {
   const { requests } = (request as ReturnType<typeof All.make>).payload
   return Effect.forEach(
     requests,
-    (item, index) => interpret(handlers, policies, { workflowId: step.workflowId, path: `${step.path}.${index}` }, item),
+    (item, index) =>
+      interpretWith(runners, handlers, policies, { workflowId: step.workflowId, path: `${step.path}.${index}` }, item),
     { concurrency: "unbounded" },
   ).pipe(Effect.map((outcomes) => ok(outcomes)))
 }
@@ -114,11 +120,25 @@ const refuse =
     Effect.succeed(unavailable(request.type, detail))
 
 /** The framework's own requests, answered by the interpreter itself instead of an adapter's handler. */
-const frameworkRunners: Readonly<Record<string, FrameworkRequestRunner>> = {
+const frameworkRunners: FrameworkRunners = {
   [All.type]: runAll,
   [SleepUntil.type]: runSleepUntil,
   [AwaitAny.type]: refuse("signals require a durable workflow"),
   [Compensate.type]: refuse("compensation registered outside a saga"),
+}
+
+const insideAll = (what: string): string => `${what} is not supported inside all: do it outside it`
+
+/**
+ * What a durable run answers for the requests that suspend it or change its run when they are an item of an `All`
+ * round: nothing can suspend there, so each is `Unavailable`. As a step of their own the durable runner handles them.
+ */
+const durableFrameworkRunners: FrameworkRunners = {
+  ...frameworkRunners,
+  [SleepUntil.type]: refuse(insideAll("sleeping")),
+  [AwaitAny.type]: refuse(insideAll("awaiting a signal")),
+  [StartChild.type]: refuse(insideAll("starting a child")),
+  [ContinueAsNew.type]: refuse(insideAll("continuing as new")),
 }
 
 const settleHandler = (
@@ -155,13 +175,29 @@ export const interpret = (
   policies: RetryPolicies | undefined,
   step: StepContext,
   request: Request,
+): Effect.Effect<Outcome<Request>> => interpretWith(frameworkRunners, handlers, policies, step, request)
+
+/** `interpret` for a durable runner's steps: waits, children and `ContinueAsNew` inside an `All` are `Unavailable`, not run. */
+export const interpretDurable = (
+  handlers: Handlers,
+  policies: RetryPolicies | undefined,
+  step: StepContext,
+  request: Request,
+): Effect.Effect<Outcome<Request>> => interpretWith(durableFrameworkRunners, handlers, policies, step, request)
+
+const interpretWith = (
+  runners: FrameworkRunners,
+  handlers: Handlers,
+  policies: RetryPolicies | undefined,
+  step: StepContext,
+  request: Request,
 ): Effect.Effect<Outcome<Request>> => {
   const idempotencyKey = stepKey(step.workflowId, step.path)
-  const runFramework = frameworkRunners[request.type]
+  const runFramework = runners[request.type]
   const settled: Effect.Effect<Settled> =
     runFramework === undefined
       ? settleHandler(handlers, policies, step, request, idempotencyKey)
-      : runFramework(handlers, policies, step, request).pipe(Effect.map(settledFramework))
+      : runFramework(handlers, policies, step, request, runners).pipe(Effect.map(settledFramework))
   return Effect.gen(function* () {
     const { outcome, attempts, label } = yield* settled
     yield* Effect.annotateCurrentSpan({ "request.attempts": attempts, "request.outcome": label })
