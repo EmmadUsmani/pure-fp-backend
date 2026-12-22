@@ -116,7 +116,9 @@ describe("orderFromRow", () => {
     ["a line with zero quantity", row(pending, { lines: [{ sku: "a", quantity: 0, unitPriceCents: 1 }] }), "at least one unit"],
     ["a line without a price", row(pending, { lines: [{ sku: "a", quantity: 1 }] }), "lines[0].unitPriceCents"],
   ])("reports %s as corrupt", (_name, stored, reason) => {
-    expect(corruption(stored)).toMatchObject({ tag: "CorruptRow", table: "orders", reason: expect.stringContaining(reason) })
+    const error = corruption(stored)
+    expect(error).toMatchObject({ tag: "CorruptRow", table: "orders" })
+    expect(error?.reason).toContain(reason)
   })
 
   it("keys the corruption by the stored id even when the id itself is invalid", () => {

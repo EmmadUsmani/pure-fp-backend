@@ -79,11 +79,8 @@ describe("stockFromRows", () => {
     ["an active hold without an order", itemRow, [{ ...activeRow, orderId: "" }], "OrderId"],
     ["an active hold with a negative quantity", itemRow, [{ ...activeRow, quantity: -2 }], "Quantity"],
   ] as const)("reports %s as corrupt", (_name, stored, holdRows, reason) => {
-    expect(corruption(stored, holdRows)).toMatchObject({
-      tag: "CorruptRow",
-      table: "stock_items",
-      key: stored.sku,
-      reason: expect.stringContaining(reason),
-    })
+    const error = corruption(stored, holdRows)
+    expect(error).toMatchObject({ tag: "CorruptRow", table: "stock_items", key: stored.sku })
+    expect(error?.reason).toContain(reason)
   })
 })
