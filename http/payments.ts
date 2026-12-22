@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { route } from "../app/http/index.ts"
 import { paymentAuthorized } from "../core/payments/index.ts"
+import { ok } from "../core/result.ts"
 import { respondWith } from "./respond.ts"
 import { OrderIdSchema, routeInput } from "./schemas.ts"
 
@@ -13,6 +14,6 @@ export const paymentRoutes = [
       ({ body }) => ({ orderId: body.orderId, authorizationId: body.authorizationId }),
     ),
     workflow: paymentAuthorized,
-    respond: (result) => (result.ok ? { status: 202, body: { accepted: true } } : respondWith(202)(result)),
+    respond: (result) => respondWith(202)(result.ok ? ok({ accepted: true }) : result),
   }),
 ]

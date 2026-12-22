@@ -2,49 +2,18 @@ import { describe, expect, it } from "vitest"
 import { createDurableWorker, createWebApp, memoryBackend, parseConfig, startApp } from "../../../app/roles/index.ts"
 import type { Order } from "../../../core/orders/index.ts"
 import { sku } from "../../core/orders/fixtures.ts"
+import { client, lines, seedFor, type Inspected } from "./support.ts"
 
 const skuA = sku("sku-a")
 const skuB = sku("sku-b")
 
-const stock = [
-  { sku: "sku-a", quantity: 5 },
-  { sku: "sku-b", quantity: 5 },
-] as const
-
-const lines = [
-  { sku: "sku-a", quantity: 2, unitPriceCents: 500 },
-  { sku: "sku-b", quantity: 1, unitPriceCents: 250 },
-]
-
-type Inspected = {
-  readonly status: string
-  readonly waitingForSignals?: readonly string[]
-  readonly output?: { readonly ok: boolean; readonly error?: { readonly tag: string } }
-  readonly steps: readonly { readonly type: string; readonly items?: readonly string[] }[]
-}
-
 /** The web application and a worker over one in-memory backend, driven the way a client and the worker loop would. */
 const setup = async () => {
   const backend = memoryBackend()
-  const app = await createWebApp(backend, { seed: parseSeed() })
+  const app = await createWebApp(backend, { seed: seedFor("sku-a=5,sku-b=5") })
   const worker = createDurableWorker(backend)
-  const send = (method: string, path: string, body?: unknown) =>
-    app.fetch(
-      new Request(`http://localhost${path}`, {
-        method,
-        ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-      }),
-    )
-  const place = async (): Promise<Order> => (await (await send("POST", "/orders", { lines })).json()) as Order
-  const order = async (id: string) => (await (await send("GET", `/orders/${id}`)).json()) as Order & { readonly chargeId?: string }
-  const checkout = async (id: string) => (await (await send("GET", `/workflows/checkout:${id}`)).json()) as Inspected
+  const { send, place, order, checkout } = client(app)
   return { backend, worker, send, place, order, checkout }
-}
-
-const parseSeed = () => {
-  const config = parseConfig([], { PFB_SEED_STOCK: stock.map(({ sku, quantity }) => `${sku}=${quantity}`).join(",") })
-  if (!config.ok) throw new Error(config.error)
-  return config.value.seedStock
 }
 
 const captures = (inspected: Inspected) => inspected.steps.filter((step) => step.type === "payments/Capture")

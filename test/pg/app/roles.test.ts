@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import { outbox, stockItems } from "../../../adapters/pg/schema/index.ts"
 import { query } from "../../../app/db/index.ts"
 import { parseConfig, startApp, type RunningApp } from "../../../app/roles/index.ts"
-import { client, databaseUrl, useAppDatabase } from "./support.ts"
+import { client } from "../../app/roles/support.ts"
+import { databaseUrl, useAppDatabase } from "./support.ts"
 
 const database = useAppDatabase()
 
