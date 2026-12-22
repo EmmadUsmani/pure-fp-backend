@@ -16,8 +16,7 @@ import type { ${pascal} } from "${domainModule}"
 import { ${camel}FromRow, ${camel}ToRow, valueOrThrow } from "./mapper.ts"
 import { Load${pascal}, Save${pascal} } from "./requests.ts"
 
-// TODO: \`writeOutbox\` still types \`aggregatetype\` as "order" | "stock"; drop this cast once it accepts any string.
-const aggregatetype = "${camel}" as Parameters<typeof writeOutbox>[1]["aggregatetype"]
+const aggregatetype = "${camel}"
 
 const currentVersion = async (tx: Tx, ${key}: ${pascal}["${key}"]): Promise<number> => {
   const [row] = await tx.rows(query.select({ version: ${tbl}.version }).from(${tbl}).where(eq(${tbl}.${key}, ${key})))

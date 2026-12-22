@@ -10,8 +10,7 @@ import type { Customer } from "./domain.ts"
 import { customerFromRow, customerToRow, valueOrThrow } from "./mapper.ts"
 import { LoadCustomer, SaveCustomer } from "./requests.ts"
 
-// TODO: `writeOutbox` still types `aggregatetype` as "order" | "stock"; drop this cast once it accepts any string.
-const aggregatetype = "customer" as Parameters<typeof writeOutbox>[1]["aggregatetype"]
+const aggregatetype = "customer"
 
 const currentVersion = async (tx: Tx, id: Customer["id"]): Promise<number> => {
   const [row] = await tx.rows(query.select({ version: customers.version }).from(customers).where(eq(customers.id, id)))

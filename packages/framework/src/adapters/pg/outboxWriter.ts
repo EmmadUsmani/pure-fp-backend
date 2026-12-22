@@ -22,7 +22,7 @@ const aggregateVersionKey = "aggregateVersion"
 export const writeOutbox = async (
   tx: Tx,
   { aggregatetype, aggregateid, aggregateVersion, idempotencyKey, events }: {
-    readonly aggregatetype: "order" | "stock"
+    readonly aggregatetype: string
     readonly aggregateid: string
     readonly aggregateVersion?: number
     readonly idempotencyKey: string

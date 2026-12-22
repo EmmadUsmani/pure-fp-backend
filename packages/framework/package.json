@@ -25,7 +25,8 @@
     "./relay": "./src/relay/index.ts",
     "./runtime": "./src/runtime/index.ts",
     "./testing": "./src/testing/index.ts",
-    "./testing/pg": "./src/testing/pg.ts"
+    "./testing/pg": "./src/testing/pg.ts",
+    "./codegen": "./src/codegen/index.ts"
   },
   "publishConfig": {
     "exports": {
@@ -100,7 +101,14 @@
       "./testing/pg": {
         "types": "./dist/testing/pg.d.ts",
         "default": "./dist/testing/pg.js"
+      },
+      "./codegen": {
+        "types": "./dist/codegen/index.d.ts",
+        "default": "./dist/codegen/index.js"
       }
+    },
+    "bin": {
+      "pfb-generate": "./dist/codegen/cli.js"
     }
   },
   "files": [
@@ -163,5 +171,8 @@
     "rabbitmq-client": "5.2.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "bin": {
+    "pfb-generate": "./src/codegen/cli.ts"
   }
 }

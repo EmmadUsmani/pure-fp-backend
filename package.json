@@ -24,7 +24,8 @@
     "workflow:replay": "node cli/main.ts workflow:replay",
     "mcp": "node mcp/main.ts",
     "orders": "node cli/ordersMain.ts",
-    "test:brokers": "vitest run --config vitest.brokers.config.ts"
+    "test:brokers": "vitest run --config vitest.brokers.config.ts",
+    "generate": "node packages/framework/src/codegen/cli.ts"
   },
   "volta": {
     "node": "26.15.1",

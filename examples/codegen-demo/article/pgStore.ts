@@ -10,8 +10,7 @@ import type { Article } from "./domain.ts"
 import { articleFromRow, articleToRow, valueOrThrow } from "./mapper.ts"
 import { LoadArticle, SaveArticle } from "./requests.ts"
 
-// TODO: `writeOutbox` still types `aggregatetype` as "order" | "stock"; drop this cast once it accepts any string.
-const aggregatetype = "article" as Parameters<typeof writeOutbox>[1]["aggregatetype"]
+const aggregatetype = "article"
 
 const currentVersion = async (tx: Tx, id: Article["id"]): Promise<number> => {
   const [row] = await tx.rows(query.select({ version: articles.version }).from(articles).where(eq(articles.id, id)))
