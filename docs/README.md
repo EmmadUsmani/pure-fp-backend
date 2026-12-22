@@ -13,6 +13,7 @@ One page per idea, each linking to the code that implements it. Pages are writte
 | [Same workflow, five interfaces](interfaces.md) | HTTP, WebSocket, MCP, the CLI and broker consumers as thin bindings around one workflow: decode, run, encode, and the workflow id of each |
 | [Live order status over WebSocket](live.md) | The pure connection protocol, the snapshot race (the second planted bug), the hub, and where live events come from in memory and on Postgres with Kafka |
 | [The workflow dashboard](dashboard.md) | A read-only page over the workflow store: instances, filters, failures, the history of one instance and what replaying it says comes next; who may use it and why payloads are hidden |
+| [Code generation](codegen.md) | `pnpm generate entity`: requests, mappers, memory and Postgres stores and an input schema generated from a Drizzle table; what you still write by hand |
 | [Brokers](brokers.md) | Kafka and RabbitMQ: who owns each topic, exchange and queue, the consumers and their inbox, retries and dead letters, and how to run the simulators |
 
 ## Principles
