@@ -1,0 +1,65 @@
+# 4. Ports and adapters
+
+A workflow talks to the world through request types. Something else carries each request out. In the usual hexagonal vocabulary, the request definition is the **port** and the code that performs it is the **adapter**. This repo has three kinds of adapter for the same ports, so one workflow runs against all of them.
+
+## The shape
+
+A port is declared in `core/`, with no implementation:
+
+```ts
+export const LoadOrder = defineRequest<{ orderId: OrderId }, never, { order: Order | undefined; version: number }>()("orders/Load")
+export const SaveOrder = defineRequest<{ order: Order; expectedVersion: number; events: readonly OrderEvent[] }, VersionConflict, { version: number }>()("orders/Save")
+```
+
+An adapter is a set of [`Handlers`](../../app/runtime/handler.ts), keyed by request type. A handler is a plain async function:
+
+```ts
+type Handler<Payload, E, A> = (payload: Payload, context: HandlerContext) => Promise<Result<E, A>>
+```
+
+A domain failure is an `err` result. A rejection means "no answer": the runtime retries it, then reports `Unavailable` to the workflow. The `HandlerContext` carries the step's `idempotencyKey`, which the handler forwards to any external system, and an `AbortSignal` for the timeout. [`handler(definition, run)`](../../app/runtime/handler.ts) checks the function against the definition, and [`combineHandlers`](../../app/runtime/handler.ts) merges sets.
+
+Adapters are plain `Promise`-returning functions on purpose: every library on npm is, and the interpreter wraps them in one place ([9. The runtime is an internal detail](9-effect-is-internal.md)).
+
+Some ports are interfaces rather than requests, because the runtime itself needs them: [`WorkflowStore`](../../app/runtime/workflowStore.ts) (histories, signals, leases), [`EventBus`](../../app/relay/eventBus.ts) (what the relay publishes to) and [`Database`](../../app/db/database.ts) (the transaction an adapter works in).
+
+## Three adapters per port
+
+| Kind | What it is | Examples |
+|---|---|---|
+| In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../adapters/memory/memoryOrderStore.ts), [`memoryStockStore`](../../adapters/memory/memoryStockStore.ts), [`memoryPaymentProvider`](../../adapters/memory/payments.ts), [`memoryWorkflowStore`](../../adapters/memory/workflowStore.ts) |
+| Live | the real system | [`pgOrderStore`](../../adapters/pg/orders.ts), [`pgStockStore`](../../adapters/pg/stock.ts), [`pgPaymentProvider`](../../adapters/pg/payments.ts), [`pgWorkflowStore`](../../adapters/pg/workflowStore.ts), [`kafkaEventBus`](../../adapters/kafka/eventBus.ts) |
+| Fault-injecting | wraps any adapter and makes it fail on purpose | [`faulty`](../../adapters/faulty/handlers.ts), [`faultyWorkflowStore`](../../adapters/faulty/workflowStore.ts), [`faultyEventBus`](../../adapters/faulty/eventBus.ts) |
+
+`faulty(handlers, { random, rates })` can reject a call before it runs, reject it after its effect stands (applied, no answer), answer a version conflict, or let time pass first. It is how [seeded simulation](../simulation.md) finds bugs that only appear when a response is lost.
+
+A backend is one of these sets, chosen at start: [`memoryBackend`](../../app/roles/backend.ts) or [`pgBackend`](../../app/roles/backend.ts). Nothing above that line changes.
+
+## Rows are not domain values
+
+A Postgres row and a domain `Order` are different types. Each table has a typed mapper in each direction in the adapter (`orderToRow`, `orderFromRow`) ([`mappers/orders.ts`](../../adapters/pg/mappers/orders.ts)). `orderFromRow` returns a `Result`: a row that cannot be a valid order (a paid order without a charge, a stray hold on a pending one) is a `CorruptRow`, never a half-valid object. A fast-check property checks that every order state round-trips through a row and back ([`test/adapters/pg/mappers/orders.test.ts`](../../test/adapters/pg/mappers/orders.test.ts)).
+
+The Postgres adapters receive only a transaction handle, `Tx`, and wrap every call in [`dbHandler`](../../app/db/dbHandler.ts), which gives each request framework-level dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). An adapter cannot open its own connection and so cannot write outside the transaction.
+
+## An in-memory adapter is a claim until it is tested
+
+A fake that behaves differently from the real thing makes every test that uses it a lie. So the stores share a **contract test**: one suite, run against the in-memory adapter and the Postgres one.
+
+- [`test/contract/orderStoreContract.ts`](../../test/contract/orderStoreContract.ts) and [`stockStoreContract.ts`](../../test/contract/stockStoreContract.ts): the shared suites.
+- [`test/contract/memoryAdapters.test.ts`](../../test/contract/memoryAdapters.test.ts): runs them on the memory adapters.
+- [`test/pg/adapters/contract.test.ts`](../../test/pg/adapters/contract.test.ts): runs the same suites on Postgres (`pnpm test:pg`).
+- [`workflowStoreContract.ts`](../../test/contract/workflowStoreContract.ts) does the same for the workflow store.
+
+The contract covers what workflows rely on: absent state loads as version 0, a stale version is rejected and stores nothing, exactly one of two concurrent saves from the same version wins, and events are recorded in order with the save.
+
+## Limits
+
+- A contract test shows that two adapters agree on the cases it lists, not on every case. Fake semantics are the first place a real system surprises you. The [planted bug](../planted-bug.md) is the example: the provider fakes had to be taught to dedup only by the key in the call, as a real provider does.
+- Adding a new kind of request means touching every adapter that has to answer it. That is the expression problem, a trade rather than a flaw ([what FP costs](../tradeoffs/fp.md)).
+- A port is only as honest as its error type. `Unavailable` tells the workflow "maybe"; it is the adapter author's job to make the request safe to repeat.
+
+## In the code
+
+- Ports: `requests.ts` beside each aggregate under [`core/`](../../core/orders/requests.ts).
+- Adapters: [`adapters/`](../../adapters/memory/index.ts), wired in [`app/roles/backend.ts`](../../app/roles/backend.ts).
+- Next: [5. The outbox and the inbox](5-outbox-and-inbox.md).
