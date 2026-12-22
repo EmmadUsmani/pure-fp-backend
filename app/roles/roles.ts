@@ -3,6 +3,7 @@ import { markShipped, placeOrder } from "../../core/orders/index.ts"
 import { kafkaConsumer, type KafkaConsumer, type KafkaConsumerOptions } from "@pure-fp-backend/framework/consumers/kafka"
 import { rabbitConsumer, startWhenPossible, type RabbitConsumer, type RabbitConsumerOptions } from "@pure-fp-backend/framework/consumers/rabbit"
 import { routes } from "../../http/index.ts"
+import { dashboardRoutes, type DashboardOptions } from "@pure-fp-backend/framework/dashboard"
 import { createApp, type App } from "@pure-fp-backend/framework/http"
 import { createLiveHub, liveOperations, liveRoute } from "../live/index.ts"
 import { createRelay, type Relay } from "@pure-fp-backend/framework/relay"
@@ -13,21 +14,31 @@ import type { StockSeed } from "./config.ts"
 import { durableWorkflows, schedules } from "./durable.ts"
 import { appHandlers } from "./handlers.ts"
 import { seedStock } from "./seedStock.ts"
+import { withDashboard } from "./withDashboard.ts"
 import { warehouseShipments } from "./warehouse.ts"
 
 /** The HTTP application with its live socket; `close` stops the socket's hub. */
 export type WebApp = App & { close(): Promise<void> }
 
+/** What a deployment may change about the web application: the stock to seed, and who sees what on the dashboard. */
+export type WebAppOptions = {
+  readonly seed?: readonly StockSeed[]
+  readonly dashboard?: Pick<DashboardOptions, "authorize" | "revealPayloads">
+}
+
 /**
  * The HTTP application: routes run as ephemeral workflows, and reach the durable ones through the workflow store.
  * `GET /orders/live` upgrades to the WebSocket of the live hub, which reads order changes from the backend's
- * `liveEvents` and loads snapshots and runs cancels on the same handlers as the routes.
+ * `liveEvents` and loads snapshots and runs cancels on the same handlers as the routes. `GET /dashboard` is the
+ * read-only workflow dashboard over the same workflow store.
  */
-export const createWebApp = async (backend: Backend, { seed = [] }: { readonly seed?: readonly StockSeed[] } = {}): Promise<WebApp> => {
+export const createWebApp = async (backend: Backend, { seed = [], dashboard = {} }: WebAppOptions = {}): Promise<WebApp> => {
   const handlers = appHandlers(backend)
   await seedStock(handlers, seed)
   const hub = await createLiveHub({ events: backend.liveEvents, ...liveOperations({ handlers }) })
-  return { ...createApp(routes, { handlers, sockets: [liveRoute(hub)] }), close: () => hub.close() }
+  const app = createApp(routes, { handlers, sockets: [liveRoute(hub)] })
+  const dashboardApp = withDashboard(app, dashboardRoutes({ store: backend.workflowStore, workflows: durableWorkflows, ...dashboard }))
+  return { ...dashboardApp, close: () => hub.close() }
 }
 
 /** Runs the durable workflows (the checkout and the maintenance job) from the workflow store. */

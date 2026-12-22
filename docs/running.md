@@ -50,6 +50,10 @@ You get the order's snapshot, then an `event` for each change (the worker reserv
 
 In memory every save is reported to the socket, whichever role made it. On Postgres the events come from Kafka (see [On Postgres](#on-postgres)).
 
+### Workflow dashboard
+
+`http://localhost:3000/dashboard` (on the `web` role's port) lists the workflow instances, highlights failed ones and shows each instance's history and what replaying it says comes next ([The workflow dashboard](dashboard.md)). It is read-only and open to connections from the same machine; set `DASHBOARD_TOKEN` to let a remote caller in with `Authorization: Bearer <token>`. Payloads are hidden unless `DASHBOARD_REVEAL_PAYLOADS=true`.
+
 ### MCP
 
 The `mcp` role serves the order tools over [Streamable HTTP](interfaces.md#mcp) at `http://127.0.0.1:3001/mcp` (`MCP_PORT`), on the same data as the `web` role. In memory it is part of `all`. Reads are open; the tools that write (`placeOrder`, `cancelOrder`) are denied unless the request carries `Authorization: Bearer <MCP_WRITE_TOKEN>`:
@@ -70,7 +74,7 @@ node main.ts --role=web|worker|relay|scheduler|consumer|mcp|all     # the defaul
 
 | Role | What it does |
 |---|---|
-| `web` | Serves HTTP on `PORT`, and the live order socket at `/orders/live`. Routes run as short-lived workflows; the ones that concern a checkout reach it through the workflow store. Stocks the configured SKUs that have never been stocked. On Postgres the socket's events come from Kafka (`KAFKA_BROKERS`); without Kafka it serves snapshots and no changes. |
+| `web` | Serves HTTP on `PORT`, the live order socket at `/orders/live` and the workflow dashboard at `/dashboard`. Routes run as short-lived workflows; the ones that concern a checkout reach it through the workflow store. Stocks the configured SKUs that have never been stocked. On Postgres the socket's events come from Kafka (`KAFKA_BROKERS`); without Kafka it serves snapshots and no changes. |
 | `worker` | Runs the durable workflows (the checkout and the maintenance job). It claims instances with a lease, so several workers can share one store, and a worker that dies loses its instances once the lease runs out. |
 | `relay` | Publishes the outbox rows (the order and stock events) to the event bus: Kafka when `KAFKA_BROKERS` is set, otherwise it only logs each event. |
 | `scheduler` | Starts the instance of every cron tick that has come due. The one schedule is `maintenance.cleanupProcessedRequests`, daily at 03:00 UTC, which deletes request-deduplication rows older than seven days. |

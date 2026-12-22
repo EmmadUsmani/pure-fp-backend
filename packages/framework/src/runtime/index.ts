@@ -16,7 +16,10 @@ export { workflowRegistry, type WorkflowRegistry } from "./registry.ts"
 export { aesGcmCodec, identityCodec, type PayloadCodec } from "./codec.ts"
 export type {
   HistoryConflict,
+  InstancePage,
+  InstanceQuery,
   InstanceStatus,
+  InstanceSummary,
   Lease,
   NewInstance,
   NoSignal,

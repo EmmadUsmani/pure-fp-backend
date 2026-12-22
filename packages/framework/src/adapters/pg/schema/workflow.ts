@@ -21,7 +21,10 @@ export const instances = workflow.table(
     leaseUntil: timestamp("lease_until", { withTimezone: true, mode: "date" }),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
-  (table) => [index("instances_status_idx").on(table.status, table.updatedAt)],
+  (table) => [
+    index("instances_status_idx").on(table.status, table.updatedAt),
+    index("instances_updated_idx").on(table.updatedAt, table.id),
+  ],
 )
 
 /** One row per recorded step of one run; older runs stay behind after `continueAsNew`. */

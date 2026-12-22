@@ -1,13 +1,17 @@
-import { and, asc, eq, getTableColumns, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
 import { err, ok, type HistoryEntry, type Request } from "../../core/index.ts"
 import {
   identityCodec,
+  type InstancePage,
+  type InstanceQuery,
+  type InstanceSummary,
   type NewInstance,
   type PayloadCodec,
   type QueuedSignal,
   type WorkflowInstance,
   type WorkflowStore,
 } from "../../runtime/index.ts"
+import { decodeCursor, encodeCursor, invalidCursor } from "../../runtime/cursor.ts"
 import { query, type Database, type Tx } from "../../db/index.ts"
 import { history, instances, schedules, signals } from "./schema/index.ts"
 
@@ -18,6 +22,27 @@ const optionalJson = (value: unknown): SQL | null => (value === undefined ? null
 
 /** The instance columns, plus whether `output` is SQL NULL (no output) rather than JSON `null` (an output of `null`). */
 const instanceColumns = { ...getTableColumns(instances), hasOutput: sql<boolean>`${instances.output} is not null` }
+
+/** Where a listing resumes: the sort key of the last row of the previous page, with the timestamp at full precision. */
+type Position = { readonly updatedAt: string; readonly id: string }
+
+const positionOf = (cursor: string): Position => {
+  const decoded = decodeCursor(cursor)
+  if (typeof decoded === "object" && decoded !== null && "updatedAt" in decoded && "id" in decoded) {
+    const { updatedAt, id } = decoded
+    if (typeof updatedAt === "string" && typeof id === "string") return { updatedAt, id }
+  }
+  throw invalidCursor()
+}
+
+/** The instances `query` selects, before paging. */
+const listed = ({ status, name, idPrefix }: InstanceQuery, after: Position | undefined): SQL | undefined =>
+  and(
+    status === undefined ? undefined : eq(instances.status, status),
+    name === undefined ? undefined : eq(instances.name, name),
+    idPrefix === undefined ? undefined : sql`starts_with(${instances.id}, ${idPrefix})`,
+    after === undefined ? undefined : sql`(${instances.updatedAt}, ${instances.id}) < (${after.updatedAt}::timestamptz, ${after.id})`,
+  )
 
 /** A run has `n` entries when its highest `seq` is `n - 1`; the primary key rejects a second entry at the same `seq`. */
 const insertEntry = async (
@@ -91,6 +116,19 @@ export const pgWorkflowStore = (
     ...(row.leaseOwner === null || row.leaseUntil === null
       ? {}
       : { lease: { owner: row.leaseOwner, untilEpochMillis: row.leaseUntil.getTime() } }),
+  })
+
+  const summarize = (row: typeof instances.$inferSelect, historyLength: number): InstanceSummary => ({
+    id: row.id,
+    name: row.name,
+    version: row.version,
+    status: row.status,
+    runNumber: row.runNumber,
+    updatedAtEpochMillis: row.updatedAt.getTime(),
+    historyLength,
+    ...(row.waiting === null ? {} : { waiting: row.waiting }),
+    ...(row.error === null ? {} : { error: row.error }),
+    ...(row.parentId === null ? {} : { parentId: row.parentId }),
   })
 
   return {
@@ -240,6 +278,35 @@ export const pgWorkflowStore = (
             .where(eq(instances.id, id)),
         )
       }),
+
+    list: async (filter): Promise<InstancePage> => {
+      const after = filter.cursor === undefined ? undefined : positionOf(filter.cursor)
+      return database.transaction(async (tx) => {
+        const rows = await tx.rows(
+          query
+            .select({ ...getTableColumns(instances), updatedAtText: sql<string>`${instances.updatedAt}::text` })
+            .from(instances)
+            .where(listed(filter, after))
+            .orderBy(desc(instances.updatedAt), desc(instances.id))
+            .limit(filter.limit + 1),
+        )
+        const page = rows.slice(0, filter.limit)
+        const lengths = await tx.rows(
+          query
+            .select({ instanceId: history.instanceId, length: sql<number>`count(*)::int` })
+            .from(history)
+            .innerJoin(instances, and(eq(history.instanceId, instances.id), eq(history.runNumber, instances.runNumber)))
+            .where(inArray(history.instanceId, page.map(({ id }) => id)))
+            .groupBy(history.instanceId),
+        )
+        const historyLengths = new Map(lengths.map(({ instanceId, length }) => [instanceId, length]))
+        const last = page.at(-1)
+        return {
+          instances: page.map((row) => summarize(row, historyLengths.get(row.id) ?? 0)),
+          ...(last === undefined || rows.length <= page.length ? {} : { nextCursor: encodeCursor({ updatedAt: last.updatedAtText, id: last.id }) }),
+        }
+      })
+    },
 
     scheduleCursor: (name) =>
       database.transaction(async (tx) => {

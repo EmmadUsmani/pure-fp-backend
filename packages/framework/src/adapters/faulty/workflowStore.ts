@@ -22,6 +22,7 @@ export const interceptStore = (store: WorkflowStore, intercept: Intercept): Work
     renew: through("renew"),
     release: through("release"),
     continueAsNew: through("continueAsNew"),
+    list: through("list"),
     scheduleCursor: through("scheduleCursor"),
     advanceSchedule: through("advanceSchedule"),
   }
