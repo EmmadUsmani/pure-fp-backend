@@ -1,6 +1,6 @@
 # Docs
 
-One page per idea, each linking to the code that implements it. Pages are written alongside the roadmap phase that builds the code they describe (see the [README](../README.md)).
+One page per idea, each linking to the code that implements it. Pages are written alongside the roadmap phase that builds the code they describe (see the [README](../README.md)). Anything a page describes that is not built yet is marked planned.
 
 ## Written
 
@@ -14,34 +14,37 @@ One page per idea, each linking to the code that implements it. Pages are writte
 
 ## Principles
 
-| Page | Status |
+One page per principle in the [README](../README.md#principles), each linking to the code that implements it.
+
+| Page | What it covers |
 |---|---|
-| 1. Operations return descriptions of work | planned |
-| 2. Decisions are plain pure functions | planned |
-| 3. Workflows are generators, and their state is their history | planned |
-| 4. Ports and adapters | planned |
-| 5. The outbox and the inbox | planned |
-| 6. The build enforces purity | planned |
-| 7. The ladder of verification | planned |
-| 8. Every channel has one owner | planned |
+| [1. Operations return descriptions of work](principles/1-descriptions.md) | Requests as plain data, and one workflow with many interpreters |
+| [2. Decisions are plain pure functions](principles/2-pure-decisions.md) | `decide` and `evolve`, optimistic concurrency, and what checks them |
+| [3. Workflows are generators, and their state is their history](principles/3-workflows-and-history.md) | `replay`, ephemeral and durable workflows, the combinators and step keys |
+| [4. Ports and adapters](principles/4-ports-and-adapters.md) | Request types as ports, in-memory, Postgres and fault-injecting adapters, contract tests |
+| [5. The outbox is the only way events leave](principles/5-outbox-and-inbox.md) | The transactional outbox, the relay, and the inbox as a workflow id |
+| [6. The build enforces purity](principles/6-enforced-purity.md) | The dependency rule and the lint rules for `core/`, and what they miss |
+| [7. A ladder of verification](principles/7-verification-ladder.md) | Types, example tests, property tests, simulation, models, and what each misses |
+| [8. Every channel has one owner](principles/8-channel-ownership.md) | Who owns each endpoint, topic, exchange and queue, and the anti-patterns |
+| [9. The runtime is an internal detail](principles/9-effect-is-internal.md) | Where Effect is used, and why no signature a user writes mentions it |
 
 ## Concepts
 
-| Page | Status |
+| Page | What it covers |
 |---|---|
-| What a request object is: plain data that can be run, answered from history, faked or explored by a model checker | planned |
-| A saga is a workflow with compensation | planned |
-| Why a generator counts as pure | planned |
-| How replay works, when it runs, and the replay rules (determinism, idempotent requests, versioning) | planned |
-| Where state lives: folds, references with pure transitions, ports to external stores | planned |
-| Messages vs jobs, and the ownership rule | planned |
+| [What a request is](concepts/requests.md) | Plain data that can be run, answered from history, faked or explored; `Unavailable`; idempotency |
+| [A saga is a workflow with compensation](concepts/sagas.md) | `saga`, `withCompensation`, the rules for undos, and what a saga does not isolate |
+| [Why a generator counts as pure](concepts/generator-purity.md) | A fresh iterator per call, private mutation, and the rules that keep it so |
+| [How replay works](concepts/replay.md) | What it is, when it runs, and the replay rules: determinism, idempotent requests, versioning |
+| [Where state lives](concepts/state.md) | Folds, versioned rows, the outbox, and what is left in a process |
+| [Messages vs jobs](concepts/messages-vs-jobs.md) | Work this service owns versus messages across a boundary, and how they meet |
 
 ## Context and trade-offs
 
-| Page | Status |
+| Page | What it covers |
 |---|---|
-| What functional programming buys us, and what it costs | planned |
-| When to use this, and when not to (compared with Express, Rails, Django and Spring Boot) | planned |
-| Why TypeScript, and the alternatives | planned |
-| Redux Saga compared: the same description trick, without persistence or compensation | planned |
-| A short history of the saga pattern (optional) | planned |
+| [What functional programming buys, and what it costs](tradeoffs/fp.md) | What comes from FP versus architecture, the costs, and the theoretical limits |
+| [When to use this, and when not to](tradeoffs/when-to-use.md) | Good and poor fits, compared with Express, Rails, Django and Spring Boot |
+| [Why TypeScript, and the alternatives](tradeoffs/why-typescript.md) | The choice, what it costs, and ten other languages |
+| [Redux Saga compared](tradeoffs/redux-saga.md) | The same description trick, without persistence or compensation |
+| [A short history of the saga pattern](tradeoffs/saga-history.md) | From the 1987 paper to durable execution |
