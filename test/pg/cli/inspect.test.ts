@@ -24,7 +24,7 @@ const printed = async (store: Parameters<typeof inspect>[0]["store"], options: {
 }
 
 // Node strips types without transforming them, so `node cli/main.ts` needs every module it loads to be erasable TypeScript.
-const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"./adapters/pg/workflowStore.ts\")"]).status === 0
+const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"@pure-fp-backend/framework/adapters/pg\")"]).status === 0
 
 const cli = (args: readonly string[], env: Record<string, string>) =>
   run(process.execPath, ["cli/main.ts", ...args], { env: { PATH: process.env.PATH ?? "", DATABASE_URL: databaseUrl, ...env } }).then(
