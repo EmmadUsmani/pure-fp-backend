@@ -11,12 +11,12 @@ import { useDatabase } from "../support.ts"
 
 const database = useDatabase()
 
-/** The events of one aggregate type in the outbox, oldest first. */
+/** The events of one aggregate type in the outbox, oldest first, without the `aggregateVersion` the writer stamps on an order's. */
 const outboxEvents = <E>(db: Database, aggregatetype: "order" | "stock") => async (): Promise<readonly E[]> => {
   const rows = await db.transaction((tx) =>
     tx.rows(query.select({ payload: outbox.payload }).from(outbox).where(eq(outbox.aggregatetype, aggregatetype)).orderBy(asc(outbox.createdAt))),
   )
-  return rows.map(({ payload }) => payload as E)
+  return rows.map(({ payload }) => Object.fromEntries(Object.entries(payload as object).filter(([key]) => key !== "aggregateVersion")) as E)
 }
 
 describe("postgres adapters", () => {
