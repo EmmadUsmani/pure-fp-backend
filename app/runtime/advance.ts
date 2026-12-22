@@ -173,11 +173,15 @@ export const createAdvance = (options: AdvanceOptions) => {
       return { tag: "ready", cursor: { instance, workflow, length: history.length, generator, position: replayed } }
     })
 
+  /** What a stored result reads back as: the JSON round-trip (`undefined` fields dropped, `-0` → 0). */
+  const asStored = (result: unknown): unknown => (result === undefined ? undefined : JSON.parse(JSON.stringify(result)))
+
   /** Feeds the generator `result` instead of replaying; undefined when the body threw (the instance is failed). */
   const feed = (cursor: Cursor, result: unknown, context: Run): Effect.Effect<Cursor | undefined, string> =>
     Effect.gen(function* () {
       const length = cursor.length + 1
-      const resumed = attempt(() => feedLive(cursor.generator, result, String(length)))
+      // Feed the result as a replay would see it after storage, so sticky and replay runs never diverge.
+      const resumed = attempt(() => feedLive(cursor.generator, asStored(result), String(length)))
       if (resumed.ok) return { ...cursor, length, position: resumed.value }
       yield* conclude(cursor.instance, { tag: "failed", error: resumed.error }, context)
       return undefined

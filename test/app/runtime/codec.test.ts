@@ -19,7 +19,8 @@ describe("aesGcmCodec", () => {
   it("round-trips any JSON value", async () => {
     await fc.assert(
       fc.property(fc.jsonValue(), (value) => {
-        expect(codec.decode(codec.encode(value))).toEqual(value)
+        // Compare against the JSON round-trip: JSON itself turns -0 into 0.
+        expect(codec.decode(codec.encode(value))).toEqual(JSON.parse(JSON.stringify(value)))
       }),
     )
   })
