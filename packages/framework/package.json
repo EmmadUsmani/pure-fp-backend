@@ -13,6 +13,7 @@
     "./adapters/kafka": "./src/adapters/kafka/index.ts",
     "./adapters/memory": "./src/adapters/memory/index.ts",
     "./adapters/pg": "./src/adapters/pg/index.ts",
+    "./cli": "./src/cli/index.ts",
     "./consumers": "./src/consumers/index.ts",
     "./consumers/kafka": "./src/consumers/kafka.ts",
     "./consumers/rabbit": "./src/consumers/rabbit.ts",
@@ -21,7 +22,9 @@
     "./http": "./src/http/index.ts",
     "./mcp": "./src/mcp/index.ts",
     "./relay": "./src/relay/index.ts",
-    "./runtime": "./src/runtime/index.ts"
+    "./runtime": "./src/runtime/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/pg": "./src/testing/pg.ts"
   },
   "publishConfig": {
     "exports": {
@@ -44,6 +47,10 @@
       "./adapters/pg": {
         "types": "./dist/adapters/pg/index.d.ts",
         "default": "./dist/adapters/pg/index.js"
+      },
+      "./cli": {
+        "types": "./dist/cli/index.d.ts",
+        "default": "./dist/cli/index.js"
       },
       "./consumers": {
         "types": "./dist/consumers/index.d.ts",
@@ -80,6 +87,14 @@
       "./runtime": {
         "types": "./dist/runtime/index.d.ts",
         "default": "./dist/runtime/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing/index.d.ts",
+        "default": "./dist/testing/index.js"
+      },
+      "./testing/pg": {
+        "types": "./dist/testing/pg.d.ts",
+        "default": "./dist/testing/pg.js"
       }
     }
   },
@@ -104,7 +119,9 @@
     "drizzle-orm": "^0.45.4",
     "eslint": ">=10",
     "eslint-plugin-functional": ">=10",
-    "rabbitmq-client": "^5.2.0"
+    "fast-check": ">=5",
+    "rabbitmq-client": "^5.2.0",
+    "vitest": ">=5"
   },
   "peerDependenciesMeta": {
     "@modelcontextprotocol/sdk": {
@@ -119,7 +136,13 @@
     "eslint-plugin-functional": {
       "optional": true
     },
+    "fast-check": {
+      "optional": true
+    },
     "rabbitmq-client": {
+      "optional": true
+    },
+    "vitest": {
       "optional": true
     }
   },

@@ -1,7 +1,7 @@
 import { describe } from "vitest"
-import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
-import { workflowStoreContract } from "../../contract/workflowStoreContract.ts"
-import { storedWorkflowData, useWorkflowDatabase } from "./support.ts"
+import { pgWorkflowStore } from "../../../src/adapters/pg/index.ts"
+import { workflowStoreContract } from "../../../src/testing/workflowStoreContract.ts"
+import { storedWorkflowData, useWorkflowDatabase } from "../../../src/testing/pg.ts"
 
 const database = useWorkflowDatabase()
 

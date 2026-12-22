@@ -1,5 +1,5 @@
-import type { MemoryEventBus } from "@pure-fp-backend/framework/adapters/memory"
-import type { OutboxEvent } from "@pure-fp-backend/framework/relay"
+import type { MemoryEventBus } from "../adapters/memory/index.ts"
+import type { OutboxEvent } from "../relay/index.ts"
 
 export type ConsumerFate = "applyAndAck" | "dieBeforeApplying" | "dieBeforeAck"
 

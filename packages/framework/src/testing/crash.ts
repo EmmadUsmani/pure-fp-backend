@@ -1,4 +1,4 @@
-import type { Handler, Handlers } from "@pure-fp-backend/framework/runtime"
+import type { Handler, Handlers } from "../runtime/index.ts"
 
 /**
  * A process that can die mid-flight. Armed with a number of calls, it lets that many through to the adapters and kills the

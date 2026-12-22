@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util"
-import { err, ok, type Result } from "@pure-fp-backend/framework"
+import { err, ok, type Result } from "../core/index.ts"
 import type { ReplayMode } from "./commands/replay.ts"
 
 export type Command =

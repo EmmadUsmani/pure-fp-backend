@@ -3,8 +3,10 @@ import { inspect } from "./commands/inspect.ts"
 import { replayCommand } from "./commands/replay.ts"
 import type { CliContext, ExitCode } from "./context.ts"
 
-/** Runs one command line against `context`; resolves to the process exit code. */
-export const run = async (argv: readonly string[], context: CliContext): Promise<ExitCode> => {
+export type CliOptions = CliContext & { readonly argv: readonly string[] }
+
+/** Runs one command line (`workflow:inspect`, `workflow:replay`) against the store and workflows; resolves to the process exit code. */
+export const runCli = async ({ argv, ...context }: CliOptions): Promise<ExitCode> => {
   const command = parseCommand(argv)
   if (!command.ok) {
     context.out(`error: ${command.error}\n\n${usage}`)

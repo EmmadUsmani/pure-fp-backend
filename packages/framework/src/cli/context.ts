@@ -1,5 +1,5 @@
-import type { Workflow } from "@pure-fp-backend/framework"
-import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
+import type { Workflow } from "../core/index.ts"
+import type { WorkflowStore } from "../runtime/index.ts"
 
 /** What a command needs: the store to read, the code to replay against and where to print. */
 export type CliContext = {

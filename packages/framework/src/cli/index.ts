@@ -1,0 +1,5 @@
+export { parseCommand, usage, type Command } from "./args.ts"
+export { inspect, type InspectReport } from "./commands/inspect.ts"
+export { replayCommand, type ReplayMode, type UntilReport, type WhatIfReport } from "./commands/replay.ts"
+export type { CliContext, ExitCode } from "./context.ts"
+export { runCli, type CliOptions } from "./run.ts"

@@ -1,7 +1,7 @@
 import { asc } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach } from "vitest"
-import { history, instances, schedules, signals } from "@pure-fp-backend/framework/adapters/pg"
-import { createDatabase, defaultDatabaseUrl, query, type Database } from "@pure-fp-backend/framework/db"
+import { history, instances, schedules, signals } from "../adapters/pg/index.ts"
+import { createDatabase, defaultDatabaseUrl, query, type Database } from "../db/index.ts"
 
 /** A migrated database whose `workflow` tables are emptied before every test; closed after the file's tests. */
 export const useWorkflowDatabase = (url = process.env.DATABASE_URL ?? defaultDatabaseUrl): Database => {

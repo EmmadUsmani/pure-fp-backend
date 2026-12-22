@@ -1,6 +1,6 @@
 import { describe } from "vitest"
-import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
-import { workflowStoreContract } from "./workflowStoreContract.ts"
+import { memoryWorkflowStore } from "../../../src/adapters/memory/index.ts"
+import { workflowStoreContract } from "../../../src/testing/workflowStoreContract.ts"
 
 describe("memoryWorkflowStore", () => {
   workflowStoreContract((options) => {

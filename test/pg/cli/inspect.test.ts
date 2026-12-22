@@ -6,12 +6,12 @@ import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
 import { defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
 import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
-import { inspect } from "../../../cli/commands/inspect.ts"
+import { inspect } from "@pure-fp-backend/framework/cli"
 import { workflows } from "../../../cli/registry.ts"
 import { checkout } from "../../../core/checkout/index.ts"
 import { checkoutId, checkoutRun, parsed, seedCompleted } from "../../cli/fixtures.ts"
 import { o1 } from "../../core/orders/fixtures.ts"
-import { useWorkflowDatabase } from "../workflowStore/support.ts"
+import { useWorkflowDatabase } from "@pure-fp-backend/framework/testing/pg"
 
 const run = promisify(execFile)
 const database = useWorkflowDatabase()

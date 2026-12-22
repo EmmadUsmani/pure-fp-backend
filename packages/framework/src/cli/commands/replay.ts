@@ -1,5 +1,5 @@
-import { deepEqual, type History, type Request } from "@pure-fp-backend/framework"
-import type { WorkflowInstance } from "@pure-fp-backend/framework/runtime"
+import { deepEqual, type History, type Request } from "../../core/index.ts"
+import type { WorkflowInstance } from "../../runtime/index.ts"
 import { differences } from "../diff.ts"
 import { fail, type CliContext, type ExitCode, type OutputOptions } from "../context.ts"
 import {

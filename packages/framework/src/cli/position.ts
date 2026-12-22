@@ -1,5 +1,5 @@
-import { err, ok, replay, type History, type Replayed, type Result, type Workflow } from "@pure-fp-backend/framework"
-import { workflowRegistry, type WorkflowInstance } from "@pure-fp-backend/framework/runtime"
+import { err, ok, replay, type History, type Replayed, type Result, type Workflow } from "../core/index.ts"
+import { workflowRegistry, type WorkflowInstance } from "../runtime/index.ts"
 
 /** Where a replay leaves a workflow; `replayFailed` is a body that threw (typically an input it cannot read), `unavailable` a workflow this process has no code for. */
 export type Position =

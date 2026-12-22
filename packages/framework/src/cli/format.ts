@@ -1,5 +1,5 @@
-import { assertNever, type HistoryEntry, type Request } from "@pure-fp-backend/framework"
-import type { Lease, Waiting } from "@pure-fp-backend/framework/runtime"
+import { assertNever, type HistoryEntry, type Request } from "../core/index.ts"
+import type { Lease, Waiting } from "../runtime/index.ts"
 import type { Position } from "./position.ts"
 
 export const truncate = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1))}…`)

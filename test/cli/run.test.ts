@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseCommand } from "../../cli/args.ts"
-import { run } from "../../cli/run.ts"
+import { parseCommand, runCli } from "@pure-fp-backend/framework/cli"
 import { checkoutId, parsed, seededContext } from "./fixtures.ts"
 
 describe("parseCommand", () => {
@@ -43,26 +42,26 @@ describe("parseCommand", () => {
 describe("run", () => {
   it("dispatches inspect and exits 0", async () => {
     const { context, text } = await seededContext()
-    expect(await run(["workflow:inspect", checkoutId], context)).toBe(0)
+    expect(await runCli({ ...context, argv: ["workflow:inspect", checkoutId] })).toBe(0)
     expect(text()).toContain("workflow  checkout (checkout-o-1)")
   })
 
   it("dispatches replay --what-if with the JSON given on the command line", async () => {
     const { context, text } = await seededContext()
     const answer = `7={"ok":false,"error":{"tag":"PaymentDeclined"}}`
-    expect(await run(["workflow:replay", checkoutId, "--what-if", answer, "--json"], context)).toBe(0)
+    expect(await runCli({ ...context, argv: ["workflow:replay", checkoutId, "--what-if", answer, "--json"] })).toBe(0)
     expect(parsed(text()).whatIfResult).toEqual({ ok: false, error: { tag: "PaymentDeclined" } })
   })
 
   it("prints the usage and exits 2 for a bad command line", async () => {
     const { context, text } = await seededContext()
-    expect(await run(["workflow:replay", checkoutId], context)).toBe(2)
+    expect(await runCli({ ...context, argv: ["workflow:replay", checkoutId] })).toBe(2)
     expect(text()).toContain("error: workflow:replay needs exactly one of")
     expect(text()).toContain("usage: node cli/main.ts <command> [options]")
   })
 
   it("exits 1 for an unknown id", async () => {
     const { context } = await seededContext()
-    expect(await run(["workflow:inspect", "nope"], context)).toBe(1)
+    expect(await runCli({ ...context, argv: ["workflow:inspect", "nope"] })).toBe(1)
   })
 })

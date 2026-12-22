@@ -1,5 +1,5 @@
-import { stepKey, type RequestDefinition } from "@pure-fp-backend/framework"
-import type { Handler, Handlers } from "@pure-fp-backend/framework/runtime"
+import { stepKey, type RequestDefinition } from "../core/index.ts"
+import type { Handler, Handlers } from "../runtime/index.ts"
 
 /**
  * Calls handlers the way the interpreter does, with a new idempotency key for every call: a store that

@@ -1,11 +1,11 @@
-import { ok, type HistoryEntry } from "@pure-fp-backend/framework"
+import { ok, type HistoryEntry } from "../../../src/core/index.ts"
 import { and, eq } from "drizzle-orm"
 import { randomBytes } from "node:crypto"
 import { describe, expect, it } from "vitest"
-import { history, pgWorkflowStore, signals } from "@pure-fp-backend/framework/adapters/pg"
-import { query } from "@pure-fp-backend/framework/db"
-import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
-import { useWorkflowDatabase } from "./support.ts"
+import { history, pgWorkflowStore, signals } from "../../../src/adapters/pg/index.ts"
+import { query } from "../../../src/db/index.ts"
+import { aesGcmCodec } from "../../../src/runtime/index.ts"
+import { useWorkflowDatabase } from "../../../src/testing/pg.ts"
 
 // What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only Postgres has.
 

@@ -1,4 +1,4 @@
-import { deepEqual } from "@pure-fp-backend/framework"
+import { deepEqual } from "../core/index.ts"
 import { compact } from "./format.ts"
 
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null

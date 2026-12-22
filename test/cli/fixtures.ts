@@ -3,7 +3,7 @@ import { memoryWorkflowStore, type MemoryWorkflowStore } from "@pure-fp-backend/
 import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
 import { checkout } from "../../core/checkout/index.ts"
 import { workflows } from "../../cli/registry.ts"
-import type { CliContext } from "../../cli/context.ts"
+import type { CliContext } from "@pure-fp-backend/framework/cli"
 import { o1, pending, quantity, sku } from "../core/orders/fixtures.ts"
 import { makeWorld } from "../core/checkout/world.ts"
 

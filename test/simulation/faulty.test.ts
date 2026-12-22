@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { faulty, faultyEventBus, type FaultOptions } from "@pure-fp-backend/framework/adapters/faulty"
 import { SaveOrder } from "../../core/orders/index.ts"
 import { handler, type HandlerContext } from "@pure-fp-backend/framework/runtime"
-import { seededRandom } from "../../app/testkit/simulation/index.ts"
+import { seededRandom } from "@pure-fp-backend/framework/testing"
 
 const Charge = defineRequest<{ readonly cents: number }, never, number>()("test/Charge")
 const context = { workflowId: "w", path: "0", idempotencyKey: "w/0", signal: new AbortController().signal } as HandlerContext

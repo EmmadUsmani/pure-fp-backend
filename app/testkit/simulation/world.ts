@@ -25,12 +25,21 @@ import {
   type RetryPolicies,
   type WorkflowStore,
 } from "@pure-fp-backend/framework/runtime"
-import { fakeClock, type FakeClock } from "./clock.ts"
-import { createConsumer, type Consumer, type ConsumerFate } from "./consumer.ts"
-import { crashable, crashSwitch, type CrashSwitch } from "./crash.ts"
-import { seededRandom, type SeededRandom } from "./random.ts"
+import {
+  crashable,
+  crashSwitch,
+  createConsumer,
+  createTrace,
+  fakeClock,
+  seededRandom,
+  type Consumer,
+  type ConsumerFate,
+  type CrashSwitch,
+  type FakeClock,
+  type SeededRandom,
+  type Trace,
+} from "@pure-fp-backend/framework/testing"
 import { createMemoryRelay, type MemoryRelay } from "./relay.ts"
-import { createTrace, type Trace } from "./trace.ts"
 
 /** Switches that turn one kind of trouble off, for narrowing a failure or for a negative control. */
 export type Without =
