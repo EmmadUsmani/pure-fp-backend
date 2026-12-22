@@ -35,7 +35,7 @@ Properties catch cases nobody thought to write, but only within the world the ge
 
 ## 4. Seeded simulation
 
-The whole system runs in one process under one seed: clients, workers that die, a relay, a bus and a consumer, with faults injected into the adapters by [`faulty`](../../adapters/faulty/handlers.ts). Global invariants are checked after every step, and a failing seed reproduces the same run line for line. Details, the invariants and the negative controls are in [simulation](../simulation.md).
+The whole system runs in one process under one seed: clients, workers that die, a relay, a bus and a consumer, with faults injected into the adapters by [`faulty`](../../packages/framework/src/adapters/faulty/handlers.ts). Global invariants are checked after every step, and a failing seed reproduces the same run line for line. Details, the invariants and the negative controls are in [simulation](../simulation.md).
 
 ## 5. Model checking
 

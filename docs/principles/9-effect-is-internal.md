@@ -1,6 +1,6 @@
 # 9. The runtime is an internal detail
 
-The interpreter is built on [Effect](https://effect.website), a TypeScript library for typed, composable effects. It does real work in `app/`: timeouts, retries with backoff, tracing spans, bounded concurrency, SQL transactions. But Effect is not part of the API a user writes against. Users write workflows and, at most, adapters, and neither mentions Effect.
+The interpreter is built on [Effect](https://effect.website), a TypeScript library for typed, composable effects. It does real work in the framework package's shell (`packages/framework/src/runtime`, `http`, `db`, `relay`): timeouts, retries with backoff, tracing spans, bounded concurrency, SQL transactions. But Effect is not part of the API a user writes against. Users write workflows and, at most, adapters, and neither mentions Effect.
 
 ## What a user touches
 
@@ -8,9 +8,9 @@ The interpreter is built on [Effect](https://effect.website), a TypeScript libra
 |---|---|---|
 | A workflow | `function*(input)` yielding `Request`, from [`core/`](../../packages/framework/src/core/workflow/workflow.ts) | no, and `core/` imports no library at all |
 | A request type | `defineRequest<Payload, E, A>()("Type")` | no |
-| An adapter | `async (payload, context) => Result<E, A>` ([`Handler`](../../app/runtime/handler.ts)) | no |
-| A workflow store | an interface of `Promise`-returning methods ([`WorkflowStore`](../../app/runtime/workflowStore.ts)) | no |
-| A route or consumer schema | a [Standard Schema](https://standardschema.dev) ([`StandardSchemaV1`](../../app/http/standardSchema.ts)) | no |
+| An adapter | `async (payload, context) => Result<E, A>` ([`Handler`](../../packages/framework/src/runtime/handler.ts)) | no |
+| A workflow store | an interface of `Promise`-returning methods ([`WorkflowStore`](../../packages/framework/src/runtime/workflowStore.ts)) | no |
+| A route or consumer schema | a [Standard Schema](https://standardschema.dev) ([`StandardSchemaV1`](../../packages/framework/src/http/standardSchema.ts)) | no |
 
 And what you call to run things returns a `Promise`:
 
@@ -20,19 +20,35 @@ createDurableRuntime({ workflows, store, handlers }): DurableRuntime   // start,
 createWorker({ ... }): DurableWorker                                   // runOnce, start, stop: Promises
 ```
 
-[`createDurableRuntime`](../../app/runtime/durable.ts) documents it in its own comment: *"Effect runs the interpreter inside; none of it appears in this signature."*
+[`createDurableRuntime`](../../packages/framework/src/runtime/durable.ts) documents it in its own comment: *"Effect runs the interpreter inside; none of it appears in this signature."*
 
 ## Where Effect lives
 
 Only in the shell, and only behind those signatures:
 
-- [`app/runtime/interpret.ts`](../../app/runtime/interpret.ts): wraps a handler's promise with `Effect.tryPromise`, applies `Effect.timeout` and an exponential `Effect.retry`, runs the items of an `All` with `Effect.forEach`, and adds a span per request and per workflow.
-- [`app/runtime/advance.ts`](../../app/runtime/advance.ts) and [`runEphemeral.ts`](../../app/runtime/runEphemeral.ts): the loops that step a workflow, written as Effect generators and run to a `Promise` at the edge with `Effect.runPromise`.
-- [`app/db/`](../../app/db/database.ts): SQL transactions on `@effect/sql-pg`, hidden behind `Database.transaction(work)`. The Drizzle query builder only compiles SQL; the Effect client runs it ([`bridge.ts`](../../app/db/bridge.ts)).
-- [`app/relay/relay.ts`](../../app/relay/relay.ts): `LISTEN/NOTIFY` and the supervise loop. [`app/http/createApp.ts`](../../app/http/createApp.ts): the HTTP server. [`scheduler.ts`](../../app/runtime/scheduler.ts): cron parsing.
+- [`packages/framework/src/runtime/interpret.ts`](../../packages/framework/src/runtime/interpret.ts): wraps a handler's promise with `Effect.tryPromise`, applies `Effect.timeout` and an exponential `Effect.retry`, runs the items of an `All` with `Effect.forEach`, and adds a span per request and per workflow.
+- [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts) and [`runEphemeral.ts`](../../packages/framework/src/runtime/runEphemeral.ts): the loops that step a workflow, written as Effect generators and run to a `Promise` at the edge with `Effect.runPromise`.
+- [`db/`](../../packages/framework/src/db/database.ts): SQL transactions on `@effect/sql-pg`, hidden behind `Database.transaction(work)`. The Drizzle query builder only compiles SQL; the Effect client runs it ([`bridge.ts`](../../packages/framework/src/db/bridge.ts)).
+- [`packages/framework/src/relay/relay.ts`](../../packages/framework/src/relay/relay.ts): `LISTEN/NOTIFY` and the supervise loop. [`packages/framework/src/http/createApp.ts`](../../packages/framework/src/http/createApp.ts): the HTTP server. [`scheduler.ts`](../../packages/framework/src/runtime/scheduler.ts): cron parsing.
 - [`http/schemas.ts`](../../http/schemas.ts): the example app writes its route schemas with Effect's `Schema` and hands them over as Standard Schemas. Any Standard Schema library would do.
 
-Two helpers, `runEphemeralTraced` and `createDurableRuntimeTraced`, take an Effect `Tracer` so tests can capture spans. They are marked internal and are not exported from [`app/runtime/index.ts`](../../app/runtime/index.ts).
+Two helpers, `runEphemeralTraced` and `createDurableRuntimeTraced`, take an Effect `Tracer` so tests can capture spans. They are marked `@internal`: not exported from [`packages/framework/src/runtime/index.ts`](../../packages/framework/src/runtime/index.ts), and stripped from the published declarations.
+
+## The public entry points
+
+The package exposes one entry point per concern, so an app imports only what it runs:
+
+| Entry point | Holds | Peer dependencies it needs |
+|---|---|---|
+| `@pure-fp-backend/framework` | the pure core | none |
+| `.../runtime` | interpreter, durable runtime, worker, scheduler, handlers, the store port | none (`effect` is a dependency) |
+| `.../http`, `.../db`, `.../relay` | HTTP app, Postgres layer and migrations, outbox relay | `drizzle-orm` |
+| `.../mcp` | the MCP server | `@modelcontextprotocol/sdk` |
+| `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | message handling, then one entry per broker | `@platformatic/kafka` or `rabbitmq-client`, for the broker's entry only |
+| `.../adapters/memory`, `.../adapters/pg`, `.../adapters/kafka`, `.../adapters/faulty` | workflow store and event bus adapters, fault injection | `drizzle-orm` (pg), `@platformatic/kafka` (kafka) |
+| `.../testing`, `.../testing/pg`, `.../cli`, `.../eslint` | test kit, debugging commands, lint preset | `vitest`, `fast-check` (testing); `eslint` (preset) |
+
+[`test/publicApi.test.ts`](../../packages/framework/test/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review. One exception is named in the test: a WebSocket route is served by an Effect `Socket`, so [`SocketRoute`](../../packages/framework/src/http/websocket.ts) names Effect's types.
 
 ## Why
 
@@ -46,19 +62,19 @@ Two helpers, `runEphemeralTraced` and `createDurableRuntimeTraced`, take an Effe
 A handler is where a user's code meets the interpreter. This one is the whole adapter for a request, with no library in sight:
 
 ```ts
-handler(Now, async () => ok({ epochMillis: Date.now() }))   // app/runtime/builtins.ts
+handler(Now, async () => ok({ epochMillis: Date.now() }))   // packages/framework/src/runtime/builtins.ts
 ```
 
-The interpreter calls it inside `Effect.tryPromise`, passes an `AbortSignal` that fires on timeout, retries a rejection with backoff and turns exhaustion into `Unavailable`. The handler returns a `Promise` of a `Result` and nothing else. The same function is used unchanged by the live worker, by [`faulty`](../../adapters/faulty/handlers.ts) and by the simulation.
+The interpreter calls it inside `Effect.tryPromise`, passes an `AbortSignal` that fires on timeout, retries a rejection with backoff and turns exhaustion into `Unavailable`. The handler returns a `Promise` of a `Result` and nothing else. The same function is used unchanged by the live worker, by [`faulty`](../../packages/framework/src/adapters/faulty/handlers.ts) and by the simulation.
 
 ## Limits
 
-- It is a policy, not a type-level guarantee. A future change could leak an Effect type into an exported signature; review keeps it out.
-- The dependency is real: the repo pins `effect`, `@effect/sql-pg` and `@effect/platform-node`. Replacing Effect means rewriting the shell (`app/`), and nothing in `core/`.
+- The declaration check covers the entry points above. The socket route type is the one known exception; a new entry point has to be added to the package's export maps, and the test covers it from then on.
+- The dependency is real: the repo pins `effect`, `@effect/sql-pg` and `@effect/platform-node`. Replacing Effect means rewriting the shell (`packages/framework/src/runtime` and its neighbours), and nothing in `core/`.
 - The example HTTP schemas use Effect's `Schema`, so an app copied from the example inherits that choice until it swaps it.
 
 ## In the code
 
-- [`app/runtime/index.ts`](../../app/runtime/index.ts): the public runtime surface.
+- [`packages/framework/src/runtime/index.ts`](../../packages/framework/src/runtime/index.ts): the public runtime surface.
 - [`package.json`](../../package.json): the dependencies; `core/` has none ([6. The build enforces purity](6-enforced-purity.md)).
 - Back to the [principles index](../README.md#principles).

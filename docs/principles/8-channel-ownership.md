@@ -20,10 +20,10 @@ Three parties exist: this application, a simulated cart service ([`simulators/ca
 |---|---|---|
 | `POST /orders`, `/orders/:id/cancel`, `/payments/webhook` | this application | serves them: commands arrive here ([`http/`](../../http/orders.ts)) |
 | Kafka `order.events`, `stock.events` | this application | publishes its outbox rows there through the relay |
-| Kafka `cart.checked_out` | the cart service | consumes it in the group `orders` ([`app/consumers/kafka.ts`](../../app/consumers/kafka.ts)) |
+| Kafka `cart.checked_out` | the cart service | consumes it in the group `orders` ([`packages/framework/src/consumers/kafka.ts`](../../packages/framework/src/consumers/kafka.ts)) |
 | Kafka `cart.checked_out.dead-letter` | this application | writes messages it cannot process |
 | RabbitMQ exchange `warehouse.events` | the warehouse | checks that it exists with a passive declare, never creates it |
-| RabbitMQ queue `orders.shipments`, its dead-letter exchange and queue | this application | declares them and binds the queue to the warehouse's exchange ([`app/consumers/rabbit.ts`](../../app/consumers/rabbit.ts)) |
+| RabbitMQ queue `orders.shipments`, its dead-letter exchange and queue | this application | declares them and binds the queue to the warehouse's exchange ([`packages/framework/src/consumers/rabbit.ts`](../../packages/framework/src/consumers/rabbit.ts)) |
 
 [Brokers](../brokers.md) has the full tables.
 
@@ -39,7 +39,7 @@ The RabbitMQ case shows why the rule matters. A passive declare asks "does this 
 ## Anti-patterns this avoids
 
 - **A shared multi-writer queue or topic.** Several services write, several read. It is an integration database with a broker's name on it: nobody can change a message without the others.
-- **An intake endpoint that publishes to a broker its own service then reads back.** HTTP in, publish, consume, write. That is a dual write: the publish and the database write can disagree. Here an HTTP command starts a workflow with an id derived from the `Idempotency-Key` header ([`app/http/createApp.ts`](../../app/http/createApp.ts)), and the workflow does the writes itself.
+- **An intake endpoint that publishes to a broker its own service then reads back.** HTTP in, publish, consume, write. That is a dual write: the publish and the database write can disagree. Here an HTTP command starts a workflow with an id derived from the `Idempotency-Key` header ([`packages/framework/src/http/createApp.ts`](../../packages/framework/src/http/createApp.ts)), and the workflow does the writes itself.
 
 ## Messages and jobs
 
@@ -57,5 +57,5 @@ The rule has a companion: a *job* is work this service owns end to end, so it go
 
 ## In the code
 
-- [`app/consumers/`](../../app/consumers/consume.ts), [`app/roles/cart.ts`](../../app/roles/cart.ts), [`app/roles/warehouse.ts`](../../app/roles/warehouse.ts), [`adapters/rabbit/`](../../adapters/rabbit/index.ts)
+- [`packages/framework/src/consumers/`](../../packages/framework/src/consumers/consume.ts), [`app/roles/cart.ts`](../../app/roles/cart.ts), [`app/roles/warehouse.ts`](../../app/roles/warehouse.ts), [`adapters/rabbit/`](../../adapters/rabbit/index.ts)
 - Next: [9. The runtime is an internal detail](9-effect-is-internal.md).

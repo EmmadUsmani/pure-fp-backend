@@ -7,7 +7,7 @@ Two words get used for "work that happens later", and they mean different things
 
 ## Jobs are workflows
 
-There is no separate job queue. A job is a durable workflow plus its input, stored as a row in the workflow store, and a worker with a lease runs it ([`createWorker`](../../app/runtime/worker.ts)). The workflow store is the queue. This gives jobs what workflows have: a history, retries, timers, crash recovery.
+There is no separate job queue. A job is a durable workflow plus its input, stored as a row in the workflow store, and a worker with a lease runs it ([`createWorker`](../../packages/framework/src/runtime/worker.ts)). The workflow store is the queue. This gives jobs what workflows have: a history, retries, timers, crash recovery.
 
 How each kind of job maps:
 
@@ -16,12 +16,12 @@ How each kind of job maps:
 | Start background work from a request | create the instance with an id derived from the request's idempotency key; starting it twice is a no-op | `checkout/Start` creates `checkout:<orderId>` ([`adapters/runtime/checkout.ts`](../../adapters/runtime/checkout.ts)) |
 | Run something later | the workflow yields `SleepUntil`; the worker parks it until then | [`sleepUntil`](../../packages/framework/src/core/workflow/combinators.ts) |
 | Wait for something to happen | the workflow yields `AwaitAny` on named signals, with an optional deadline; a webhook or event delivers the signal | the checkout's `payment.authorized` / `order.cancelled` |
-| Run on a schedule | the scheduler creates one instance per cron tick, with the id `name:<tick time>` | [`createScheduler`](../../app/runtime/scheduler.ts), [`app/roles/durable.ts`](../../app/roles/durable.ts) |
+| Run on a schedule | the scheduler creates one instance per cron tick, with the id `name:<tick time>` | [`createScheduler`](../../packages/framework/src/runtime/scheduler.ts), [`app/roles/durable.ts`](../../app/roles/durable.ts) |
 | Fan out | `startChild` creates a child instance with its own history; `awaitChild` waits for it | [`child.ts`](../../packages/framework/src/core/workflow/child.ts) |
 
 The cron id is why a tick runs once: instance creation is idempotent by id, so any number of schedulers can try the same tick and only one instance exists. The tick time is the logical date, passed as the workflow's input. A catch-up run after downtime for Monday's tick still processes Monday, however late it runs, because the workflow reads the date from its input and not from the clock.
 
-Idempotency across the board: the id is the key. An HTTP client sends `Idempotency-Key`, and the route's workflow id is `<method> <path> <key>` ([`createApp.ts`](../../app/http/createApp.ts)), so a retried request replays the same step keys.
+Idempotency across the board: the id is the key. An HTTP client sends `Idempotency-Key`, and the route's workflow id is `<method> <path> <key>` ([`createApp.ts`](../../packages/framework/src/http/createApp.ts)), so a retried request replays the same step keys.
 
 ## Messages are owned by someone
 
@@ -34,7 +34,7 @@ A message means a channel, and a channel has an owner ([8. Every channel has one
 | `order.events`, `stock.events` (Kafka) | this service | publishes outbox rows; others consume |
 | `POST /orders`, `/payments/webhook` (HTTP) | this service | serves the command |
 
-A message is not a job, but a consumer usually turns one into a workflow run. [`handleMessage`](../../app/consumers/consume.ts) runs the consumer's workflow with the id `msg:<message id>`, so a redelivered message replays the same step keys and repeats no effect (the inbox, [5. The outbox and the inbox](../principles/5-outbox-and-inbox.md)). The consumer's workflow is ephemeral; it starts the durable checkout as a request, which creates a job.
+A message is not a job, but a consumer usually turns one into a workflow run. [`handleMessage`](../../packages/framework/src/consumers/consume.ts) runs the consumer's workflow with the id `msg:<message id>`, so a redelivered message replays the same step keys and repeats no effect (the inbox, [5. The outbox and the inbox](../principles/5-outbox-and-inbox.md)). The consumer's workflow is ephemeral; it starts the durable checkout as a request, which creates a job.
 
 ## How the two meet
 

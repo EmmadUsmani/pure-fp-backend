@@ -49,7 +49,7 @@ Connections, caches, a lease flag, a polling loop and a consumer's position in a
 
 - The worker's in-memory generator for an instance (sticky execution) is a cache of what replay would produce. Lose it, and replay rebuilds it.
 - The relay and consumers keep nothing that is not also in the database or the broker: position lives in `sent_at`, in committed offsets and acknowledgements.
-- A lease is a flag in the database with an expiry. A worker holds a local `held` boolean that renewal updates, and it stops writing the moment the flag goes false ([`worker.ts`](../../app/runtime/worker.ts)).
+- A lease is a flag in the database with an expiry. A worker holds a local `held` boolean that renewal updates, and it stops writing the moment the flag goes false ([`worker.ts`](../../packages/framework/src/runtime/worker.ts)).
 
 Where a long-lived stateful protocol is needed, the pattern is a **pure state machine plus a thin shell**: write the protocol as a function `(state, input) -> (state, outputs)` in `core/`, and let the shell hold the one mutable cell that stores the current state and apply the function to each input. A **WebSocket** protocol written this way, folded over the stream of messages, is planned for Phase 10 and is **not built**. The shape is the same as `evolve`, and it can be model-checked the same way.
 

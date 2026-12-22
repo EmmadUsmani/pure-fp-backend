@@ -70,25 +70,30 @@ export const checkout = defineWorkflow(
 Folder layout:
 
 ```
-core/        pure domain: types, decide/evolve, workflows (call, replay, the checkout saga); zero dependencies
+packages/framework/   @pure-fp-backend/framework, the reusable part (see Packages)
+  src/core/     pure: workflow API, replay, Result; zero dependencies
+  src/runtime/  the interpreter, workers, scheduler and workflow-store port
+  src/http/     createApp: routes and WebSocket routes over Effect's HTTP server
+  src/db/       database, transactions, dbHandler (idempotent writes), migrations
+  src/relay/    outbox -> event bus
+  src/consumers/ Kafka and RabbitMQ consumers with an inbox
+  src/mcp/      the MCP server binding
+  src/adapters/ memory | pg | kafka | faulty: workflow store, event bus and fault injection
+  src/testing/  the test kit; src/cli/ the debugging CLI; src/eslint.ts the purity preset
+  migrations/   the framework's own tables
+core/        the example app's pure domain: types, decide/evolve, workflows (the checkout saga)
 app/
-  runtime/     the interpreter, workers, scheduler and workflow-store port
-  http/        createApp: routes and WebSocket routes over Effect's HTTP server
-  db/          database, transactions, dbHandler (idempotent writes), migrations
-  relay/       outbox -> event bus
-  consumers/   Kafka and RabbitMQ consumers with an inbox
   live/        the WebSocket hub: order events fanned out to open sockets
-  mcp/         the MCP server binding
   roles/       process roles (web, worker, relay, scheduler, consumer, mcp) and their shared handlers
-  testkit/     the seeded simulation's actors, clock and invariants
-adapters/    memory | pg | kafka | rabbit | faulty | payments | runtime
+  testkit/     the seeded simulation's actors, world and invariants
+adapters/    the app's own: memory | pg (orders, stock, payments, migrations) | kafka (order events) | rabbit | payments | runtime
 http/        the example app's routes and schemas
 mcp/         the example app's MCP tools and server entry
-cli/         the debugging CLI and the orders CLI
+cli/         the orders CLI, and the debugging CLI's entry with the app's workflow registry
 simulators/  stand-ins for the cart service and the warehouse
 models/      TLA-ts models (*.tla.ts)
 scripts/     the crash-and-resume demo, trace-to-fixture
-test/        unit, property, simulation, contract, Postgres and broker tests
+test/        the app's unit, property, simulation, contract, Postgres and broker tests
 docs/        one page per principle, concept and interface
 ```
 
@@ -148,7 +153,7 @@ The Postgres tests need a database:
 
 ```sh
 docker compose up -d db   # postgres:17 on localhost:55432 (user, password and database: pfb)
-pnpm db:migrate           # apply adapters/pg/migrations
+pnpm db:migrate           # apply the framework's migrations, then adapters/pg/migrations
 pnpm test:pg              # test/pg/**, against DATABASE_URL (default postgres://pfb:pfb@127.0.0.1:55432/pfb)
 ```
 
@@ -156,7 +161,21 @@ After changing a table in `adapters/pg/schema/`, run `pnpm db:generate` to write
 
 ### Packages
 
-The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framework` (private for now): the pure core (`defineWorkflow`, `call`, `replay`, `Result`, the combinators) and a lint preset, `@pure-fp-backend/framework/eslint`, that enforces `core/` purity. The example app at the root imports it like any consumer would. In the workspace its exports point at the TypeScript sources; `pnpm --filter @pure-fp-backend/framework build` emits `dist/` with declarations, which `publishConfig.exports` points at.
+The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framework` (private for now). The example app at the root imports it like any consumer would, by subpath:
+
+| Import | What it is |
+|---|---|
+| `@pure-fp-backend/framework` | the pure core: `defineWorkflow`, `call`, `replay`, `Result`, the combinators. No dependencies. |
+| `.../runtime` | `runEphemeral`, `createDurableRuntime`, `createWorker`, `createScheduler`, `handler`, the `WorkflowStore` port, codecs, retry policies |
+| `.../http`, `.../mcp`, `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | the HTTP app, the MCP server and the broker consumers that run workflows |
+| `.../db`, `.../relay` | Postgres transactions and migrations (the framework's own tables), the outbox relay |
+| `.../adapters/memory`, `.../adapters/pg`, `.../adapters/kafka`, `.../adapters/faulty` | the workflow store and event bus adapters, and fault injection |
+| `.../testing`, `.../testing/pg`, `.../cli` | the test kit (seeded random, fake clock, the store contract suite, `replayCorpus`) and the `workflow:inspect` / `workflow:replay` commands |
+| `.../eslint` | the lint preset that enforces purity (`purityRules`) |
+
+Effect stays inside the package; no declaration of these entry points imports it, except the socket route type in `.../http` ([principle 9](docs/principles/9-effect-is-internal.md)). Kafka, RabbitMQ, the MCP SDK, Vitest and fast-check are optional peer dependencies, so an app installs only the ones its subpaths need. In the workspace the exports point at the TypeScript sources; `pnpm --filter @pure-fp-backend/framework build` emits `dist/` with declarations, which `publishConfig.exports` points at.
+
+The package migrates its own tables (`processed_requests`, the outbox, the `workflow` schema) from `packages/framework/migrations`; `createDatabase({ url, migrations })` applies them first and then the app's folder, each in its own migrations table. `pnpm db:migrate` runs both.
 
 ## License
 
