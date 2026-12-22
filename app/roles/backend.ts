@@ -1,3 +1,4 @@
+import { kafkaEventBus } from "../../adapters/kafka/index.ts"
 import { loggingEventBus, memoryMaintenance, memoryOrderStore, memoryPaymentProvider, memoryStockStore, memoryWorkflowStore } from "../../adapters/memory/index.ts"
 import type { MemoryCharge, MemoryOrderStore, MemoryStockStore } from "../../adapters/memory/index.ts"
 import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore, pgWorkflowStore } from "../../adapters/pg/index.ts"
@@ -40,20 +41,33 @@ export const memoryBackend = (): MemoryBackend => {
   }
 }
 
-/** Postgres for the application's data and, in the `workflow` schema of the same database or of `workflowDatabaseUrl`, the workflows. */
-export const pgBackend = ({ databaseUrl, workflowDatabaseUrl }: { readonly databaseUrl: string; readonly workflowDatabaseUrl?: string | undefined }): Backend => {
+/**
+ * Postgres for the application's data and, in the `workflow` schema of the same database or of `workflowDatabaseUrl`, the workflows.
+ * The relay publishes the outbox to Kafka when `kafkaBrokers` is given and only logs it otherwise.
+ */
+export const pgBackend = ({
+  databaseUrl,
+  workflowDatabaseUrl,
+  kafkaBrokers,
+}: {
+  readonly databaseUrl: string
+  readonly workflowDatabaseUrl?: string | undefined
+  readonly kafkaBrokers?: readonly string[] | undefined
+}): Backend => {
   const database = createDatabase({ url: databaseUrl })
+  const kafka = kafkaBrokers === undefined ? undefined : kafkaEventBus({ brokers: kafkaBrokers })
   const workflowDatabase = workflowDatabaseUrl === undefined ? database : createDatabase({ url: workflowDatabaseUrl })
   return {
     handlers: combineHandlers(pgOrderStore(database), pgStockStore(database), pgPaymentProvider(database), pgMaintenance(database)),
     workflowStore: pgWorkflowStore(workflowDatabase),
-    outbox: { database, url: databaseUrl, bus: loggingEventBus() },
+    outbox: { database, url: databaseUrl, bus: kafka ?? loggingEventBus() },
     close: async () => {
+      await kafka?.close()
       await database.close()
       if (workflowDatabase !== database) await workflowDatabase.close()
     },
   }
 }
 
-export const createBackend = ({ databaseUrl, workflowDatabaseUrl }: Pick<AppConfig, "databaseUrl" | "workflowDatabaseUrl">): Backend =>
-  databaseUrl === undefined ? memoryBackend() : pgBackend({ databaseUrl, workflowDatabaseUrl })
+export const createBackend = ({ databaseUrl, workflowDatabaseUrl, kafkaBrokers }: Pick<AppConfig, "databaseUrl" | "workflowDatabaseUrl" | "kafkaBrokers">): Backend =>
+  databaseUrl === undefined ? memoryBackend() : pgBackend({ databaseUrl, workflowDatabaseUrl, kafkaBrokers })

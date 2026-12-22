@@ -30,6 +30,7 @@
     "models",
     "test",
     "scripts",
+    "simulators",
     "*.ts",
     "cli"
   ]
