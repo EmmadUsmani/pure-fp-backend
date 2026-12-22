@@ -27,6 +27,8 @@ export type AppConfig = {
   readonly kafkaBrokers?: readonly string[]
   /** The RabbitMQ broker. The `consumer` role also consumes the warehouse's shipments from it; without it that consumer does not run. */
   readonly rabbitUrl?: string
+  /** Show request payloads, results and recorded errors on the workflow dashboard (`DASHBOARD_REVEAL_PAYLOADS=true`); without it the dashboard shows request types and statuses only. */
+  readonly revealDashboardPayloads?: true
   /** Units to stock at start for every SKU that has never been stocked. */
   readonly seedStock: readonly StockSeed[]
 }
@@ -63,6 +65,10 @@ const parseSeedStock = (text: string): Result<string, readonly StockSeed[]> =>
       return sku.ok && quantity.ok ? ok([...parsed.value, { sku: sku.value, quantity: quantity.value }]) : err(`PFB_SEED_STOCK: "${entry}" is not <sku>=<units>`)
     }, ok([]))
 
+/** `true` or `false`; unset or empty is `false`. */
+const parseFlag = (name: string, text: string | undefined): Result<string, boolean> =>
+  text === undefined || text === "" || text === "false" ? ok(false) : text === "true" ? ok(true) : err(`${name} must be "true" or "false", got "${text}"`)
+
 const nonEmpty = (value: string | undefined): string | undefined => (value === undefined || value === "" ? undefined : value)
 
 /** Reads the command line (`--role=web|worker|relay|scheduler|consumer|mcp|all`, default `all`) and the environment. */
@@ -86,6 +92,8 @@ export const parseConfig = (
   const databaseUrl = nonEmpty(env["DATABASE_URL"])
   const workflowDatabaseUrl = nonEmpty(env["WORKFLOW_DATABASE_URL"])
   const mcpWriteToken = nonEmpty(env["MCP_WRITE_TOKEN"])
+  const revealPayloads = parseFlag("DASHBOARD_REVEAL_PAYLOADS", env["DASHBOARD_REVEAL_PAYLOADS"])
+  if (!revealPayloads.ok) return revealPayloads
   if (databaseUrl === undefined && role.value !== "all") {
     return err(`--role=${role.value} needs DATABASE_URL: without a database everything runs in memory in one process (--role=all)`)
   }
@@ -97,6 +105,7 @@ export const parseConfig = (
     mcpPort: mcpPort.value,
     mcpHost: nonEmpty(env["MCP_HOST"]) ?? defaultMcpHost,
     seedStock: seedStock.value,
+    ...(revealPayloads.value ? { revealDashboardPayloads: true as const } : {}),
     ...(kafkaBrokers.length === 0 ? {} : { kafkaBrokers }),
     ...(mcpWriteToken === undefined ? {} : { mcpWriteToken }),
     ...(rabbitUrl === undefined ? {} : { rabbitUrl }),

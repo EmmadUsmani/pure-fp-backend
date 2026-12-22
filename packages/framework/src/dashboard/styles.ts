@@ -21,9 +21,9 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .s-running { color: var(--info); background: var(--info-bg); }
 .s-waiting { color: var(--warn); background: var(--warn-bg); }
 .s-completed, .o-ok { color: var(--ok); background: var(--ok-bg); }
-.s-failed, .o-err, .k-nonDeterminism { color: var(--err); background: var(--err-bg); }
+.s-failed, .o-err, .chip[class*=" k-"] { color: var(--err); background: var(--err-bg); }
 .o-other { color: var(--idle); background: var(--idle-bg); }
-.k-nonDeterminism { outline: 2px solid var(--err); }
+.k-nonDeterminism { outline: 2px solid var(--err); margin-right: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .chips a.chip { border: 1px solid var(--line); color: var(--text); background: var(--panel); }
 .chips a.chip.active { border-color: var(--accent); color: var(--accent); }
