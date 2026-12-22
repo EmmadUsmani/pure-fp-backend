@@ -48,7 +48,7 @@ The package exposes one entry point per concern, so an app imports only what it 
 | `.../adapters/memory`, `.../adapters/pg`, `.../adapters/kafka`, `.../adapters/faulty` | workflow store and event bus adapters, fault injection | `drizzle-orm` (pg), `@platformatic/kafka` (kafka) |
 | `.../testing`, `.../testing/pg`, `.../cli`, `.../eslint` | test kit, debugging commands, lint preset | `vitest`, `fast-check` (testing); `eslint` (preset) |
 
-[`test/publicApi.test.ts`](../../packages/framework/test/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review. One exception is named in the test: a WebSocket route is served by an Effect `Socket`, so [`SocketRoute`](../../packages/framework/src/http/websocket.ts) names Effect's types.
+[`test/publicApi.test.ts`](../../packages/framework/test/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review, and the test has no exceptions: a WebSocket route is a callback interface ([`WebSocketLike`](../../packages/framework/src/http/websocket.ts), `send` returning a `Promise` and `onMessage` / `onClose` listeners) that `http/` adapts to Effect's `Socket` internally, in [`serveSocketRoute.ts`](../../packages/framework/src/http/serveSocketRoute.ts).
 
 ## Why
 
@@ -69,7 +69,7 @@ The interpreter calls it inside `Effect.tryPromise`, passes an `AbortSignal` tha
 
 ## Limits
 
-- The declaration check covers the entry points above. The socket route type is the one known exception; a new entry point has to be added to the package's export maps, and the test covers it from then on.
+- The declaration check covers the entry points above, with no exception; a new entry point has to be added to the package's export maps, and the test covers it from then on.
 - The dependency is real: the repo pins `effect`, `@effect/sql-pg` and `@effect/platform-node`. Replacing Effect means rewriting the shell (`packages/framework/src/runtime` and its neighbours), and nothing in `core/`.
 - The example HTTP schemas use Effect's `Schema`, so an app copied from the example inherits that choice until it swaps it.
 

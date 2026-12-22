@@ -138,7 +138,23 @@ The `web` role does this when `KAFKA_BROKERS` is set (the `relay` role, in the s
 
 ### The route
 
-`packages/framework/src/http/websocket.ts` adds `socketRoute(path, serve)`, and `createApp` takes an optional `sockets` list next to the routes. Each one is served as `GET path` by upgrading the request and handing the open socket to `serve`; a plain HTTP request to it answers `426`. `liveRoute(hub)` is `GET /orders/live`. Without `sockets`, `createApp` behaves as before.
+`packages/framework/src/http/websocket.ts` adds `socketRoute(path, serve)`, and `createApp` takes an optional `sockets` list next to the routes. Each one is served as `GET path` by upgrading the request and calling `serve(socket, info)` with the open socket; a plain HTTP request to it answers `426`. Without `sockets`, `createApp` behaves as before.
+
+The socket is a plain callback interface, with no library type in it (principle 9):
+
+```ts
+type WebSocketLike = {
+  send(text: string): Promise<void>               // frames leave in call order; rejects once the socket is closed
+  onMessage(listener: (text: string) => void): void
+  onClose(listener: () => void): void             // once, whoever ended the connection
+  close(code?: number, reason?: string): void
+}
+type SocketInfo = { url: URL; remoteAddress?: string }
+```
+
+Messages that arrive before `onMessage` is called are held and delivered to the first listener, so a route may await something first. The connection lives until either side closes it; a route that throws or rejects gets its connection closed with 1011. The package adapts this to Effect's `Socket` internally.
+
+`liveRoute(hub)` is `GET /orders/live`. The hub keeps Effect inside, since it is application code that uses `PubSub`, `RcMap` and scopes well: `hub.serve(socket)` bridges `onMessage` into the connection's inbox, `onClose` into a signal that ends the connection's scope, and `send` into the output of each `send` task, and it returns a promise that resolves when the socket has closed.
 
 ```ts
 const live = memoryLiveEvents()
