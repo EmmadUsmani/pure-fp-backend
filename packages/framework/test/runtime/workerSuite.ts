@@ -1,4 +1,5 @@
 import * as fc from "fast-check"
+import { describe, expect, it } from "vitest"
 import {
   All,
   all,
@@ -16,7 +17,6 @@ import {
   startChild,
   type Workflow,
 } from "../../src/core/index.ts"
-import { describe, expect, it } from "vitest"
 import {
   createWorker,
   handler,

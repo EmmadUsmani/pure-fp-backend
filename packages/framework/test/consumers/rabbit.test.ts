@@ -1,6 +1,6 @@
-import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { ConsumerStatus } from "rabbitmq-client"
 import { describe, expect, it } from "vitest"
+import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { attemptOf, deliveryHandler, messageIdOf, statusFor } from "../../src/consumers/rabbit.ts"
 import { handler } from "../../src/runtime/index.ts"
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest"
 import {
   All,
   all,
@@ -11,7 +12,6 @@ import {
   sleepUntil,
   type Request,
 } from "../../src/core/index.ts"
-import { describe, expect, it } from "vitest"
 import { combineHandlers, handler, runEphemeral, type HandlerContext } from "../../src/runtime/index.ts"
 
 const Wait = defineRequest<{ readonly millis: number; readonly label: string }, never, string>()("test/Wait")

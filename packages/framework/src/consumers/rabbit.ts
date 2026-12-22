@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { err, ok, type Result, type Workflow } from "../core/index.ts"
 import { Connection, ConsumerStatus, type AsyncMessage, type Consumer } from "rabbitmq-client"
+import { err, ok, type Result, type Workflow } from "../core/index.ts"
 import type { StandardSchemaV1 } from "../http/index.ts"
 import type { RuntimeOptions } from "../runtime/index.ts"
 import { defaultMaxAttempts, handleMessage, type MessageOutcome } from "./consume.ts"

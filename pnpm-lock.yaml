@@ -8,12 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@effect/platform-node':
-        specifier: 4.2.1
-        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
-      '@effect/sql-pg':
-        specifier: 4.2.1
-        version: 4.2.1(effect@4.2.1)
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(zod@4.6.7)

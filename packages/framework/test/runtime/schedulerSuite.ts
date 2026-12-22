@@ -1,5 +1,5 @@
-import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { describe, expect, it } from "vitest"
+import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import {
   createScheduler,
   createWorker,

@@ -1,3 +1,4 @@
+import { Cause, Clock, Effect, Schedule } from "effect"
 import {
   All,
   AwaitAny,
@@ -13,7 +14,6 @@ import {
   type Result,
   type Unavailable,
 } from "../core/index.ts"
-import { Cause, Clock, Effect, Schedule } from "effect"
 import type { Handler, HandlerContext, Handlers } from "./handler.ts"
 import { policyFor, type RetryPolicies, type RetryPolicy } from "./policy.ts"
 

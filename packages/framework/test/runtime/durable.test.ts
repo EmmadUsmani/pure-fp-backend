@@ -1,3 +1,5 @@
+import { Tracer } from "effect"
+import { describe, expect, it } from "vitest"
 import {
   awaitAny,
   call,
@@ -10,8 +12,6 @@ import {
   sleepUntil,
   type Workflow,
 } from "../../src/core/index.ts"
-import { Tracer } from "effect"
-import { describe, expect, it } from "vitest"
 import { memoryWorkflowStore } from "../../src/adapters/memory/index.ts"
 import { createDurableRuntime, handler, type Handlers } from "../../src/runtime/index.ts"
 import { createDurableRuntimeTraced } from "../../src/runtime/durable.ts"

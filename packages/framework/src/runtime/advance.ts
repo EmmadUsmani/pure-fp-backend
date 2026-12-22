@@ -1,3 +1,4 @@
+import { Effect } from "effect"
 import {
   AwaitAny,
   childSignal,
@@ -16,7 +17,6 @@ import {
   type Unavailable,
   type Workflow,
 } from "../core/index.ts"
-import { Effect } from "effect"
 import { builtinHandlers } from "./builtins.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 import { interpretDurable } from "./interpret.ts"

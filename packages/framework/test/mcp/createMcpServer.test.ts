@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
-import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { createMcpServer, jsonReply, tool, type McpToolInput } from "../../src/mcp/index.ts"
 import { handler } from "../../src/runtime/index.ts"
 
