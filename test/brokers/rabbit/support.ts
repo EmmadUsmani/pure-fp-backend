@@ -4,15 +4,15 @@ import { afterAll, afterEach, beforeAll } from "vitest"
 import { pgOrderStore } from "../../../adapters/pg/index.ts"
 import { orders, outbox } from "../../../adapters/pg/schema/index.ts"
 import { markShippedInput, shipmentDispatchedKey, shipmentDispatchedSchema } from "../../../adapters/rabbit/index.ts"
-import { rabbitConsumer, type MessageOutcome, type RabbitConsumer } from "../../../app/consumers/rabbit.ts"
-import { createDatabase, defaultDatabaseUrl, processedRequests, query } from "../../../app/db/index.ts"
-import { runEphemeral, type Handler, type Handlers } from "../../../app/runtime/index.ts"
-import { OrderId } from "../../../core/brand.ts"
+import { rabbitConsumer, type RabbitConsumer } from "../../../app/consumers/rabbit.ts"
+import { createDatabase, dbHandler, defaultDatabaseUrl, processedRequests, query } from "../../../app/db/index.ts"
+import { combineHandlers, runEphemeral, type Handler, type Handlers } from "../../../app/runtime/index.ts"
+import { OrderId, type ShipmentId } from "../../../core/brand.ts"
 import { getOrder, handleOrderCommand, LoadOrder, markShipped, type Order } from "../../../core/orders/index.ts"
-import { defineWorkflow } from "../../../core/workflow/index.ts"
+import { ok, type Result } from "../../../core/result.ts"
+import { call, defineRequest, defineWorkflow, type Workflow } from "../../../core/workflow/index.ts"
 import { and, eq, like } from "drizzle-orm"
 import { openWarehouse, type Warehouse } from "../../../simulators/warehouse.ts"
-import { handleMessage } from "../../app/consumers/rabbitSupport.ts"
 import { chargeId, holdId, lines } from "../../core/orders/fixtures.ts"
 
 export const url = process.env.RABBITMQ_URL ?? "amqp://pfb:pfb@localhost:55672"
@@ -94,13 +94,20 @@ export const eventually = async <A>(check: () => Promise<A | undefined>, what: s
   return eventually(check, what, attempts - 1)
 }
 
+export type ConsumerOptions = {
+  readonly handlers?: Handlers
+  readonly maxAttempts?: number
+  readonly exchange?: string
+  readonly workflow?: Workflow<{ readonly orderId: OrderId; readonly shipmentId: ShipmentId }, Result<unknown, unknown>>
+}
+
 export type Harness = {
   readonly topology: Topology
   readonly warehouse: Warehouse
-  readonly outcomes: MessageOutcome[]
-  readonly errors: unknown[]
+  /** What the consumer reported through its `log`. */
+  readonly logged: string[]
   /** A consumer on our queue; each call is a fresh process-like instance with its own connection. */
-  readonly consumer: (options?: { readonly handlers?: Handlers; readonly maxAttempts?: number; readonly exchange?: string }) => RabbitConsumer
+  readonly consumer: (options?: ConsumerOptions) => RabbitConsumer
 }
 
 /** The warehouse (owning the exchange) and a way to build our consumer; everything is deleted afterwards. */
@@ -109,30 +116,23 @@ export const harness = async (label: string): Promise<Harness> => {
   const warehouse = await openWarehouse({ url, exchange: names.exchange })
   onCleanup(() => dropTopology(names))
   onCleanup(() => warehouse.close())
-  const outcomes: MessageOutcome[] = []
-  const errors: unknown[] = []
+  const logged: string[] = []
   return {
     topology: names,
     warehouse,
-    outcomes,
-    errors,
-    consumer: ({ handlers = realHandlers, maxAttempts, exchange = names.exchange } = {}) => {
+    logged,
+    consumer: ({ handlers = realHandlers, maxAttempts, exchange = names.exchange, workflow = markShipped } = {}) => {
       const consumer = rabbitConsumer({
         url,
         exchange,
         queue: names.queue,
         routingKey: shipmentDispatchedKey,
         schema: shipmentDispatchedSchema,
-        workflow: markShipped,
+        workflow,
         toInput: markShippedInput,
         runtime: { handlers, policies: { [LoadOrder.type]: { maxAttempts: 1 } } },
-        handleMessage: async (args) => {
-          const outcome = await handleMessage(args)
-          outcomes.push(outcome)
-          return outcome
-        },
         ...(maxAttempts === undefined ? {} : { maxAttempts }),
-        onError: (error) => errors.push(error),
+        log: (line) => logged.push(line),
       })
       onCleanup(() => consumer.stop())
       return consumer
@@ -154,7 +154,7 @@ const seed = defineWorkflow({ name: "test.seedPaidOrder" }, function* (input: { 
   return yield* handleOrderCommand(input.orderId, { type: "MarkPaid", chargeId: chargeId("charge-1") })
 })
 
-const newOrderId = (): OrderId => {
+export const newOrderId = (): OrderId => {
   const id = OrderId(`${runId}-${randomUUID().slice(0, 8)}`)
   if (!id.ok) throw new Error("invalid order id")
   return id.value
@@ -197,3 +197,25 @@ export const flakyLoad = (failures: number): { readonly handlers: Handlers; read
   }
   return { handlers: { ...realHandlers, [LoadOrder.type]: flaky }, calls: () => state.calls }
 }
+
+const Tally = defineRequest<{ readonly orderId: OrderId }, never, null>()("test/Tally")
+
+/** A workflow whose one step has an effect that is not idempotent by itself: every run appends a row. */
+export const tally: Workflow<{ readonly orderId: OrderId }, Result<unknown, unknown>> = defineWorkflow(
+  { name: "test.tally" },
+  (input: { readonly orderId: OrderId }) => call(Tally.make({ orderId: input.orderId })),
+)
+
+/** Appends a row per execution; only the framework's request dedup (keyed on the message id) can make it once. */
+export const tallyHandlers = combineHandlers(
+  realHandlers,
+  dbHandler(Tally, database, async ({ orderId }, tx) => {
+    await tx.execute(
+      query.insert(outbox).values({ id: randomUUID(), aggregatetype: "test", aggregateid: orderId, type: "Tally", payload: {}, sentAt: new Date() }),
+    )
+    return ok(null)
+  }),
+)
+
+export const tallies = async (orderId: OrderId): Promise<number> =>
+  (await database.transaction((tx) => tx.rows(query.select().from(outbox).where(and(eq(outbox.aggregateid, orderId), eq(outbox.type, "Tally")))))).length

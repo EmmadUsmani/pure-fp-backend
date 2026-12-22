@@ -3,63 +3,46 @@ import { Connection, ConsumerStatus, type AsyncMessage, type Consumer } from "ra
 import { err, ok, type Result } from "../../core/result.ts"
 import type { Workflow } from "../../core/workflow/index.ts"
 import type { StandardSchemaV1 } from "../http/index.ts"
-import type { Handlers } from "../runtime/handler.ts"
-import type { RetryPolicies } from "../runtime/policy.ts"
+import type { RuntimeOptions } from "../runtime/index.ts"
+import { defaultMaxAttempts, handleMessage, type MessageOutcome } from "./consume.ts"
 
-export type MessageOutcome = "done" | "retry" | "dead"
-
-export type HandleMessageArgs<Decoded, I, O> = {
-  readonly messageId: string
-  readonly payload: unknown
-  readonly schema: StandardSchemaV1<unknown, Decoded>
-  readonly workflow: Workflow<I, O>
-  readonly toInput: (decoded: Decoded) => I
-  readonly runtime: { readonly handlers: Handlers; readonly policies?: RetryPolicies }
-}
-
-/**
- * Validates the payload, runs the workflow once per message id and says what to do with the message.
- * Injected, so this file knows nothing about the inbox or the runtime beyond this contract.
- */
-export type HandleMessage<Decoded, I, O> = (args: HandleMessageArgs<Decoded, I, O>) => Promise<MessageOutcome>
-
-export type RabbitConsumerOptions<Decoded, I, O> = {
+export type RabbitConsumerOptions<Message, Input, Output extends Result<unknown, unknown>> = {
   readonly url: string
   /** Owned by the producer: it must already exist, and we never declare or change it. */
   readonly exchange: string
   /** Owned by us: declared durable (a quorum queue) with a dead-letter exchange, and bound to `exchange`. */
   readonly queue: string
   readonly routingKey: string
-  readonly schema: StandardSchemaV1<unknown, Decoded>
-  readonly workflow: Workflow<I, O>
-  readonly toInput: (decoded: Decoded) => I
-  readonly runtime: HandleMessageArgs<Decoded, I, O>["runtime"]
-  readonly handleMessage: HandleMessage<Decoded, I, O>
-  /** Deliveries before a message that keeps asking to be retried is dead-lettered. Default 5. */
+  readonly schema: StandardSchemaV1<unknown, Message>
+  readonly workflow: Workflow<Input, Output>
+  readonly toInput: (message: Message) => Input
+  readonly runtime: Omit<RuntimeOptions, "workflowId">
+  /** Deliveries before a message that keeps failing is set aside. Default 5. */
   readonly maxAttempts?: number
   /** Owned by us, a fanout exchange with one queue, `<queue>.dead`. Default `<queue>.dlx`. */
   readonly deadLetterExchange?: string
-  /** Connection, channel and handler failures. Default: `console.error`. */
-  readonly onError?: (error: unknown) => void
+  /** Where progress and failures are reported. Default `console.log`. */
+  readonly log?: (message: string) => void
 }
 
 export type RabbitConsumer = {
-  /** Declares our topology, then resolves once the consumer is receiving. Rejects if setup fails. */
+  /** Declares our topology, then resolves once the consumer is receiving. Rejects if setup fails, for example because the producer's exchange does not exist yet. */
   start(): Promise<void>
   /** Stops receiving, waits for the messages being handled to settle, then closes the connection. */
   stop(): Promise<void>
 }
 
-const defaultMaxAttempts = 5
 /** Messages in flight per consumer: the broker sends no more than this before we ack, and we handle them concurrently. */
 const prefetchCount = 10
 
 type Delivery = Pick<AsyncMessage, "headers" | "messageId" | "rawBody">
 
+const describe = (thrown: unknown): string => (thrown instanceof Error ? thrown.message : String(thrown))
+
 /**
- * The AMQP `messageId` is the message's identity. Without one we fall back to a hash of the body, which
- * treats two different messages with identical bodies as the same one: a producer that repeats a body on
- * purpose must set a `messageId`.
+ * The AMQP `messageId` is the message's identity, and so the inbox key. Without one we fall back to a hash of
+ * the body, which treats two different messages with identical bodies as the same one: a producer that repeats
+ * a body on purpose must set a `messageId`.
  */
 export const messageIdOf = ({ messageId, rawBody }: Delivery): string =>
   messageId !== undefined && messageId !== "" ? messageId : `sha256:${createHash("sha256").update(rawBody).digest("hex")}`
@@ -76,16 +59,16 @@ export const attemptOf = ({ headers }: Delivery): number => {
 
 /**
  * `REQUEUE` (basic.reject with requeue) is what increments `x-delivery-count`; `NACK` with requeue does not,
- * so it would never reach the limit.
+ * so it would never count an attempt. `handleMessage` decides when the attempts are used up and answers `dead`.
  */
-export const statusFor = (outcome: MessageOutcome, attempt: number, maxAttempts: number): ConsumerStatus => {
+export const statusFor = (outcome: MessageOutcome): ConsumerStatus => {
   switch (outcome) {
     case "done":
       return ConsumerStatus.ACK
     case "dead":
       return ConsumerStatus.DROP
     case "retry":
-      return attempt >= maxAttempts ? ConsumerStatus.DROP : ConsumerStatus.REQUEUE
+      return ConsumerStatus.REQUEUE
   }
 }
 
@@ -99,38 +82,33 @@ const parseJson = (rawBody: Buffer): Result<unknown, unknown> => {
 
 /** The per-delivery decision, separate from the connection so it can be exercised without a broker. */
 export const deliveryHandler =
-  <Decoded, I, O>(
-    options: Pick<RabbitConsumerOptions<Decoded, I, O>, "schema" | "workflow" | "toInput" | "runtime" | "handleMessage"> & {
-      readonly maxAttempts: number
-      readonly onError: (error: unknown) => void
-    },
-  ) =>
+  <Message, Input, Output extends Result<unknown, unknown>>({
+    schema,
+    workflow,
+    toInput,
+    runtime,
+    maxAttempts = defaultMaxAttempts,
+    log = console.log,
+  }: Pick<RabbitConsumerOptions<Message, Input, Output>, "schema" | "workflow" | "toInput" | "runtime" | "maxAttempts" | "log">) =>
   async (delivery: Delivery): Promise<ConsumerStatus> => {
     const messageId = messageIdOf(delivery)
     const payload = parseJson(delivery.rawBody)
     if (!payload.ok) {
-      options.onError(new Error(`message ${messageId} is not JSON; dead-lettering it`, { cause: payload.error }))
+      log(`message ${messageId} is not JSON: ${describe(payload.error)}`)
       return ConsumerStatus.DROP
     }
-    const outcome = await options
-      .handleMessage({
-        messageId,
-        payload: payload.value,
-        schema: options.schema,
-        workflow: options.workflow,
-        toInput: options.toInput,
-        runtime: options.runtime,
-      })
-      .catch((thrown: unknown): MessageOutcome => {
-        options.onError(new Error(`handling message ${messageId} failed; retrying`, { cause: thrown }))
-        return "retry"
-      })
-    const attempt = attemptOf(delivery)
-    const status = statusFor(outcome, attempt, options.maxAttempts)
-    if (outcome === "retry" && status === ConsumerStatus.DROP) {
-      options.onError(new Error(`message ${messageId} failed ${attempt} times; dead-lettering it`))
-    }
-    return status
+    const outcome = await handleMessage({
+      messageId,
+      payload: payload.value,
+      schema,
+      workflow,
+      toInput,
+      runtime,
+      attempt: attemptOf(delivery),
+      maxAttempts,
+      log,
+    })
+    return statusFor(outcome)
   }
 
 const queueTypeArguments = { "x-queue-type": "quorum" } as const
@@ -172,22 +150,27 @@ const closeRunning = async ({ connection, consumer }: Running): Promise<void> =>
 }
 
 /**
- * Consumes a producer-owned exchange through a queue of our own. A message is acknowledged once it has
- * been handled (`done`), dead-lettered when it can never succeed (`dead`, or not JSON) or has used up
- * its attempts (`retry`), and otherwise put back on the queue (`retry`). Deliveries are at least once; the
- * message id keeps the effect once.
+ * Consumes a producer-owned exchange through a queue of our own and runs each message as a workflow through
+ * `handleMessage`.
+ *
+ * - The message id is the AMQP `messageId`; it is the inbox key (see `handleMessage`).
+ * - `done` acknowledges the message. `retry` puts it back on the queue. `dead` dead-lettered it: it goes to our
+ *   dead-letter exchange and queue. A body that is not JSON is dead without asking `handleMessage`.
+ * - The attempt number comes from the queue's `x-delivery-count`, so a crash or restart does not reset it.
+ * - Delivery is at least once; the inbox makes a repeat harmless.
  */
-export const rabbitConsumer = <Decoded, I, O>(options: RabbitConsumerOptions<Decoded, I, O>): RabbitConsumer => {
-  const { url, exchange, queue, routingKey } = options
+export const rabbitConsumer = <Message, Input, Output extends Result<unknown, unknown>>(
+  options: RabbitConsumerOptions<Message, Input, Output>,
+): RabbitConsumer => {
+  const { url, exchange, queue, routingKey, log = console.log } = options
   const deadLetterExchange = options.deadLetterExchange ?? `${queue}.dlx`
-  const onError = options.onError ?? ((error: unknown) => console.error("[rabbit]", error))
-  const handle = deliveryHandler({ ...options, maxAttempts: options.maxAttempts ?? defaultMaxAttempts, onError })
+  const handle = deliveryHandler(options)
 
   const state: { running: Running | undefined } = { running: undefined }
 
   const open = async (): Promise<Running> => {
     const connection = new Connection(url)
-    connection.on("error", onError)
+    connection.on("error", (thrown: unknown) => log(`RabbitMQ connection error: ${describe(thrown)}`))
     try {
       await declareOwnedTopology(connection, { exchange, deadLetterExchange, deadQueue: `${queue}.dead` })
     } catch (thrown) {
@@ -205,7 +188,7 @@ export const rabbitConsumer = <Decoded, I, O>(options: RabbitConsumerOptions<Dec
       },
       handle,
     )
-    consumer.on("error", onError)
+    consumer.on("error", (thrown: unknown) => log(`consumer of ${queue} failed: ${describe(thrown)}`))
     try {
       await whenReady(consumer)
     } catch (thrown) {
@@ -223,6 +206,53 @@ export const rabbitConsumer = <Decoded, I, O>(options: RabbitConsumerOptions<Dec
       const { running } = state
       state.running = undefined
       if (running !== undefined) await closeRunning(running)
+    },
+  }
+}
+
+const maxBackoffMillis = 10_000
+
+/**
+ * Starts `consumer` in the background and, while its `start` rejects (the producer's exchange is not there
+ * yet, the broker is unreachable), logs and tries again after a backoff that doubles up to 10 seconds.
+ * The returned `stop` ends the attempts and stops the consumer.
+ */
+export const startWhenPossible = (
+  consumer: RabbitConsumer,
+  { retryBackoffMillis = 500, log = console.log }: { readonly retryBackoffMillis?: number; readonly log?: (message: string) => void } = {},
+): RabbitConsumer => {
+  const stopping = new AbortController()
+  const wait = (millis: number): Promise<void> =>
+    new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      const timer = setTimeout(done, millis)
+      stopping.signal.addEventListener("abort", done, { once: true })
+    })
+
+  const attempt = async (backoffMillis: number): Promise<void> => {
+    if (stopping.signal.aborted) return
+    try {
+      await consumer.start()
+    } catch (thrown) {
+      log(`could not start the consumer, trying again in ${backoffMillis} ms: ${describe(thrown)}`)
+      await wait(backoffMillis)
+      return attempt(Math.min(backoffMillis * 2, maxBackoffMillis))
+    }
+  }
+
+  const starting: { promise: Promise<void> | undefined } = { promise: undefined }
+  return {
+    start: () => {
+      starting.promise ??= attempt(retryBackoffMillis)
+      return Promise.resolve()
+    },
+    stop: async () => {
+      stopping.abort()
+      await starting.promise
+      await consumer.stop()
     },
   }
 }
