@@ -1,6 +1,7 @@
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
-import { placeOrder } from "../../core/orders/index.ts"
+import { markShipped, placeOrder } from "../../core/orders/index.ts"
 import { kafkaConsumer, type KafkaConsumer, type KafkaConsumerOptions } from "../consumers/kafka.ts"
+import { rabbitConsumer, startWhenPossible, type RabbitConsumer, type RabbitConsumerOptions } from "../consumers/rabbit.ts"
 import { routes } from "../../http/index.ts"
 import { createApp, type App } from "../http/index.ts"
 import { createRelay, type Relay } from "../relay/index.ts"
@@ -10,6 +11,7 @@ import { cartCheckedOut } from "./cart.ts"
 import type { StockSeed } from "./config.ts"
 import { durableWorkflows, schedules } from "./durable.ts"
 import { seedStock } from "./seedStock.ts"
+import { warehouseShipments } from "./warehouse.ts"
 
 /** The HTTP application: routes run as ephemeral workflows, and reach the durable ones through the workflow store. */
 export const createWebApp = async (backend: Backend, { seed = [] }: { readonly seed?: readonly StockSeed[] } = {}): Promise<App> => {
@@ -47,3 +49,29 @@ export const createCartConsumer = (backend: Backend, { brokers, ...overrides }: 
     runtime: { handlers: combineHandlers(backend.handlers, checkoutHandlers(backend.workflowStore)) },
     ...overrides,
   })
+
+/** What a test or a deployment may change about the warehouse consumer; the defaults are the application's own. */
+export type WarehouseConsumerOptions = Pick<
+  Partial<RabbitConsumerOptions<unknown, unknown, never>>,
+  "queue" | "exchange" | "maxAttempts" | "deadLetterExchange" | "log"
+> & { readonly url: string; readonly retryBackoffMillis?: number }
+
+/**
+ * Consumes the warehouse's `ShipmentDispatched` events and marks each order shipped, once, however often one is
+ * delivered. Starting does not wait for the warehouse: until it has declared its exchange the consumer keeps trying.
+ */
+export const createWarehouseConsumer = (backend: Backend, { url, retryBackoffMillis, ...overrides }: WarehouseConsumerOptions): RabbitConsumer =>
+  startWhenPossible(
+    rabbitConsumer({
+      url,
+      exchange: warehouseShipments.exchange,
+      queue: warehouseShipments.queue,
+      routingKey: warehouseShipments.routingKey,
+      schema: warehouseShipments.schema,
+      workflow: markShipped,
+      toInput: warehouseShipments.toInput,
+      runtime: { handlers: backend.handlers },
+      ...overrides,
+    }),
+    { ...(retryBackoffMillis === undefined ? {} : { retryBackoffMillis }), ...(overrides.log === undefined ? {} : { log: overrides.log }) },
+  )
