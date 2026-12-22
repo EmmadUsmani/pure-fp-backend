@@ -57,3 +57,64 @@ jobs:
       - run: pnpm db:migrate
       - run: DATABASE_URL=$WORKFLOW_DATABASE_URL pnpm db:migrate
       - run: pnpm test:pg
+
+  brokers:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pfb
+          POSTGRES_PASSWORD: pfb
+          POSTGRES_DB: pfb
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U pfb -d pfb"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      kafka:
+        image: apache/kafka-native:4.4.0
+        env:
+          KAFKA_NODE_ID: "1"
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: EXTERNAL://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: EXTERNAL://localhost:59092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+          KAFKA_INTER_BROKER_LISTENER_NAME: EXTERNAL
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+          KAFKA_NUM_PARTITIONS: "3"
+        ports:
+          - 59092:9092
+      rabbitmq:
+        image: rabbitmq:4.4.2-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: pfb
+          RABBITMQ_DEFAULT_PASS: pfb
+        ports:
+          - 55672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://pfb:pfb@127.0.0.1:55432/pfb
+      KAFKA_BROKERS: localhost:59092
+      RABBITMQ_URL: amqp://pfb:pfb@localhost:55672
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm test:brokers --passWithNoTests
