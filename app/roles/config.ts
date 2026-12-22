@@ -3,9 +3,9 @@ import { Quantity, Sku } from "../../core/brand.ts"
 import { err, ok, type Result } from "../../core/result.ts"
 
 /** What one process does. `all` runs every role the configured backend supports. */
-export type Role = "web" | "worker" | "relay" | "scheduler" | "consumer" | "all"
+export type Role = "web" | "worker" | "relay" | "scheduler" | "consumer" | "mcp" | "all"
 
-export const roles: readonly Role[] = ["web", "worker", "relay", "scheduler", "consumer", "all"]
+export const roles: readonly Role[] = ["web", "worker", "relay", "scheduler", "consumer", "mcp", "all"]
 
 export type StockSeed = { readonly sku: Sku; readonly quantity: Quantity }
 
@@ -13,6 +13,12 @@ export type AppConfig = {
   readonly role: Role
   /** Port of the `web` role; 0 picks a free one. */
   readonly port: number
+  /** Port of the `mcp` role (MCP over Streamable HTTP at `/mcp`); 0 picks a free one. Default `defaultMcpPort`. */
+  readonly mcpPort?: number
+  /** The interface the `mcp` role listens on. Default `defaultMcpHost`: a container that publishes the port needs `0.0.0.0`. */
+  readonly mcpHost?: string
+  /** The bearer token that allows the MCP tools that write; without it they are denied. */
+  readonly mcpWriteToken?: string
   /** The application's Postgres database. Without it everything runs in memory, in this process. */
   readonly databaseUrl?: string
   /** Where the workflow store lives; defaults to `databaseUrl`. */
@@ -27,6 +33,9 @@ export type AppConfig = {
 
 export const defaultSeedStock = "sku-a=100,sku-b=100"
 
+export const defaultMcpPort = 3001
+export const defaultMcpHost = "127.0.0.1"
+
 const roleFlag = "--role="
 
 const parseRole = (argv: readonly string[]): Result<string, Role> => {
@@ -36,9 +45,9 @@ const parseRole = (argv: readonly string[]): Result<string, Role> => {
   return roles.includes(role as Role) ? ok(role as Role) : err(`unknown role "${role}"; choose one of ${roles.join(", ")}`)
 }
 
-const parsePort = (text: string | undefined): Result<string, number> => {
-  const port = Number(text ?? 3000)
-  return Number.isInteger(port) && port >= 0 && port <= 65_535 ? ok(port) : err(`PORT must be a port number, got "${text}"`)
+const parsePort = (name: string, text: string | undefined, fallback: number): Result<string, number> => {
+  const port = Number(text ?? fallback)
+  return Number.isInteger(port) && port >= 0 && port <= 65_535 ? ok(port) : err(`${name} must be a port number, got "${text}"`)
 }
 
 /** `sku-a=100,sku-b=5`: every entry a valid SKU and a non-negative whole number of units. */
@@ -56,15 +65,17 @@ const parseSeedStock = (text: string): Result<string, readonly StockSeed[]> =>
 
 const nonEmpty = (value: string | undefined): string | undefined => (value === undefined || value === "" ? undefined : value)
 
-/** Reads the command line (`--role=web|worker|relay|scheduler|consumer|all`, default `all`) and the environment. */
+/** Reads the command line (`--role=web|worker|relay|scheduler|consumer|mcp|all`, default `all`) and the environment. */
 export const parseConfig = (
   argv: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
 ): Result<string, AppConfig> => {
   const role = parseRole(argv)
   if (!role.ok) return role
-  const port = parsePort(env["PORT"])
+  const port = parsePort("PORT", env["PORT"], 3000)
   if (!port.ok) return port
+  const mcpPort = parsePort("MCP_PORT", nonEmpty(env["MCP_PORT"]), defaultMcpPort)
+  if (!mcpPort.ok) return mcpPort
   const seedStock = parseSeedStock(env["PFB_SEED_STOCK"] ?? defaultSeedStock)
   if (!seedStock.ok) return seedStock
 
@@ -74,6 +85,7 @@ export const parseConfig = (
   const rabbitUrl = nonEmpty(env["RABBITMQ_URL"])
   const databaseUrl = nonEmpty(env["DATABASE_URL"])
   const workflowDatabaseUrl = nonEmpty(env["WORKFLOW_DATABASE_URL"])
+  const mcpWriteToken = nonEmpty(env["MCP_WRITE_TOKEN"])
   if (databaseUrl === undefined && role.value !== "all") {
     return err(`--role=${role.value} needs DATABASE_URL: without a database everything runs in memory in one process (--role=all)`)
   }
@@ -82,8 +94,11 @@ export const parseConfig = (
   return ok({
     role: role.value,
     port: port.value,
+    mcpPort: mcpPort.value,
+    mcpHost: nonEmpty(env["MCP_HOST"]) ?? defaultMcpHost,
     seedStock: seedStock.value,
     ...(kafkaBrokers.length === 0 ? {} : { kafkaBrokers }),
+    ...(mcpWriteToken === undefined ? {} : { mcpWriteToken }),
     ...(rabbitUrl === undefined ? {} : { rabbitUrl }),
     ...(databaseUrl === undefined ? {} : { databaseUrl }),
     ...(workflowDatabaseUrl === undefined ? {} : { workflowDatabaseUrl }),

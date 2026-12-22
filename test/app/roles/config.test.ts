@@ -14,7 +14,7 @@ describe("parseConfig", () => {
     ])
   })
 
-  it.each(["web", "worker", "relay", "scheduler", "all"])("accepts --role=%s with a database", (role) => {
+  it.each(["web", "worker", "relay", "scheduler", "mcp", "all"])("accepts --role=%s with a database", (role) => {
     expect(parseConfig([`--role=${role}`], database)).toMatchObject({ ok: true, value: { role } })
   })
 
@@ -22,6 +22,16 @@ describe("parseConfig", () => {
     expect(parseConfig([], { ...database, PORT: "8080", WORKFLOW_DATABASE_URL: "postgres://other/wf" })).toMatchObject({
       ok: true,
       value: { port: 8080, databaseUrl: database.DATABASE_URL, workflowDatabaseUrl: "postgres://other/wf" },
+    })
+  })
+
+  it("serves MCP on 127.0.0.1:3001 without a write token, unless the environment says otherwise", () => {
+    const config = parseConfig(["--role=mcp"], database)
+    expect(config).toMatchObject({ ok: true, value: { mcpPort: 3001, mcpHost: "127.0.0.1" } })
+    expect(config.ok && config.value.mcpWriteToken).toBeUndefined()
+    expect(parseConfig(["--role=mcp"], { ...database, MCP_PORT: "8787", MCP_HOST: "0.0.0.0", MCP_WRITE_TOKEN: "s3cret" })).toMatchObject({
+      ok: true,
+      value: { mcpPort: 8787, mcpHost: "0.0.0.0", mcpWriteToken: "s3cret" },
     })
   })
 
@@ -43,6 +53,7 @@ describe("parseConfig", () => {
     [["web"], database, 'unexpected argument "web"'],
     [[], { ...database, PORT: "http" }, "PORT must be a port number"],
     [[], { PORT: "70000" }, "PORT must be a port number"],
+    [[], { MCP_PORT: "mcp" }, "MCP_PORT must be a port number"],
     [[], { PFB_SEED_STOCK: "sku-a" }, "PFB_SEED_STOCK"],
     [[], { PFB_SEED_STOCK: "sku-a=-1" }, "PFB_SEED_STOCK"],
     [[], { WORKFLOW_DATABASE_URL: "postgres://other/wf" }, "WORKFLOW_DATABASE_URL needs DATABASE_URL"],
@@ -52,7 +63,7 @@ describe("parseConfig", () => {
     expect(!config.ok && config.error).toContain(message)
   })
 
-  it.each(["web", "worker", "relay", "scheduler"])("refuses --role=%s without a database, naming the way out", (role) => {
+  it.each(["web", "worker", "relay", "scheduler", "mcp"])("refuses --role=%s without a database, naming the way out", (role) => {
     const config = parseConfig([`--role=${role}`], {})
     expect(!config.ok && config.error).toBe(
       `--role=${role} needs DATABASE_URL: without a database everything runs in memory in one process (--role=all)`,

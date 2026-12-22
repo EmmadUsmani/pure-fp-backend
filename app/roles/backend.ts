@@ -1,8 +1,9 @@
-import { kafkaEventBus } from "../../adapters/kafka/index.ts"
-import { loggingEventBus, memoryMaintenance, memoryOrderStore, memoryPaymentProvider, memoryStockStore, memoryWorkflowStore } from "../../adapters/memory/index.ts"
+import { kafkaEventBus, kafkaOrderEvents } from "../../adapters/kafka/index.ts"
+import { loggingEventBus, memoryLiveEvents, memoryMaintenance, memoryOrderStore, memoryPaymentProvider, memoryStockStore, memoryWorkflowStore } from "../../adapters/memory/index.ts"
 import type { MemoryCharge, MemoryOrderStore, MemoryStockStore } from "../../adapters/memory/index.ts"
 import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore, pgWorkflowStore } from "../../adapters/pg/index.ts"
 import { createDatabase, type Database } from "../db/index.ts"
+import type { OrderEventSource } from "../live/index.ts"
 import type { EventBus } from "../relay/index.ts"
 import { combineHandlers, type Handlers, type WorkflowStore } from "../runtime/index.ts"
 import type { AppConfig } from "./config.ts"
@@ -15,6 +16,8 @@ export type Backend = {
   /** Orders, stock, payments and maintenance. */
   readonly handlers: Handlers
   readonly workflowStore: WorkflowStore
+  /** Where the live socket learns that an order changed. */
+  readonly liveEvents: OrderEventSource
   readonly outbox?: OutboxSource
   close(): Promise<void>
 }
@@ -26,14 +29,22 @@ export type MemoryBackend = Backend & {
   charges(): readonly MemoryCharge[]
 }
 
-/** One process, no Docker: every store lives in this process and is gone when it exits. */
+/** An order source that never reports anything: a socket on it serves snapshots and no changes. */
+export const noLiveEvents: OrderEventSource = { listen: async () => ({ close: async () => undefined }) }
+
+/**
+ * One process, no Docker: every store lives in this process and is gone when it exits. Every order save that
+ * any role makes through `handlers` is reported to the live socket, with the version the store gave it.
+ */
 export const memoryBackend = (): MemoryBackend => {
   const orders = memoryOrderStore()
   const stock = memoryStockStore()
   const payments = memoryPaymentProvider({ approveUnknown: true })
+  const live = memoryLiveEvents()
   return {
-    handlers: combineHandlers(orders.handlers, stock.handlers, payments.handlers, memoryMaintenance()),
+    handlers: live.observe(combineHandlers(orders.handlers, stock.handlers, payments.handlers, memoryMaintenance())),
     workflowStore: memoryWorkflowStore(),
+    liveEvents: live.source,
     orders,
     stock,
     charges: () => payments.charges(),
@@ -43,7 +54,8 @@ export const memoryBackend = (): MemoryBackend => {
 
 /**
  * Postgres for the application's data and, in the `workflow` schema of the same database or of `workflowDatabaseUrl`, the workflows.
- * The relay publishes the outbox to Kafka when `kafkaBrokers` is given and only logs it otherwise.
+ * The relay publishes the outbox to Kafka when `kafkaBrokers` is given and only logs it otherwise, and the live
+ * socket reads order changes back from Kafka's `order.events`; without Kafka the socket has no changes to report.
  */
 export const pgBackend = ({
   databaseUrl,
@@ -60,6 +72,7 @@ export const pgBackend = ({
   return {
     handlers: combineHandlers(pgOrderStore(database), pgStockStore(database), pgPaymentProvider(database), pgMaintenance(database)),
     workflowStore: pgWorkflowStore(workflowDatabase),
+    liveEvents: kafkaBrokers === undefined ? noLiveEvents : kafkaOrderEvents({ brokers: kafkaBrokers }),
     outbox: { database, url: databaseUrl, bus: kafka ?? loggingEventBus() },
     close: async () => {
       await kafka?.close()

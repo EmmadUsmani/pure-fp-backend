@@ -1,23 +1,33 @@
-import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
+import { checkoutHandlers } from "../../adapters/runtime/index.ts"
 import { markShipped, placeOrder } from "../../core/orders/index.ts"
 import { kafkaConsumer, type KafkaConsumer, type KafkaConsumerOptions } from "../consumers/kafka.ts"
 import { rabbitConsumer, startWhenPossible, type RabbitConsumer, type RabbitConsumerOptions } from "../consumers/rabbit.ts"
 import { routes } from "../../http/index.ts"
 import { createApp, type App } from "../http/index.ts"
+import { createLiveHub, liveOperations, liveRoute } from "../live/index.ts"
 import { createRelay, type Relay } from "../relay/index.ts"
 import { combineHandlers, createScheduler, createWorker, type DurableWorker, type Scheduler, type WorkerOptions } from "../runtime/index.ts"
 import type { Backend } from "./backend.ts"
 import { cartCheckedOut } from "./cart.ts"
 import type { StockSeed } from "./config.ts"
 import { durableWorkflows, schedules } from "./durable.ts"
+import { appHandlers } from "./handlers.ts"
 import { seedStock } from "./seedStock.ts"
 import { warehouseShipments } from "./warehouse.ts"
 
-/** The HTTP application: routes run as ephemeral workflows, and reach the durable ones through the workflow store. */
-export const createWebApp = async (backend: Backend, { seed = [] }: { readonly seed?: readonly StockSeed[] } = {}): Promise<App> => {
-  const handlers = combineHandlers(backend.handlers, checkoutHandlers(backend.workflowStore), inspectHandlers(backend.workflowStore))
+/** The HTTP application with its live socket; `close` stops the socket's hub. */
+export type WebApp = App & { close(): Promise<void> }
+
+/**
+ * The HTTP application: routes run as ephemeral workflows, and reach the durable ones through the workflow store.
+ * `GET /orders/live` upgrades to the WebSocket of the live hub, which reads order changes from the backend's
+ * `liveEvents` and loads snapshots and runs cancels on the same handlers as the routes.
+ */
+export const createWebApp = async (backend: Backend, { seed = [] }: { readonly seed?: readonly StockSeed[] } = {}): Promise<WebApp> => {
+  const handlers = appHandlers(backend)
   await seedStock(handlers, seed)
-  return createApp(routes, { handlers })
+  const hub = await createLiveHub({ events: backend.liveEvents, ...liveOperations({ handlers }) })
+  return { ...createApp(routes, { handlers, sockets: [liveRoute(hub)] }), close: () => hub.close() }
 }
 
 /** Runs the durable workflows (the checkout and the maintenance job) from the workflow store. */

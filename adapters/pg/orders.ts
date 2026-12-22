@@ -41,7 +41,7 @@ export const pgOrderStore = (database: Database): Handlers =>
       if (written.length === 0) {
         return err({ tag: "VersionConflict", expected: expectedVersion, actual: await currentVersion(tx, order.id) })
       }
-      await writeOutbox(tx, { aggregatetype: "order", aggregateid: order.id, idempotencyKey, events })
+      await writeOutbox(tx, { aggregatetype: "order", aggregateid: order.id, aggregateVersion: row.version, idempotencyKey, events })
       return ok({ version: row.version })
     }),
   )

@@ -34,6 +34,11 @@ describe("pgOrderStore outbox", () => {
       { id: outboxEventId("wf/2", 0), aggregatetype: "order", aggregateid: o1, type: "OrderPlaced", payload: placed, sentAt: null },
       { id: outboxEventId("wf/2", 1), aggregatetype: "order", aggregateid: o1, type: "OrderCancelled", payload: cancelled, sentAt: null },
     ])
+    // The payload is the event itself, plus the version the save gave the order.
+    expect(rows.map(({ payload }) => payload)).toEqual([
+      { ...placed, aggregateVersion: 1 },
+      { ...cancelled, aggregateVersion: 1 },
+    ])
     expect(rows[0]?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(await orderRows(database)).toMatchObject([{ id: o1, status: "pending", version: 1 }])
   })
@@ -88,6 +93,22 @@ describe("pgOrderStore outbox", () => {
     await call(SaveOrder, { order: cancelledFromPending, expectedVersion: 1, events: [cancelled] }, "wf/2")
 
     expect((await outboxRows(database)).map(({ type }) => type)).toEqual(["OrderPlaced", "OrderCancelled"])
+  })
+
+  it("stamps each event with the version its save gave the order, one more than the one before", async () => {
+    await call(SaveOrder, { order: pending, expectedVersion: 0, events: [placed] }, "wf/1")
+    await call(SaveOrder, { order: cancelledFromPending, expectedVersion: 1, events: [cancelled] }, "wf/2")
+
+    expect((await outboxRows(database)).map(({ type, payload }) => [type, (payload as { aggregateVersion: number }).aggregateVersion])).toEqual([
+      ["OrderPlaced", 1],
+      ["OrderCancelled", 2],
+    ])
+  })
+
+  it("leaves the payload as the event when the writer is given no version", async () => {
+    await database.transaction((tx) => writeOutbox(tx, { aggregatetype: "order", aggregateid: o1, idempotencyKey: "wf/1", events: [placed] }))
+
+    expect((await outboxRows(database)).map(({ payload }) => payload)).toEqual([placed])
   })
 })
 

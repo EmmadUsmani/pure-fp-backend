@@ -124,12 +124,17 @@ Events come in through a port, `OrderEventSource`: `listen(onEvent)` calls `onEv
 
 `adapters/memory/liveEvents.ts` is an in-process source. `observe(handlers)` wraps the order store's `orders/Save` handler so that every accepted save is published with the version the save returned, which is why the in-memory application and the tests get exact versions. A decision emits at most one event, so one saved change is one event at one version.
 
-The outbox does not carry a version, so a source fed from the outbox has to derive one. The Kafka `order.events` topic can feed the hub like this: each node runs its own consumer group (a group per node, because every node needs every event and a shared group would give each event to one node), keyed by order id so that one order's events stay in order on one partition, and turns each message into `{ orderId: aggregateid, event: payload, version }`. For the version there are two choices:
+The in-memory application is wired this way by `memoryBackend`: it wraps the handlers every role shares with `observe`, so a save made by the worker's checkout reaches the socket as well as one made by an HTTP request.
 
-1. Stamp it where the event is written. `SaveOrder` knows `expectedVersion + 1` when it writes the outbox row, so the row's payload can carry it. This is the exact answer and costs one field in the writer.
-2. Count at the source. Every saved change bumps the version by one and carries one event, so the version of an order's event is its position among that order's events, from 1. That is only right for a consumer that reads each order's events from the start of the topic, so it suits a source that replays the topic when it starts and is wrong after retention has removed old events.
+On Postgres the events come from Kafka's `order.events`, through `kafkaOrderEvents` in [`adapters/kafka/orderEvents.ts`](../adapters/kafka/orderEvents.ts):
 
-The hub does not care which one, as long as versions of one order are consecutive.
+- The outbox row of an order event carries the version. `SaveOrder` knows `expectedVersion + 1` when it writes the row, so [`writeOutbox`](../adapters/pg/outboxWriter.ts) adds it to the payload as `aggregateVersion`, next to the event's own fields. The version is exact, whatever was published before.
+- Each process runs its own consumer group, `live-<random>`: every process needs every event, and a shared group would give each event to one process only. The group starts at the latest offset and commits nothing, so a process reports changes from the moment it starts and never replays history.
+- A message is `{ id, aggregatetype, aggregateid, type, payload }`: `aggregateid` is the order id, and the payload is the event plus `aggregateVersion`, which the source separates again into `{ orderId, event, version }`. The topic is keyed by order id, so one order's events arrive in version order on one partition. A message it cannot read (not JSON, an unknown event type, no version) is skipped and logged.
+- The relay publishes at-least-once, so an event can arrive twice; the connection drops it by its version.
+- Starting does not wait for Kafka. If the first connection fails, the web role starts anyway, serves snapshots, and the source keeps reconnecting. Events published while it is disconnected are lost to the sockets watching; that is the gap the protocol does not detect (see below).
+
+The `web` role does this when `KAFKA_BROKERS` is set (the `relay` role, in the same or another process, publishes the outbox to it). Without Kafka on Postgres there is no live-event source: the socket still serves each snapshot and still runs a cancel, but it reports no changes, because nothing carries them from the process that saved an order to the processes with sockets. In that mode a client that wants the current state unsubscribes and subscribes again.
 
 ### The route
 

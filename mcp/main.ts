@@ -1,12 +1,12 @@
-import { createServer } from "node:http"
 import { parseArgs } from "node:util"
-import type { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { bearerTokenAuthorizer, createMcpServer, type Authorizer } from "../app/mcp/index.ts"
+import { openHandlers } from "../app/roles/index.ts"
 import { err, ok, type Result } from "../core/result.ts"
-import { openHandlers } from "./backend.ts"
+import { serveHttp } from "./http.ts"
 import { tools } from "./tools.ts"
+
+export { serveHttp, type McpEndpoint } from "./http.ts"
 
 type Environment = Readonly<Record<string, string | undefined>>
 
@@ -37,40 +37,6 @@ const stdioAuthorizer =
   (environment: Environment): Authorizer =>
   () =>
     (environment.MCP_WRITE_TOKEN ?? "") !== ""
-
-export type McpEndpoint = { readonly port: number; readonly close: () => Promise<void> }
-
-/**
- * Streamable HTTP, stateless: each request gets its own server and transport, so a client needs no
- * session and any replica can answer. Bound to the loopback interface; put a proxy in front to expose it.
- */
-export const serveHttp = (port: number, makeServer: () => Server): Promise<McpEndpoint> =>
-  new Promise((resolve, reject) => {
-    const http = createServer((request, response) => {
-      if (request.url !== "/mcp") {
-        response.writeHead(404).end()
-        return
-      }
-      const server = makeServer()
-      const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true })
-      response.on("close", () => void Promise.all([transport.close(), server.close()]))
-      server.connect(transport).then(
-        () => transport.handleRequest(request, response),
-        (thrown: unknown) => {
-          console.error("mcp request failed", thrown)
-          response.writeHead(500).end()
-        },
-      )
-    })
-    http.once("error", reject)
-    http.listen(port, "127.0.0.1", () => {
-      const address = http.address()
-      resolve({
-        port: typeof address === "object" && address !== null ? address.port : port,
-        close: () => new Promise((done) => http.close(() => done())),
-      })
-    })
-  })
 
 /** Starts the server on stdio or HTTP and resolves once it is serving; the process then lives until stdin closes or it is signalled. */
 export const main = async (argv: readonly string[], environment: Environment): Promise<0 | 2> => {
