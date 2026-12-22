@@ -1,6 +1,6 @@
+import { drive } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { markShipped } from "../../../core/orders/index.ts"
-import { drive } from "../../../core/workflow/index.ts"
 import { fakeBackend } from "./fakeBackend.ts"
 import { cancelledFromPending, o1, otherShipment, paid, pending, shipment, shipped } from "./fixtures.ts"
 

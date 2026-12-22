@@ -1,8 +1,8 @@
 import { createServer } from "node:http"
 import { NodeHttpServer } from "@effect/platform-node"
+import { err, ok, type Result } from "@pure-fp-backend/framework"
 import { Effect, Exit, Layer, Context, Scope } from "effect"
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
-import { err, ok, type Result } from "../../core/result.ts"
 import type { Reply, Route, RouteInput, RuntimeConfig } from "./route.ts"
 import { serveSocketRoute, type SocketRoute } from "./websocket.ts"
 

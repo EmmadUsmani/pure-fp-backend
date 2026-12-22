@@ -1,5 +1,4 @@
-import type { InvalidValue } from "../../../core/brand.ts"
-import { err, ok, type Result } from "../../../core/result.ts"
+import { err, ok, type InvalidValue, type Result } from "@pure-fp-backend/framework"
 import type { Check } from "./corruptRow.ts"
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -1,13 +1,4 @@
 import * as fc from "fast-check"
-import { describe, expect, it } from "vitest"
-import {
-  createWorker,
-  handler,
-  type Handlers,
-  type WorkerOptions,
-  type WorkflowStore,
-} from "../../../app/runtime/index.ts"
-import { err, ok } from "../../../core/result.ts"
 import {
   All,
   all,
@@ -17,12 +8,22 @@ import {
   continueAsNew,
   defineRequest,
   defineWorkflow,
+  err,
   Now,
+  ok,
   patched,
   sleepUntil,
   startChild,
   type Workflow,
-} from "../../../core/workflow/index.ts"
+} from "@pure-fp-backend/framework"
+import { describe, expect, it } from "vitest"
+import {
+  createWorker,
+  handler,
+  type Handlers,
+  type WorkerOptions,
+  type WorkflowStore,
+} from "../../../app/runtime/index.ts"
 
 export type MakeStore = () => WorkflowStore
 

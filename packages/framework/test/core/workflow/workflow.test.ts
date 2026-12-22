@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { err, ok, type Result } from "../../../core/result.ts"
-import { call, defineRequest, defineWorkflow, drive, stepKey, type Outcome, type Unavailable } from "../../../core/workflow/index.ts"
+import { err, ok, type Result } from "../../../src/core/result.ts"
+import { call, defineRequest, defineWorkflow, drive, stepKey, type Outcome, type Unavailable } from "../../../src/core/workflow/index.ts"
 
 type OutOfStock = { readonly tag: "OutOfStock" }
 const Reserve = defineRequest<{ readonly sku: string; readonly quantity: number }, OutOfStock, { readonly holdId: string }>()(

@@ -1,8 +1,7 @@
+import { defineRequest, err, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { faulty, faultyEventBus, type FaultOptions } from "../../adapters/faulty/index.ts"
 import { SaveOrder } from "../../core/orders/index.ts"
-import { err, ok } from "../../core/result.ts"
-import { defineRequest } from "../../core/workflow/index.ts"
 import { handler, type HandlerContext } from "../../app/runtime/handler.ts"
 import { seededRandom } from "../../app/testkit/simulation/index.ts"
 

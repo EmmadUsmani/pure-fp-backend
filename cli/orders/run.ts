@@ -1,6 +1,6 @@
+import type { Result } from "@pure-fp-backend/framework"
 import { runEphemeral, type RunResult } from "../../app/runtime/index.ts"
 import { cancelOrder, getOrder, placeOrder } from "../../core/orders/index.ts"
-import type { Result } from "../../core/result.ts"
 import { parseOrdersCommand, usage, type OrdersCommand } from "./args.ts"
 import type { OrdersContext, OrdersExitCode } from "./context.ts"
 

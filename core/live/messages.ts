@@ -1,6 +1,6 @@
+import { err, ok, type Result } from "@pure-fp-backend/framework"
 import { OrderId } from "../brand.ts"
 import type { CancelReason, Order, OrderEvent } from "../orders/index.ts"
-import { err, ok, type Result } from "../result.ts"
 
 export type ClientMessage =
   | { readonly type: "subscribe"; readonly orderId: OrderId }

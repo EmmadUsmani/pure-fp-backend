@@ -1,7 +1,7 @@
+import { ok } from "@pure-fp-backend/framework"
 import type { Sku } from "../../core/brand.ts"
 import type { InventoryEvent, StockItem } from "../../core/inventory/index.ts"
 import { emptyStock, LoadStock, SaveStock } from "../../core/inventory/index.ts"
-import { ok } from "../../core/result.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
 import { versionedStore } from "./versionedStore.ts"
 

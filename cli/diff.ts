@@ -1,4 +1,4 @@
-import { deepEqual } from "../core/workflow/index.ts"
+import { deepEqual } from "@pure-fp-backend/framework"
 import { compact } from "./format.ts"
 
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null

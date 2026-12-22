@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { err, ok, type Result } from "../../../core/result.ts"
+import { err, ok, type Result } from "../../../src/core/result.ts"
 import {
   All,
   AwaitAny,
@@ -23,7 +23,7 @@ import {
   type Request,
   type Undo,
   type Unavailable,
-} from "../../../core/workflow/index.ts"
+} from "../../../src/core/workflow/index.ts"
 import { Step, answering, labelOf } from "./support.ts"
 
 const steps = function* (name: string, count: number): Generator<Request, readonly string[], unknown> {

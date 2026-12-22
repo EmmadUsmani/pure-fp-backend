@@ -1,5 +1,5 @@
+import { defineWorkflow } from "@pure-fp-backend/framework"
 import type { OrderId, ShipmentId } from "../brand.ts"
-import { defineWorkflow } from "../workflow/index.ts"
 import { handleOrderCommand } from "./workflows.ts"
 
 /**

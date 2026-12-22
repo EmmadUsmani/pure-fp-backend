@@ -1,6 +1,6 @@
+import { ok } from "@pure-fp-backend/framework"
 import type { OrderId } from "../../core/brand.ts"
 import { checkout, SignalCheckout, StartCheckout } from "../../core/checkout/index.ts"
-import { ok } from "../../core/result.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
 import type { WorkflowStore } from "../../app/runtime/workflowStore.ts"
 

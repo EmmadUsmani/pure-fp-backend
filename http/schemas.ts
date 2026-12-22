@@ -1,7 +1,7 @@
+import type { InvalidValue, Result } from "@pure-fp-backend/framework"
 import { Effect, Schema, SchemaGetter, SchemaIssue } from "effect"
 import type { RouteInput, StandardSchemaV1 } from "../app/http/index.ts"
-import { Cents, OrderId, Quantity, Sku, type InvalidValue } from "../core/brand.ts"
-import type { Result } from "../core/result.ts"
+import { Cents, OrderId, Quantity, Sku } from "../core/brand.ts"
 import type { CancelReason } from "../core/orders/index.ts"
 
 /**

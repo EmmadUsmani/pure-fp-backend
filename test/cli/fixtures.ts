@@ -1,9 +1,9 @@
+import { drive, type Workflow } from "@pure-fp-backend/framework"
 import { memoryWorkflowStore, type MemoryWorkflowStore } from "../../adapters/memory/index.ts"
 import type { WorkflowStore } from "../../app/runtime/index.ts"
 import { checkout } from "../../core/checkout/index.ts"
 import { workflows } from "../../cli/registry.ts"
 import type { CliContext } from "../../cli/context.ts"
-import { drive, type Workflow } from "../../core/workflow/index.ts"
 import { o1, pending, quantity, sku } from "../core/orders/fixtures.ts"
 import { makeWorld } from "../core/checkout/world.ts"
 

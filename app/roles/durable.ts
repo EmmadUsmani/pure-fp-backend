@@ -1,6 +1,6 @@
+import type { Workflow } from "@pure-fp-backend/framework"
 import { checkout } from "../../core/checkout/index.ts"
 import { cleanupProcessedRequests } from "../../core/maintenance/index.ts"
-import type { Workflow } from "../../core/workflow/index.ts"
 import { defineSchedule } from "../runtime/index.ts"
 
 /** Every workflow a worker runs. */

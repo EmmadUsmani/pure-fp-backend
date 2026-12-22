@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { ok } from "../../../core/result.ts"
+import { ok } from "../../../src/core/result.ts"
 import {
   ContinueAsNew,
   call,
@@ -9,7 +9,7 @@ import {
   type History,
   type Request,
   type Workflow,
-} from "../../../core/workflow/index.ts"
+} from "../../../src/core/workflow/index.ts"
 import { Step } from "./support.ts"
 
 type CounterInput = { readonly count: number; readonly goal: number }

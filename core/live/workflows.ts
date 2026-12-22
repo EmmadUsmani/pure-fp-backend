@@ -1,8 +1,7 @@
+import { call, defineWorkflow, err, ok, type Request, type Result, type Unavailable } from "@pure-fp-backend/framework"
 import type { OrderId } from "../brand.ts"
 import { LoadOrder } from "../orders/index.ts"
 import type { Order } from "../orders/index.ts"
-import { err, ok, type Result } from "../result.ts"
-import { defineWorkflow, call, type Request, type Unavailable } from "../workflow/index.ts"
 
 export type OrderSnapshot = { readonly order: Order; readonly version: number }
 

@@ -1,10 +1,9 @@
 import { randomBytes } from "node:crypto"
 import * as fc from "fast-check"
+import { err, ok, type HistoryEntry } from "@pure-fp-backend/framework"
 import { beforeEach, describe, expect, it } from "vitest"
 import { aesGcmCodec, type PayloadCodec } from "../../app/runtime/codec.ts"
 import type { QueuedSignal, WorkflowStore } from "../../app/runtime/workflowStore.ts"
-import { err, ok } from "../../core/result.ts"
-import type { HistoryEntry } from "../../core/workflow/index.ts"
 
 /** A workflow store under test, plus a way to see everything it holds, exactly as it holds it. */
 export type WorkflowStoreHarness = {

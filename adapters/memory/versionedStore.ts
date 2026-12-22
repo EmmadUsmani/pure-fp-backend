@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "../../core/result.ts"
+import { err, ok, type Result } from "@pure-fp-backend/framework"
 import type { VersionConflict } from "../../core/storage.ts"
 
 export type Versioned<V> = { readonly value: V; readonly version: number }

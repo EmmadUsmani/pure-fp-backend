@@ -47,7 +47,7 @@ All three run the real `decide` and `evolve`; none has a copy.
 
 ## Types as part of the rules
 
-The domain is typed tightly. Ids and money are branded ([`core/brand.ts`](../../core/brand.ts)): `Cents` and `Quantity` are non-negative safe integers made only by their constructors, and ids are non-empty strings. Errors are values: [`Result`](../../core/result.ts) is `{ ok: true, value } | { ok: false, error }`, and `core/` never throws (the one exception, [`assertNever`](../../core/assertNever.ts), is unreachable by construction). The signature of `decide` shows every way it can fail.
+The domain is typed tightly. Ids and money are branded ([`core/brand.ts`](../../core/brand.ts)): `Cents` and `Quantity` are non-negative safe integers made only by their constructors, and ids are non-empty strings. Errors are values: [`Result`](../../packages/framework/src/core/result.ts) is `{ ok: true, value } | { ok: false, error }`, and `core/` never throws (the one exception, [`assertNever`](../../packages/framework/src/core/assertNever.ts), is unreachable by construction). The signature of `decide` shows every way it can fail.
 
 ## Limits
 

@@ -1,7 +1,6 @@
+import { call, defineRequest, defineWorkflow, ok } from "@pure-fp-backend/framework"
 import { createApp, route, type RouteInput, type StandardSchemaV1 } from "../../../app/http/index.ts"
 import { handler } from "../../../app/runtime/index.ts"
-import { ok } from "../../../core/result.ts"
-import { call, defineRequest, defineWorkflow } from "../../../core/workflow/index.ts"
 
 /** A hand-written Standard Schema: the framework accepts any validator that implements the interface. */
 const schema = <I>(parse: (input: Partial<RouteInput>) => I | string): StandardSchemaV1<Partial<RouteInput>, I> => ({

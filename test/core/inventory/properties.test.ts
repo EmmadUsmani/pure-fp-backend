@@ -1,9 +1,9 @@
 import * as fc from "fast-check"
+import { ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { decide } from "../../../core/inventory/decide.ts"
 import { evolve } from "../../../core/inventory/evolve.ts"
 import { available } from "../../../core/inventory/stock.ts"
-import { ok } from "../../../core/result.ts"
 import { commandSequence, run, type Step } from "./arbitraries.ts"
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)

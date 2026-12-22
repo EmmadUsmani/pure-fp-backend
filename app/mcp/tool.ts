@@ -1,4 +1,4 @@
-import type { Workflow } from "../../core/workflow/index.ts"
+import type { Workflow } from "@pure-fp-backend/framework"
 import type { StandardSchemaV1Props } from "../http/standardSchema.ts"
 import { runEphemeral, type RuntimeOptions } from "../runtime/index.ts"
 

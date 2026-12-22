@@ -4,10 +4,10 @@ Replay is how a workflow gets its place back. The runtime stores a workflow's in
 
 ## How it works
 
-[`replay(workflow, input, history)`](../../core/workflow/replay.ts) creates a fresh generator ([generator purity](generator-purity.md)) and steps it:
+[`replay(workflow, input, history)`](../../packages/framework/src/core/workflow/replay.ts) creates a fresh generator ([generator purity](generator-purity.md)) and steps it:
 
 1. Run to the first yielded request.
-2. If the history has an entry at this index, the yielded request must equal the recorded `request` ([`deepEqual`](../../core/workflow/equal.ts)). Feed the recorded `result` to the generator, move to the next index, repeat.
+2. If the history has an entry at this index, the yielded request must equal the recorded `request` ([`deepEqual`](../../packages/framework/src/core/workflow/equal.ts)). Feed the recorded `result` to the generator, move to the next index, repeat.
 3. If the history has no entry at this index, return `next`: this is the request to carry out now.
 4. If the generator finishes, return `done` with its output.
 
@@ -28,13 +28,13 @@ Replay is one pure function with several users:
 |---|---|
 | The worker | resumes an instance from its stored history ([`advance.ts`](../../app/runtime/advance.ts) `open`) |
 | The model checker | calls `replay` as a state transition, to check the real workflow against every answer ([`models/checkout.tla.ts`](../../models/checkout.tla.ts)) |
-| Tests | given a history, assert the next request ([`test/core/workflow/replay.test.ts`](../../test/core/workflow/replay.test.ts)) |
+| Tests | given a history, assert the next request ([`packages/framework/test/core/workflow/replay.test.ts`](../../packages/framework/test/core/workflow/replay.test.ts)) |
 | The debugging CLI | rebuilds where a stored instance stands, and asks "what if?" ([`cli/`](../../cli/main.ts)) |
 | The simulation | checks after every step that every stored history still replays ([`invariants.ts`](../../app/testkit/simulation/invariants.ts)) |
 
 ## When it runs
 
-**By default, replay runs only when an instance is picked up, not on every step.** Replaying a long history for each step would cost more and more as it grows. So a worker that holds an instance's lease replays once when it opens the instance ([`replayLive`](../../core/workflow/replayLive.ts)), then keeps the live generator and feeds each recorded result straight into it (`feedLive`). This is *sticky execution*.
+**By default, replay runs only when an instance is picked up, not on every step.** Replaying a long history for each step would cost more and more as it grows. So a worker that holds an instance's lease replays once when it opens the instance ([`replayLive`](../../packages/framework/src/core/workflow/replayLive.ts)), then keeps the live generator and feeds each recorded result straight into it (`feedLive`). This is *sticky execution*.
 
 The instance is replayed again when it is picked up after:
 
@@ -65,14 +65,14 @@ Replay and crash recovery both run a step again whose effect may already have ha
 The workflow code is the schema of its histories: change what a workflow yields, and old histories no longer match. The tools, from safest to smallest:
 
 - **Record the request.** Each entry holds the request, so a change is detected as `nonDeterminism` rather than answered wrongly.
-- **Pin and drain.** A workflow has a `version` (default 1, [`defineWorkflow`](../../core/workflow/workflow.ts)) and every instance stores the version it started with. A process registers several versions of one name side by side ([`registry.ts`](../../app/runtime/registry.ts)): in-flight instances finish on the code they started with, new runs and new children start on the highest version, and `continueAsNew` moves a long-lived instance to the latest at its next run. Deploy the new version next to the old one, let the old drain, then remove it.
+- **Pin and drain.** A workflow has a `version` (default 1, [`defineWorkflow`](../../packages/framework/src/core/workflow/workflow.ts)) and every instance stores the version it started with. A process registers several versions of one name side by side ([`registry.ts`](../../app/runtime/registry.ts)): in-flight instances finish on the code they started with, new runs and new children start on the highest version, and `continueAsNew` moves a long-lived instance to the latest at its next run. Deploy the new version next to the old one, let the old drain, then remove it.
 - **`patched(id)`.** For a small change to a workflow with instances in flight, a marker lets old and new coexist in one version:
 
   ```ts
   if (yield* patched("fraud-check")) { /* new code */ } else { /* old code */ }
   ```
 
-  A new execution records the marker and takes the new branch. A history that predates the marker answers `false` without consuming an entry, so old instances keep the old branch. Removing a patch takes two deploys: first drop the `else` once every old instance has finished, and later drop the call once every instance that recorded the marker has finished ([`lifecycle.ts`](../../core/workflow/lifecycle.ts)). It has stated limits, for example an instance paused exactly at the patch point takes the new branch.
+  A new execution records the marker and takes the new branch. A history that predates the marker answers `false` without consuming an entry, so old instances keep the old branch. Removing a patch takes two deploys: first drop the `else` once every old instance has finished, and later drop the call once every instance that recorded the marker has finished ([`lifecycle.ts`](../../packages/framework/src/core/workflow/lifecycle.ts)). It has stated limits, for example an instance paused exactly at the patch point takes the new branch.
 - **A replay corpus in CI.** The aim is to replay a corpus of recorded histories against the new code before a deploy and fail on any `nonDeterminism`. **Planned as a general mechanism.** What exists: a model counterexample turned into a history fixture and replayed ([`test/fixtures/`](../../test/fixtures/history.ts)), the replay-every-step CI run, and the CLI to replay a real instance by hand.
 
 ## Limits

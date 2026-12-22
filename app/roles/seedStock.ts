@@ -1,6 +1,5 @@
+import { call, defineWorkflow, ok } from "@pure-fp-backend/framework"
 import { handleStockCommand, LoadStock } from "../../core/inventory/index.ts"
-import { ok } from "../../core/result.ts"
-import { call, defineWorkflow } from "../../core/workflow/index.ts"
 import { runEphemeral, type Handlers } from "../runtime/index.ts"
 import type { StockSeed } from "./config.ts"
 

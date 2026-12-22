@@ -1,4 +1,4 @@
-import { err, type Result } from "../../../core/result.ts"
+import { err, type Result } from "@pure-fp-backend/framework"
 
 /** A stored row that does not describe a valid domain value: an infrastructure fault, not a domain outcome. */
 export type CorruptRow = {

@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { deepEqual } from "../../../core/workflow/index.ts"
+import { deepEqual } from "../../../src/core/workflow/index.ts"
 
 describe("deepEqual", () => {
   it("compares primitives", () => {

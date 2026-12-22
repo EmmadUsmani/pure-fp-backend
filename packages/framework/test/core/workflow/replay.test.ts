@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { err, ok } from "../../../core/result.ts"
+import { err, ok } from "../../../src/core/result.ts"
 import {
   call,
   defineRequest,
@@ -10,7 +10,7 @@ import {
   type History,
   type Request,
   type Unavailable,
-} from "../../../core/workflow/index.ts"
+} from "../../../src/core/workflow/index.ts"
 
 const Reserve = defineRequest<{ readonly sku: string }, never, string>()("Reserve")
 const Charge = defineRequest<{ readonly cents: number }, never, string>()("Charge")

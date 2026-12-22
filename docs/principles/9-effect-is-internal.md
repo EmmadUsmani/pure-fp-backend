@@ -6,7 +6,7 @@ The interpreter is built on [Effect](https://effect.website), a TypeScript libra
 
 | You write | Its type | Mentions Effect? |
 |---|---|---|
-| A workflow | `function*(input)` yielding `Request`, from [`core/`](../../core/workflow/workflow.ts) | no, and `core/` imports no library at all |
+| A workflow | `function*(input)` yielding `Request`, from [`core/`](../../packages/framework/src/core/workflow/workflow.ts) | no, and `core/` imports no library at all |
 | A request type | `defineRequest<Payload, E, A>()("Type")` | no |
 | An adapter | `async (payload, context) => Result<E, A>` ([`Handler`](../../app/runtime/handler.ts)) | no |
 | A workflow store | an interface of `Promise`-returning methods ([`WorkflowStore`](../../app/runtime/workflowStore.ts)) | no |

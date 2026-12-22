@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { err, flatMap, map, ok } from "../../core/result.ts"
+import { err, flatMap, map, ok } from "../../src/core/result.ts"
 
 describe("Result", () => {
   it("maps and chains successes", () => {

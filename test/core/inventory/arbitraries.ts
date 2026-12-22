@@ -1,10 +1,10 @@
 import * as fc from "fast-check"
+import type { Result } from "@pure-fp-backend/framework"
 import { HoldId, OrderId, Quantity, Sku } from "../../../core/brand.ts"
 import { decide } from "../../../core/inventory/decide.ts"
 import { evolve } from "../../../core/inventory/evolve.ts"
 import { emptyStock } from "../../../core/inventory/stock.ts"
 import type { Command, InventoryEvent, StockItem } from "../../../core/inventory/types.ts"
-import type { Result } from "../../../core/result.ts"
 
 /** Test-only: unwraps a constructor result for a literal known to be valid. */
 export const valid = <E, A>(result: Result<E, A>): A => {

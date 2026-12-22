@@ -1,4 +1,4 @@
-import { call, defineWorkflow } from "../workflow/index.ts"
+import { call, defineWorkflow } from "@pure-fp-backend/framework"
 import { InspectWorkflow } from "./requests.ts"
 
 /** The read behind `GET /workflows/:id`. */

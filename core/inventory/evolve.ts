@@ -1,4 +1,4 @@
-import { assertNever } from "../assertNever.ts"
+import { assertNever } from "@pure-fp-backend/framework"
 import type { Quantity } from "../brand.ts"
 import { findHold, findSettled } from "./stock.ts"
 import type { InventoryEvent, StockItem } from "./types.ts"

@@ -1,6 +1,5 @@
+import { All, err, ok, type HistoryEntry } from "@pure-fp-backend/framework"
 import { InspectWorkflow, type InspectedStep } from "../../core/checkout/index.ts"
-import { err, ok } from "../../core/result.ts"
-import { All, type HistoryEntry } from "../../core/workflow/index.ts"
 import { handler, type Handlers } from "../../app/runtime/handler.ts"
 import type { WorkflowStore } from "../../app/runtime/workflowStore.ts"
 

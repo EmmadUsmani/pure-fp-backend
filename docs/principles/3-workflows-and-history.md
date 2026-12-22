@@ -13,7 +13,7 @@ export const getOrder = defineWorkflow(
 )
 ```
 
-[`defineWorkflow`](../../core/workflow/workflow.ts) takes a `name`, a `version` (default 1), a `durability` (default `"ephemeral"`) and the body.
+[`defineWorkflow`](../../packages/framework/src/core/workflow/workflow.ts) takes a `name`, a `version` (default 1), a `durability` (default `"ephemeral"`) and the body.
 
 ## State is the history
 
@@ -23,7 +23,7 @@ A workflow instance holds no variables that outlive a step. What it knows is the
 type HistoryEntry = { path: string; request: Request; result: unknown }
 ```
 
-Every entry holds the request as well as the result. Storing results alone would let a changed workflow read a recorded answer to a different question. With the request stored, [`replay`](../../core/workflow/replay.ts) can notice the change ([replay](../concepts/replay.md)).
+Every entry holds the request as well as the result. Storing results alone would let a changed workflow read a recorded answer to a different question. With the request stored, [`replay`](../../packages/framework/src/core/workflow/replay.ts) can notice the change ([replay](../concepts/replay.md)).
 
 `replay(workflow, input, history)` runs a fresh generator against the history. Each yielded request must equal the recorded one at the same index, and is answered with the recorded result. When the history runs out, the workflow is at a request nobody has answered, and `replay` returns it:
 
@@ -47,7 +47,7 @@ The two modes differ only in where the history goes. The workflow code is the sa
 
 ## What a workflow can do besides call
 
-The combinators in [`core/workflow`](../../core/workflow/index.ts) are themselves built from requests, so they are recorded like any other step:
+The combinators in [`packages/framework/src/core/workflow`](../../packages/framework/src/core/workflow/index.ts) are themselves built from requests, so they are recorded like any other step:
 
 - `all([...])` runs sub-workflows in parallel as rounds of one `framework/All` request. Item `i` of the step at path `p` has path `p.i`, and its results come back in order, so completion order never matters on replay.
 - `sleepUntil`, `sleep`, `awaitAny`, `awaitSignal` wait durably. A durable instance parks, and a timer or a signal wakes it.
@@ -60,7 +60,7 @@ The combinators in [`core/workflow`](../../core/workflow/index.ts) are themselve
 
 ## Idempotency keys
 
-Each step gets the key `${workflowId}/${path}` from [`stepKey`](../../core/workflow/history.ts). It is derived, never random, so a re-run of the same step carries the same key. Adapters forward it to external systems, and the framework uses it for its own dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). The [planted bug](../planted-bug.md) is what happens when one adapter forgets.
+Each step gets the key `${workflowId}/${path}` from [`stepKey`](../../packages/framework/src/core/workflow/history.ts). It is derived, never random, so a re-run of the same step carries the same key. Adapters forward it to external systems, and the framework uses it for its own dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). The [planted bug](../planted-bug.md) is what happens when one adapter forgets.
 
 ## When replay runs
 
@@ -74,7 +74,7 @@ By default a worker holding the lease feeds each result straight into the live g
 
 ## In the code
 
-- [`core/workflow/`](../../core/workflow/index.ts): `defineWorkflow`, `call`, `replay`, `replayLive`, `drive`, the combinators.
+- [`packages/framework/src/core/workflow/`](../../packages/framework/src/core/workflow/index.ts): `defineWorkflow`, `call`, `replay`, `replayLive`, `drive`, the combinators.
 - [`app/runtime/advance.ts`](../../app/runtime/advance.ts): the one engine that moves a durable instance, shared by the worker and the in-process runtime.
 - [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts): a durable workflow worth reading end to end.
 - Next: [4. Ports and adapters](4-ports-and-adapters.md).

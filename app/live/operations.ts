@@ -1,6 +1,6 @@
+import { err } from "@pure-fp-backend/framework"
 import { orderSnapshot } from "../../core/live/index.ts"
 import { cancelOrder } from "../../core/orders/index.ts"
-import { err } from "../../core/result.ts"
 import type { RuntimeConfig } from "../http/route.ts"
 import { runEphemeral } from "../runtime/index.ts"
 import type { LiveHubOptions } from "./hub.ts"

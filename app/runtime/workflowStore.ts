@@ -1,5 +1,4 @@
-import type { Result } from "../../core/result.ts"
-import type { History, HistoryEntry, Request } from "../../core/workflow/index.ts"
+import type { History, HistoryEntry, Request, Result } from "@pure-fp-backend/framework"
 
 export type InstanceStatus = "running" | "waiting" | "completed" | "failed"
 

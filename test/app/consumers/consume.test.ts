@@ -1,12 +1,11 @@
+import { call, defineWorkflow, NewId, ok } from "@pure-fp-backend/framework"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { checkoutHandlers } from "../../../adapters/runtime/index.ts"
 import { handleMessage, messageWorkflowId } from "../../../app/consumers/index.ts"
 import { memoryBackend } from "../../../app/roles/index.ts"
 import { combineHandlers } from "../../../app/runtime/index.ts"
-import { ok } from "../../../core/result.ts"
 import { placeOrder } from "../../../core/orders/index.ts"
-import { call, defineWorkflow, NewId } from "../../../core/workflow/index.ts"
 import { OrderLineSchema } from "../../../http/schemas.ts"
 
 const Cart = Schema.Struct({ cartId: Schema.String, lines: Schema.Array(OrderLineSchema) })

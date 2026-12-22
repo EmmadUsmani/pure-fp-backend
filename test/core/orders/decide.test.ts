@@ -1,5 +1,5 @@
+import { err, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
-import { err, ok } from "../../../core/result.ts"
 import { decide, type Command, type Order } from "../../../core/orders/index.ts"
 import {
   cancelledFromPending,

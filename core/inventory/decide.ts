@@ -1,5 +1,4 @@
-import { assertNever } from "../assertNever.ts"
-import { err, ok, type Result } from "../result.ts"
+import { assertNever, err, ok, type Result } from "@pure-fp-backend/framework"
 import { available, findHold, findSettled } from "./stock.ts"
 import type { Command, Commit, InventoryError, InventoryEvent, Release, Reserve, Restock, StockItem } from "./types.ts"
 

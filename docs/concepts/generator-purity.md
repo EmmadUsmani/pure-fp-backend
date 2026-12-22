@@ -14,7 +14,7 @@ Calling a generator function executes none of its body. It returns a fresh itera
 
 The iterator changes when you call `next(result)`, but that change is confined to the iterator and to whoever holds it. Nothing outside observes it, as long as each iterator has exactly one driver. Haskell has the same pattern in `ST` and `runST`: a computation may use mutable references internally, and `runST` guarantees the mutation cannot escape, so from outside the whole thing is a pure function. A generator driven by one loop is the same shape.
 
-Look at [`replay`](../../core/workflow/replay.ts). It creates a fresh generator, steps it against the recorded history, and returns a plain value (`next`, `done`, `nonDeterminism` or `historyTooLong`). It does not modify the history. It shares no generator with any other call. From outside it is a pure function:
+Look at [`replay`](../../packages/framework/src/core/workflow/replay.ts). It creates a fresh generator, steps it against the recorded history, and returns a plain value (`next`, `done`, `nonDeterminism` or `historyTooLong`). It does not modify the history. It shares no generator with any other call. From outside it is a pure function:
 
 ```ts
 replay(workflow, input, history): Replayed<O>
@@ -36,7 +36,7 @@ A workflow can be a generator and satisfy this, because the generator is only th
 
 A suspended generator cannot be saved. JavaScript has no way to serialise a paused function's stack. So nothing in the repo tries. What is stored is the **input** and the **history** ([3. Workflows are generators, and their state is their history](../principles/3-workflows-and-history.md)). To "resume" an instance, `replay` runs a fresh generator through the history until it reaches the first unanswered request. That is the entire recovery mechanism.
 
-The one place a live generator is kept is an optimisation. [`replayLive`](../../core/workflow/replayLive.ts) returns the generator it ran, and `feedLive` answers its pending request, so a worker holding an instance's lease can continue without replaying every step (sticky execution, see [replay](replay.md)). That generator belongs to the worker's advance of that one instance; it is thrown away when the lease is lost or the advance ends. The results fed to it are first round-tripped through JSON, so the live path sees exactly what a replay would read back from storage.
+The one place a live generator is kept is an optimisation. [`replayLive`](../../packages/framework/src/core/workflow/replayLive.ts) returns the generator it ran, and `feedLive` answers its pending request, so a worker holding an instance's lease can continue without replaying every step (sticky execution, see [replay](replay.md)). That generator belongs to the worker's advance of that one instance; it is thrown away when the lease is lost or the advance ends. The results fed to it are first round-tripped through JSON, so the live path sees exactly what a replay would read back from storage.
 
 ## The rules
 
@@ -58,6 +58,6 @@ Generators give the same shape, "suspend with a request, resume with an answer",
 
 ## In the code
 
-- [`core/workflow/replay.ts`](../../core/workflow/replay.ts), [`replayLive.ts`](../../core/workflow/replayLive.ts), [`drive.ts`](../../core/workflow/drive.ts)
+- [`packages/framework/src/core/workflow/replay.ts`](../../packages/framework/src/core/workflow/replay.ts), [`replayLive.ts`](../../packages/framework/src/core/workflow/replayLive.ts), [`drive.ts`](../../packages/framework/src/core/workflow/drive.ts)
 - [`app/runtime/advance.ts`](../../app/runtime/advance.ts): where the sticky path and the replay path both feed a generator.
-- Tests: [`test/core/workflow/replay.test.ts`](../../test/core/workflow/replay.test.ts), [`replayLive.test.ts`](../../test/core/workflow/replayLive.test.ts)
+- Tests: [`packages/framework/test/core/workflow/replay.test.ts`](../../packages/framework/test/core/workflow/replay.test.ts), [`replayLive.test.ts`](../../packages/framework/test/core/workflow/replayLive.test.ts)

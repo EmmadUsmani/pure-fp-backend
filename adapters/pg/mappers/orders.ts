@@ -1,6 +1,6 @@
+import { err, ok, type Result } from "@pure-fp-backend/framework"
 import { ChargeId, Cents, HoldId, OrderId, Quantity, ShipmentId, Sku } from "../../../core/brand.ts"
 import type { CancelledOrder, CancelReason, Order, OrderLine } from "../../../core/orders/index.ts"
-import { err, ok, type Result } from "../../../core/result.ts"
 import type { orders } from "../schema/index.ts"
 import { asRowResult, type Check, type CorruptRow } from "./corruptRow.ts"
 import { all, brandedNumber, brandedText, isRecord, oneOf } from "./validate.ts"
