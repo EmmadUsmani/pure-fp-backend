@@ -9,6 +9,7 @@ One page per idea, each linking to the code that implements it. Pages are writte
 | [Running the app](running.md) | Memory mode, the compose stack, process roles, and the crash-and-resume demo |
 | [The TLA-ts models](models.md) | Every model: what it explores, its invariants, and the bugs it found |
 | [The planted bug](planted-bug.md) | A double charge that unit and property tests miss and the checkout model catches |
+| [Seeded simulation](simulation.md) | The whole system under injected faults from one seed: actors, invariants, how to reproduce a seed and what the negative controls found |
 
 ## Principles
 
