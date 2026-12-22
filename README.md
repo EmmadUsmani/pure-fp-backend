@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–10 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, Kafka and RabbitMQ consumers, an HTTP app run as process roles, the same workflows behind a WebSocket, an MCP server and a CLI ([`docs/interfaces.md`](docs/interfaces.md)), a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
+Everything below describes the design. Phases 0–11 exist today: the framework as a workspace package (`@pure-fp-backend/framework`, with code generation, a test kit, a lint preset and a workflow dashboard), the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, Kafka and RabbitMQ consumers, an HTTP app run as process roles, the same workflows behind a WebSocket, an MCP server and a CLI ([`docs/interfaces.md`](docs/interfaces.md)), a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Phase 12 (pluggable durability backends, including Temporal) is **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
@@ -124,7 +124,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 8, seeded fault-injection simulation** of the interpreter, relay, workers and consumers.
 - [x] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
 - [x] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.
-- [ ] **Phase 11, extract the framework** as an npm package: runtime, entry-point binding table, code generation, test kit and lint preset.
+- [x] **Phase 11, extract the framework** as a package (`packages/framework`): runtime, entry points, code generation (`pnpm generate`), test kit, lint preset and a workflow dashboard. Not published to npm yet.
 - [ ] **Phase 12, pluggable durability backends:** per-workflow ephemeral, embedded or external engines, including running the checkout saga on Temporal.
 
 Planned documentation is indexed in [`docs/README.md`](docs/README.md).
@@ -136,7 +136,7 @@ Planned documentation is indexed in [`docs/README.md`](docs/README.md).
 - **Poor fit:** CRUD-heavy apps. If most endpoints read a row and write a row, a conventional framework gets you there with less ceremony.
 - **Poor fit:** an MVP racing to market. The guarantees pay off over the life of a system, and the up-front cost is real.
 - **Cost:** a learning curve. Writing workflows as generators, keeping them deterministic and making every request idempotent is a different discipline from calling services directly.
-- **Cost:** ceremony. Ports, requests and mappers are boilerplate today. Code generation (Phase 11) aims to remove much of it, and until it exists the repo does not claim to.
+- **Cost:** ceremony. Ports, requests and mappers are boilerplate; `pnpm generate entity` ([`docs/codegen.md`](docs/codegen.md)) generates most of it from a Drizzle table, but the domain type, `decide`/`evolve` and mapper details are still yours to write.
 
 Guarantees have limits. Results are at-least-once plus idempotency, outcomes after a timeout are resolved by retrying with the same key or reconciling with the provider, and models check only the pure core and a fake world, not your real infrastructure.
 
