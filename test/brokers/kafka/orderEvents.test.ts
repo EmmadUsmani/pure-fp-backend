@@ -1,7 +1,7 @@
 import { Admin } from "@platformatic/kafka"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { decodeOrderEvent, eventsTopic, kafkaEventBus, kafkaOrderEvents } from "../../../adapters/kafka/index.ts"
-import { createApp } from "../../../app/http/index.ts"
+import { createApp } from "@pure-fp-backend/framework/http"
 import { createLiveHub, liveOperations, liveRoute } from "../../../app/live/index.ts"
 import { createRelay, type EventBus } from "../../../app/relay/index.ts"
 import { appHandlers, createDurableWorker, parseConfig, pgBackend, startApp } from "../../../app/roles/index.ts"

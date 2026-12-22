@@ -1,5 +1,5 @@
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
-import { combineHandlers, type Handlers } from "../runtime/index.ts"
+import { combineHandlers, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { createBackend, type Backend } from "./backend.ts"
 import type { AppConfig } from "./config.ts"
 

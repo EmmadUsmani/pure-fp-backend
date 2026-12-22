@@ -2,7 +2,7 @@ import { defineRequest, err, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { faulty, faultyEventBus, type FaultOptions } from "../../adapters/faulty/index.ts"
 import { SaveOrder } from "../../core/orders/index.ts"
-import { handler, type HandlerContext } from "../../app/runtime/handler.ts"
+import { handler, type HandlerContext } from "@pure-fp-backend/framework/runtime"
 import { seededRandom } from "../../app/testkit/simulation/index.ts"
 
 const Charge = defineRequest<{ readonly cents: number }, never, number>()("test/Charge")

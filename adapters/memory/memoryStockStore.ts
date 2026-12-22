@@ -2,7 +2,7 @@ import { ok } from "@pure-fp-backend/framework"
 import type { Sku } from "../../core/brand.ts"
 import type { InventoryEvent, StockItem } from "../../core/inventory/index.ts"
 import { emptyStock, LoadStock, SaveStock } from "../../core/inventory/index.ts"
-import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
+import { combineHandlers, handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { versionedStore } from "./versionedStore.ts"
 
 export type MemoryStockStore = {

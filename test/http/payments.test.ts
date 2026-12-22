@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { handler } from "../../app/runtime/index.ts"
-import { createApp } from "../../app/http/index.ts"
+import { handler } from "@pure-fp-backend/framework/runtime"
+import { createApp } from "@pure-fp-backend/framework/http"
 import { SignalCheckout } from "../../core/checkout/index.ts"
 import { paymentRoutes } from "../../http/index.ts"
 import { json, lines, queuedSignals, setup } from "./fixtures.ts"

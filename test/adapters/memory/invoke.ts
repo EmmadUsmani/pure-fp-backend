@@ -1,5 +1,5 @@
 import { stepKey, type RequestDefinition } from "@pure-fp-backend/framework"
-import type { Handler, Handlers, HandlerContext } from "../../../app/runtime/handler.ts"
+import type { Handler, Handlers, HandlerContext } from "@pure-fp-backend/framework/runtime"
 
 export const fakeContext: HandlerContext = {
   workflowId: "wf",

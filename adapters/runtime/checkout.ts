@@ -1,8 +1,7 @@
 import { ok } from "@pure-fp-backend/framework"
 import type { OrderId } from "../../core/brand.ts"
 import { checkout, SignalCheckout, StartCheckout } from "../../core/checkout/index.ts"
-import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
-import type { WorkflowStore } from "../../app/runtime/workflowStore.ts"
+import { combineHandlers, handler, type Handlers, type WorkflowStore } from "@pure-fp-backend/framework/runtime"
 
 /** The one checkout instance an order ever has. */
 export const checkoutWorkflowId = (orderId: OrderId): string => `checkout:${orderId}`

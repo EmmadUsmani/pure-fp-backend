@@ -1,4 +1,4 @@
-import type { IdempotencyKey, RequestDefinition, Result } from "@pure-fp-backend/framework"
+import type { IdempotencyKey, RequestDefinition, Result } from "../core/index.ts"
 
 /** What the runtime tells an adapter about the step it is carrying out. */
 export type HandlerContext = {

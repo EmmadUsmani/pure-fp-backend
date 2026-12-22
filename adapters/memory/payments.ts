@@ -1,7 +1,7 @@
 import { err, ok, type IdempotencyKey } from "@pure-fp-backend/framework"
 import { ChargeId, type Cents, type OrderId } from "../../core/brand.ts"
 import { CapturePayment, RefundPayment, VoidAuthorization } from "../../core/payments/index.ts"
-import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
+import { combineHandlers, handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { captureCall, refundCall, voidCall } from "../payments/client.ts"
 
 export type MemoryCharge = {

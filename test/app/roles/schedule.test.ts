@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
 import { cleanupSchedule, schedules } from "../../../app/roles/index.ts"
-import { createScheduler } from "../../../app/runtime/index.ts"
+import { createScheduler } from "@pure-fp-backend/framework/runtime"
 
 describe("the cleanup schedule", () => {
   it("is the only schedule, daily at 03:00 UTC", () => {

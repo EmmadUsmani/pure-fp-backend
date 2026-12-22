@@ -1,4 +1,4 @@
-import { idFromKey } from "../../app/runtime/builtins.ts"
+import { idFromKey } from "@pure-fp-backend/framework/runtime"
 import { sql } from "drizzle-orm"
 import { query, type Tx } from "../../app/db/index.ts"
 import { outbox } from "./schema/index.ts"

@@ -15,7 +15,7 @@ import {
   type Result,
   type Unavailable,
   type Workflow,
-} from "@pure-fp-backend/framework"
+} from "../core/index.ts"
 import { Effect } from "effect"
 import { builtinHandlers } from "./builtins.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"

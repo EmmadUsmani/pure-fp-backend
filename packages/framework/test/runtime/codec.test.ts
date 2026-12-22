@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { aesGcmCodec, identityCodec } from "../../../app/runtime/codec.ts"
+import { aesGcmCodec, identityCodec } from "../../src/runtime/codec.ts"
 
 const base64 = /^[A-Za-z0-9+/]*={0,2}$/
 

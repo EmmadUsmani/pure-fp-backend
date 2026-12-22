@@ -1,4 +1,4 @@
-import { err, ok, type History, type Request, type Result, type Workflow } from "@pure-fp-backend/framework"
+import { err, ok, type History, type Request, type Result, type Workflow } from "../core/index.ts"
 import { Effect, type Tracer } from "effect"
 import { builtinHandlers } from "./builtins.ts"
 import { combineHandlers, type Handlers } from "./handler.ts"
@@ -81,7 +81,10 @@ const ephemeralEffect = <I, O>(workflow: Workflow<I, O>, input: I, options: Runt
 export const runEphemeral = <I, O>(workflow: Workflow<I, O>, input: I, options: RuntimeOptions): Promise<RunResult<O>> =>
   Effect.runPromise(ephemeralEffect(workflow, input, options))
 
-/** Internal: `runEphemeral` with a caller-supplied Effect tracer, so tests can capture spans. */
+/**
+ * `runEphemeral` with a caller-supplied Effect tracer, so tests can capture spans.
+ * @internal Stripped from the published declarations, so `effect` stays out of the public types.
+ */
 export const runEphemeralTraced = <I, O>(
   workflow: Workflow<I, O>,
   input: I,

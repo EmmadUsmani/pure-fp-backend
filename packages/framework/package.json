@@ -9,7 +9,9 @@
   },
   "exports": {
     ".": "./src/core/index.ts",
-    "./eslint": "./src/eslint.ts"
+    "./eslint": "./src/eslint.ts",
+    "./http": "./src/http/index.ts",
+    "./runtime": "./src/runtime/index.ts"
   },
   "publishConfig": {
     "exports": {
@@ -20,6 +22,14 @@
       "./eslint": {
         "types": "./dist/eslint.d.ts",
         "default": "./dist/eslint.js"
+      },
+      "./http": {
+        "types": "./dist/http/index.d.ts",
+        "default": "./dist/http/index.js"
+      },
+      "./runtime": {
+        "types": "./dist/runtime/index.d.ts",
+        "default": "./dist/runtime/index.js"
       }
     }
   },
@@ -30,6 +40,10 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "effect": "4.2.1"
   },
   "peerDependencies": {
     "eslint": ">=10",

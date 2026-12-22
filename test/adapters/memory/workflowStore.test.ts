@@ -1,7 +1,7 @@
 import { ok, type HistoryEntry } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
-import { aesGcmCodec } from "../../../app/runtime/codec.ts"
+import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
 
 // What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only the memory store has.
 

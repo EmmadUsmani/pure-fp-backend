@@ -1,8 +1,8 @@
 import { Consumer, ProduceAcks, Producer, stringDeserializers, stringSerializers, type Message, type MessagesStream } from "@platformatic/kafka"
 import type { Result, Workflow } from "@pure-fp-backend/framework"
 import { eventIdHeader } from "../../adapters/kafka/index.ts"
-import type { StandardSchemaV1 } from "../http/index.ts"
-import type { RuntimeOptions } from "../runtime/index.ts"
+import type { StandardSchemaV1 } from "@pure-fp-backend/framework/http"
+import type { RuntimeOptions } from "@pure-fp-backend/framework/runtime"
 import { defaultMaxAttempts, handleMessage, type MessageOutcome } from "./consume.ts"
 
 export type KafkaConsumerOptions<Message, Input, Output extends Result<unknown, unknown>> = {

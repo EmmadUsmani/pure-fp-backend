@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import { NodeHttpServer } from "@effect/platform-node"
-import { err, ok, type Result } from "@pure-fp-backend/framework"
+import { err, ok, type Result } from "../core/index.ts"
 import { Effect, Exit, Layer, Context, Scope } from "effect"
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 import type { Reply, Route, RouteInput, RuntimeConfig } from "./route.ts"

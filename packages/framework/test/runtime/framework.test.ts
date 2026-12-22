@@ -10,9 +10,9 @@ import {
   ok,
   sleepUntil,
   type Request,
-} from "@pure-fp-backend/framework"
+} from "../../src/core/index.ts"
 import { describe, expect, it } from "vitest"
-import { combineHandlers, handler, runEphemeral, type HandlerContext } from "../../../app/runtime/index.ts"
+import { combineHandlers, handler, runEphemeral, type HandlerContext } from "../../src/runtime/index.ts"
 
 const Wait = defineRequest<{ readonly millis: number; readonly label: string }, never, string>()("test/Wait")
 const Echo = defineRequest<{ readonly label: string }, never, string>()("test/Echo")

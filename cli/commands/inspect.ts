@@ -1,4 +1,4 @@
-import type { WorkflowInstance } from "../../app/runtime/index.ts"
+import type { WorkflowInstance } from "@pure-fp-backend/framework/runtime"
 import { fail, type CliContext, type ExitCode, type OutputOptions } from "../context.ts"
 import {
   compact,

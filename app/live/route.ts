@@ -1,4 +1,4 @@
-import { socketRoute, type SocketRoute } from "../http/index.ts"
+import { socketRoute, type SocketRoute } from "@pure-fp-backend/framework/http"
 import type { LiveHub } from "./hub.ts"
 
 /** `GET /orders/live`: upgrades to a WebSocket served by the hub. */

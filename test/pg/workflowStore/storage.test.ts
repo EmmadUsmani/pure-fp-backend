@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { pgWorkflowStore } from "../../../adapters/pg/index.ts"
 import { history, signals } from "../../../adapters/pg/schema/index.ts"
 import { query } from "../../../app/db/index.ts"
-import { aesGcmCodec } from "../../../app/runtime/codec.ts"
+import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
 import { useWorkflowDatabase } from "./support.ts"
 
 // What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only Postgres has.

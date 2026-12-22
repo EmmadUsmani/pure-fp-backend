@@ -1,4 +1,4 @@
-import type { History, HistoryEntry, Request, Result } from "@pure-fp-backend/framework"
+import type { History, HistoryEntry, Request, Result } from "../core/index.ts"
 
 export type InstanceStatus = "running" | "waiting" | "completed" | "failed"
 

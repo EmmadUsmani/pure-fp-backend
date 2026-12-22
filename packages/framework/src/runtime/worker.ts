@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { Workflow } from "@pure-fp-backend/framework"
+import type { Workflow } from "../core/index.ts"
 import { Effect } from "effect"
 import { createAdvance, replayEveryStepByDefault, type Advanced } from "./advance.ts"
 import type { Handlers } from "./handler.ts"

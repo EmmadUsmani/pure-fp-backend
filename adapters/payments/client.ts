@@ -1,7 +1,7 @@
 import type { IdempotencyKey, PayloadOf } from "@pure-fp-backend/framework"
 import type { Cents, ChargeId, OrderId } from "../../core/brand.ts"
 import type { CapturePayment, RefundPayment, VoidAuthorization } from "../../core/payments/index.ts"
-import type { HandlerContext } from "../../app/runtime/handler.ts"
+import type { HandlerContext } from "@pure-fp-backend/framework/runtime"
 
 /**
  * What our requests become on the wire to the payment provider. The provider is an external system: the only thing

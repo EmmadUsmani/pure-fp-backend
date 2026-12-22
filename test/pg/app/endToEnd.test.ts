@@ -7,7 +7,7 @@ import { CapturePayment } from "../../../core/payments/index.ts"
 import { createDurableWorker, pgBackend } from "../../../app/roles/index.ts"
 import { chargeRows, databaseUrl, startPgApp, useAppDatabase } from "./support.ts"
 import { orderRows } from "../adapters/support.ts"
-import type { WorkflowStore } from "../../../app/runtime/index.ts"
+import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
 
 const database = useAppDatabase()
 

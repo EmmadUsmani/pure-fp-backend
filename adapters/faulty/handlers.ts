@@ -1,5 +1,5 @@
 import { err } from "@pure-fp-backend/framework"
-import type { Handler, Handlers } from "../../app/runtime/handler.ts"
+import type { Handler, Handlers } from "@pure-fp-backend/framework/runtime"
 import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
 
 type AnyHandler = Handler<unknown, unknown, unknown>

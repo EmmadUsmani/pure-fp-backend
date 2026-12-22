@@ -1,7 +1,7 @@
 import type { Workflow } from "@pure-fp-backend/framework"
 import { checkout } from "../../core/checkout/index.ts"
 import { cleanupProcessedRequests } from "../../core/maintenance/index.ts"
-import { defineSchedule } from "../runtime/index.ts"
+import { defineSchedule } from "@pure-fp-backend/framework/runtime"
 
 /** Every workflow a worker runs. */
 export const durableWorkflows: readonly Workflow[] = [checkout, cleanupProcessedRequests]

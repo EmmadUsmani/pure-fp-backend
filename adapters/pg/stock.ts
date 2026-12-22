@@ -1,6 +1,6 @@
 import { err, ok } from "@pure-fp-backend/framework"
 import { and, eq, notInArray, sql } from "drizzle-orm"
-import { combineHandlers, type Handlers } from "../../app/runtime/handler.ts"
+import { combineHandlers, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { dbHandler, query, type Database, type Tx } from "../../app/db/index.ts"
 import type { Sku } from "../../core/brand.ts"
 import { emptyStock, LoadStock, SaveStock } from "../../core/inventory/index.ts"

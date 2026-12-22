@@ -1,6 +1,6 @@
 import { ok } from "@pure-fp-backend/framework"
 import { cleanupProcessedRequests, type Database } from "../../app/db/index.ts"
-import { handler, type Handlers } from "../../app/runtime/handler.ts"
+import { handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { CleanupProcessedRequests } from "../../core/maintenance/index.ts"
 
 /** Deletes the request-dedup rows older than the cutoff. Repeating it deletes nothing more, so it needs no dedup of its own. */

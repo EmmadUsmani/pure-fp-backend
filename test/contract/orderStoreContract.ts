@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import type { Handlers } from "../../app/runtime/handler.ts"
+import type { Handlers } from "@pure-fp-backend/framework/runtime"
 import { LoadOrder, SaveOrder, type Order, type OrderEvent } from "../../core/orders/index.ts"
 import {
   cancelledFromPending,

@@ -11,6 +11,8 @@ export {
   type SchedulerOptions,
   type Tick,
 } from "./scheduler.ts"
+export { builtinHandlers, idFromKey } from "./builtins.ts"
+export { workflowRegistry, type WorkflowRegistry } from "./registry.ts"
 export { aesGcmCodec, identityCodec, type PayloadCodec } from "./codec.ts"
 export type {
   HistoryConflict,

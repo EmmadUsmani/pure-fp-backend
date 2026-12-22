@@ -1,7 +1,7 @@
 import { defineRequest, ok, type IdempotencyKey, type Result } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { dbHandler, processedRequests, query, type Database, type Tx } from "../../../app/db/index.ts"
-import type { HandlerContext } from "../../../app/runtime/index.ts"
+import type { HandlerContext } from "@pure-fp-backend/framework/runtime"
 
 const Ping = defineRequest<{ readonly n: number }, never, number>()("DbHandlerUnitPing")
 

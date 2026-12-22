@@ -1,4 +1,4 @@
-import type { Workflow } from "@pure-fp-backend/framework"
+import type { Workflow } from "../core/index.ts"
 import { Cron, Result } from "effect"
 import { pollingLoop } from "./pollingLoop.ts"
 import type { WorkflowStore } from "./workflowStore.ts"

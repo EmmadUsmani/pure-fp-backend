@@ -23,7 +23,7 @@ import {
   type Handlers,
   type WorkerOptions,
   type WorkflowStore,
-} from "../../../app/runtime/index.ts"
+} from "@pure-fp-backend/framework/runtime"
 
 export type MakeStore = () => WorkflowStore
 

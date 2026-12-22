@@ -1,5 +1,5 @@
 export { createApp, type App, type AppOptions, type ListeningServer } from "./createApp.ts"
-export { route, type Method, type Reply, type Route, type RouteDefinition, type RouteInput } from "./route.ts"
+export { route, type Method, type RuntimeConfig, type Reply, type Route, type RouteDefinition, type RouteInput } from "./route.ts"
 export type {
   StandardSchemaV1,
   StandardSchemaV1Issue,

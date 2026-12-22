@@ -5,7 +5,7 @@ import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore, pgWorkflo
 import { createDatabase, type Database } from "../db/index.ts"
 import type { OrderEventSource } from "../live/index.ts"
 import type { EventBus } from "../relay/index.ts"
-import { combineHandlers, type Handlers, type WorkflowStore } from "../runtime/index.ts"
+import { combineHandlers, type Handlers, type WorkflowStore } from "@pure-fp-backend/framework/runtime"
 import type { AppConfig } from "./config.ts"
 
 /** Where the application's outbox lives, for the relay: only a database-backed application has one. */

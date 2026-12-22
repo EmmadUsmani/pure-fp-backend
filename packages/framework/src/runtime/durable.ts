@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { Now, ok, type Workflow } from "@pure-fp-backend/framework"
+import { Now, ok, type Workflow } from "../core/index.ts"
 import { Effect, type Tracer } from "effect"
 import { createAdvance, replayEveryStepByDefault, type Advance } from "./advance.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
@@ -88,6 +88,9 @@ const createRuntime = (options: DurableRuntimeOptions, tracer: Tracer.Tracer | u
 /** See `DurableRuntime`. Effect runs the interpreter inside; none of it appears in this signature. */
 export const createDurableRuntime = (options: DurableRuntimeOptions): DurableRuntime => createRuntime(options, undefined)
 
-/** Internal: `createDurableRuntime` with a caller-supplied Effect tracer, so tests can capture spans. */
+/**
+ * `createDurableRuntime` with a caller-supplied Effect tracer, so tests can capture spans.
+ * @internal Stripped from the published declarations, so `effect` stays out of the public types.
+ */
 export const createDurableRuntimeTraced = (options: DurableRuntimeOptions, tracer: Tracer.Tracer): DurableRuntime =>
   createRuntime(options, tracer)

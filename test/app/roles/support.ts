@@ -1,4 +1,4 @@
-import type { App } from "../../../app/http/index.ts"
+import type { App } from "@pure-fp-backend/framework/http"
 import { parseConfig } from "../../../app/roles/index.ts"
 import type { Order } from "../../../core/orders/index.ts"
 

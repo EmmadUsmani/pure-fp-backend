@@ -12,7 +12,7 @@ import {
   type Request,
   type Result,
   type Unavailable,
-} from "@pure-fp-backend/framework"
+} from "../core/index.ts"
 import { Cause, Clock, Effect, Schedule } from "effect"
 import type { Handler, HandlerContext, Handlers } from "./handler.ts"
 import { policyFor, type RetryPolicies, type RetryPolicy } from "./policy.ts"

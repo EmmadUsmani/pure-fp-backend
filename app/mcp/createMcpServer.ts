@@ -1,6 +1,6 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from "@modelcontextprotocol/sdk/types.js"
-import type { Handlers, RetryPolicies } from "../runtime/index.ts"
+import type { Handlers, RetryPolicies } from "@pure-fp-backend/framework/runtime"
 import { bearerTokenAuthorizer, type Authorizer, type McpCallContext } from "./authorize.ts"
 import { idempotencyKeyArgument, jsonReply, maxIdempotencyKeyLength, type McpReply, type Tool } from "./tool.ts"
 

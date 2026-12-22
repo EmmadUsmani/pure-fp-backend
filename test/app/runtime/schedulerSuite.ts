@@ -7,7 +7,7 @@ import {
   handler,
   type SchedulerOptions,
   type WorkflowStore,
-} from "../../../app/runtime/index.ts"
+} from "@pure-fp-backend/framework/runtime"
 import type { MakeStore } from "./workerSuite.ts"
 
 const Report = defineRequest<{ readonly day: string }, never, string>()("test/Report")
