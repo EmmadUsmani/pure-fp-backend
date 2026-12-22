@@ -20,14 +20,30 @@ export type MemoryPaymentProvider = {
   refunds(): readonly ChargeId[]
 }
 
+export type MemoryPaymentOptions = {
+  /**
+   * Approve an authorization the provider was never told about (a webhook can name any id), unless its id starts with
+   * `decline` or it was declined or voided. Without it only authorizations made by `authorize` can be captured.
+   */
+  readonly approveUnknown?: boolean
+}
+
 /**
  * A fake payment provider. A capture repeated with the same idempotency key returns the first charge and charges
  * nothing more; voiding an authorization refunds every charge made against it, once.
  */
-export const memoryPaymentProvider = (): MemoryPaymentProvider => {
+export const memoryPaymentProvider = ({ approveUnknown = false }: MemoryPaymentOptions = {}): MemoryPaymentProvider => {
   const authorizations = new Map<string, { readonly orderId: OrderId; declined: boolean }>()
   const charges = new Map<IdempotencyKey, MemoryCharge>()
   const refunded = new Set<ChargeId>()
+
+  const voided = new Set<string>()
+
+  const isDeclined = (authorizationId: string): boolean => {
+    if (voided.has(authorizationId)) return true
+    const authorization = authorizations.get(authorizationId)
+    return authorization === undefined ? !approveUnknown || authorizationId.startsWith("decline") : authorization.declined
+  }
 
   const newChargeId = (): ChargeId => {
     const chargeId = ChargeId(`charge-${charges.size + 1}`)
@@ -40,7 +56,7 @@ export const memoryPaymentProvider = (): MemoryPaymentProvider => {
       handler(CapturePayment, async ({ authorizationId, amountCents }, { idempotencyKey }) => {
         const earlier = charges.get(idempotencyKey)
         if (earlier !== undefined) return ok({ chargeId: earlier.chargeId })
-        if (authorizations.get(authorizationId)?.declined !== false) return err({ tag: "PaymentDeclined" })
+        if (isDeclined(authorizationId)) return err({ tag: "PaymentDeclined" })
         const charge = { chargeId: newChargeId(), authorizationId, amountCents, idempotencyKey }
         charges.set(idempotencyKey, charge)
         return ok({ chargeId: charge.chargeId })
@@ -50,6 +66,7 @@ export const memoryPaymentProvider = (): MemoryPaymentProvider => {
         return ok(undefined)
       }),
       handler(VoidAuthorization, async ({ authorizationId }) => {
+        voided.add(authorizationId)
         const authorization = authorizations.get(authorizationId)
         if (authorization !== undefined) authorization.declined = true
         charges.forEach((charge) => {

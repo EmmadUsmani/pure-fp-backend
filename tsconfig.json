@@ -1,10 +1,14 @@
 {
   "compilerOptions": {
     "target": "ES2024",
-    "lib": ["ES2024"],
+    "lib": [
+      "ES2024"
+    ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -14,7 +18,18 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true
   },
-  "include": ["core", "app", "adapters", "http", "relay", "models", "test", "scripts", "*.ts"]
+  "include": [
+    "core",
+    "app",
+    "adapters",
+    "http",
+    "relay",
+    "models",
+    "test",
+    "scripts",
+    "*.ts"
+  ]
 }

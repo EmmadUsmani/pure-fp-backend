@@ -78,12 +78,19 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/*.js", "**/*.cjs"],
+    files: ["**/*.js", "**/*.cjs", "**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
     files: ["**/*.cjs"],
     languageOptions: { globals: { module: "writable" } },
+  },
+  {
+    // Standalone Node scripts (scripts/*.mjs), outside the TypeScript project.
+    files: ["**/*.mjs"],
+    languageOptions: {
+      globals: { URL: "readonly", console: "readonly", fetch: "readonly", process: "readonly", setTimeout: "readonly" },
+    },
   },
 
   {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
 import { pgOrderStore, pgStockStore } from "../../../adapters/pg/index.ts"
+import { checkoutHandlers } from "../../../adapters/runtime/index.ts"
 import { outboxEventId } from "../../../adapters/pg/outboxWriter.ts"
 import { processedRequests, query } from "../../../app/db/index.ts"
 import { combineHandlers, runEphemeral } from "../../../app/runtime/index.ts"
@@ -9,7 +11,7 @@ import { orderRows, outboxRows } from "./support.ts"
 import { useDatabase } from "../support.ts"
 
 const database = useDatabase()
-const handlers = combineHandlers(pgOrderStore(database), pgStockStore(database))
+const handlers = combineHandlers(pgOrderStore(database), pgStockStore(database), checkoutHandlers(memoryWorkflowStore()))
 
 describe("placeOrder and cancelOrder against the Postgres adapters", () => {
   it("places and cancels an order, leaving its row and its events in the outbox", async () => {

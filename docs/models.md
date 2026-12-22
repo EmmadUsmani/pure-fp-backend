@@ -108,3 +108,60 @@ As a check on the model itself, a consumer that skips the dedup applies an event
 - One relay at a time. Concurrent relays never hold the same row (`FOR UPDATE SKIP LOCKED`), but their batches interleave, so ordering across relays is not checked and is not promised: run one relay per outbox when the order of an aggregate's events matters.
 - Order assumes the outbox rows of one aggregate are written in the order of their events, which the writer's optimistic concurrency provides.
 - The bus is a single log with one consumer; a consumer that crashes between applying and recording an event is not modelled.
+
+## Worker leases (`models/worker.tla.ts`)
+
+The durable worker protocol, as an abstract model: it does not import the worker, it mirrors the steps `runOnce` and `advance` take against the workflow store. One workflow instance with three steps, two workers (`W1`, `W2`), leases that run out, process crashes, and an external system that records each step's effect.
+
+State:
+
+- The store: the history (the step each entry records), the status (`running` or `completed`) and the lease (its owner and the ticks it has left; 0 means it has run out).
+- Each worker's local view: its mode (`off`, `run` while it advances the instance, `stop` once the advance ended), the history length it has cached for sticky execution, and whether the effect of its current step ran but is not yet recorded.
+- The external system: for each step, how many times its effect was attempted and how many times it took effect. It deduplicates by the step's idempotency key, as provider keys and `processed_requests` do, so a re-run of a step is a no-op there.
+- Budgets: ticks that run out a lease under a worker that is still advancing, and crashes.
+
+Time is the lease's remaining ticks rather than a clock value, which keeps the state space finite. A claim, a renewal and an expiry read it the way they read `lease_until <= now`.
+
+Actions (each takes a worker, except `tick`):
+
+- `claim` succeeds only when the instance is running and its lease is free or has run out. The worker owns the lease and caches the history's current length.
+- `performStep` runs the effect of the step the worker stands at. It does not look at the lease again, so a worker whose lease ran out or was taken over can still run it.
+- `appendResult` records the result with a compare-and-set: the store appends only if the history still has the length the worker cached. Otherwise the worker drops its cache and its advance ends.
+- `complete` marks the instance completed once all three steps are recorded.
+- `renew` extends the lease if the store still names this worker as the owner, as `renew` does (it checks the owner, not the expiry); otherwise the worker learns it lost the lease and stops.
+- `release` gives the lease back after a stop or a completion; the store clears it only if the worker still owns it.
+- `crash` drops everything the worker held in memory and keeps the store, at most twice per run.
+- `tick` lets a tick pass. While a live worker owns the lease, a tick spends a small budget (three), so a lease can run out under a worker that is still advancing. When no live worker owns it, time passes freely, so a crashed worker's lease always runs out.
+
+Invariants:
+
+- `historyHasNoGapsOrDuplicates`: the history is step 0, 1, 2 in order, each once, whoever appended.
+- `effectsAppliedOnce`: in the external system, each step's effect took effect at most once. The raw attempt count can exceed one: a crash after the effect but before the append, or a second worker that claimed an expired lease, runs the step again, and only the key's deduplication keeps it to one effect.
+- `recordedMeansApplied`: a step in the history has its effect applied, because the effect runs before the record.
+- `completedMeansAllSteps`: a completed instance has all three steps recorded and applied exactly once.
+
+`instanceCompletes` is a liveness property: the instance eventually completes, with `claim`, `performStep`, `appendResult`, `complete`, `release` and `tick` fair, and crashes and slow ticks bounded. Removing the fairness of `appendResult` makes it fail, so the property is not vacuous.
+
+The model has 30,105 distinct states and checks in about 30 seconds.
+
+### Why the lease alone does not keep the history right
+
+There is no invariant that only the lease holder appends, because it does not hold. A worker advances without looking at its lease between steps, and the renewal timer only learns about a lost lease when it fires. A worker whose lease ran out in the middle of a step can still append. Adding a counter for appends made without a live lease, as a check on the model, finds one in five steps: `claim("W1")`, `performStep("W1")`, two `tick`s (the lease has 0 ticks left), `appendResult("W1")`, even though nobody took the lease over.
+
+The lease keeps workers off each other's instances most of the time. It is the compare-and-set on the history length that makes a late or concurrent append safe.
+
+### What the negative controls showed
+
+Each control changes the model, runs it and is then reverted.
+
+- No compare-and-set on `appendResult` (the append always succeeds) violates `historyHasNoGapsOrDuplicates` in eight steps: `claim("W1")`, `performStep("W1")`, two `tick`s, `claim("W2")` (the lease ran out), `performStep("W2")`, `appendResult("W1")`, `appendResult("W2")`. Both workers cached length 0, both appended step 0, and the history is `<<0, 0>>`. With the compare-and-set, the second append finds the history at length 1 and the worker stops.
+- No deduplication in the external system (every attempt takes effect) violates `effectsAppliedOnce` in six steps: the same sequence up to `performStep("W2")`, after which step 0 has two attempts and two effects. This is the property that fails: the double effect happens before any append, so only the key's deduplication prevents it.
+- Asserting that each step is attempted at most once violates in the same six steps, with two attempts and one effect. This shows the raw attempts do exceed one in the unmodified model, and the deduplicated count does not.
+- Asserting that only the lease holder appends fails in five steps, as above.
+
+### Bounds
+
+- One instance, three steps, two workers. A step's effect and its record are separate actions, so a crash between them is explored; a crash during the effect itself is the same as one before it.
+- The workflow has no waits, signals or children, so a worker never parks an instance: it runs the three steps and completes. Parking and wake-ups are not modelled.
+- Lease expiry is the adversary: at most three ticks run out under a worker that is still advancing, and a lease lasts two ticks, so a lease can run out at most once or twice under a live worker. Larger values were not explored.
+- Fairness assumes a worker that is advancing is not paused forever, and that renewals happen when the timer fires; `renew` is deliberately not fair, so a worker that never renews is covered.

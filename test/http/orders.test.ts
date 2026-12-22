@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { memoryOrderStore, memoryStockStore } from "../../adapters/memory/index.ts"
 import { createApp } from "../../app/http/index.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/index.ts"
 import { LoadOrder, SaveOrder } from "../../core/orders/index.ts"
@@ -7,27 +6,7 @@ import { err, ok } from "../../core/result.ts"
 import { orderRoutes } from "../../http/index.ts"
 import { invoke } from "../adapters/memory/invoke.ts"
 import { shipped } from "../core/orders/fixtures.ts"
-
-const setup = () => {
-  const orders = memoryOrderStore()
-  const app = createApp(orderRoutes, { handlers: combineHandlers(orders.handlers, memoryStockStore().handlers) })
-  const send = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
-    app.fetch(
-      new Request(`http://localhost${path}`, {
-        method,
-        headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      }),
-    )
-  return { app, orders, send }
-}
-
-const lines = [
-  { sku: "sku-a", quantity: 2, unitPriceCents: 500 },
-  { sku: "sku-b", quantity: 1, unitPriceCents: 250 },
-]
-
-const json = async (response: Response) => (await response.json()) as { readonly id: string; readonly status: string }
+import { json, lines, queuedSignals, setup } from "./fixtures.ts"
 
 describe("order routes", () => {
   it("places, reads, cancels and reads an order", async () => {
@@ -47,6 +26,35 @@ describe("order routes", () => {
     expect(await cancelled.json()).toMatchObject({ id: order.id, status: "cancelled", reason: "customer" })
 
     expect(await json(await send("GET", `/orders/${order.id}`))).toMatchObject({ status: "cancelled" })
+  })
+
+  it("starts the durable checkout of a placed order, once, under a name derived from the order", async () => {
+    const { send, workflows } = setup()
+    const order = await json(await send("POST", "/orders", { lines }))
+    expect(await workflows.load(`checkout:${order.id}`)).toMatchObject({
+      instance: { name: "checkout", status: "running", input: { orderId: order.id } },
+      history: [],
+    })
+  })
+
+  it("starts no checkout for an order the domain refuses", async () => {
+    const { send, workflows } = setup()
+    await send("POST", "/orders", { lines: [] })
+    expect(await workflows.claim("probe", 0, 1_000, 10)).toEqual([])
+  })
+
+  it("tells the checkout when the order is cancelled", async () => {
+    const { send, workflows } = setup()
+    const order = await json(await send("POST", "/orders", { lines }))
+    await send("POST", `/orders/${order.id}/cancel`, { reason: "customer" })
+    expect(queuedSignals(workflows, `checkout:${order.id}`)).toEqual([{ signal: "order.cancelled", payload: {} }])
+  })
+
+  it("does not signal the checkout of an order that cannot be cancelled", async () => {
+    const { orders, send, workflows } = setup()
+    await invoke(orders.handlers, SaveOrder, { order: shipped, expectedVersion: 0, events: [] })
+    await send("POST", `/orders/${shipped.id}/cancel`, { reason: "customer" })
+    expect(queuedSignals(workflows, `checkout:${shipped.id}`)).toEqual([])
   })
 
   it("cancelling twice is idempotent", async () => {

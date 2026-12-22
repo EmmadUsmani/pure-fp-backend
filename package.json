@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node main.ts",
+    "demo": "node scripts/demo-crash-resume.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint .",

@@ -1,3 +1,21 @@
+# `docker compose up -d db` is all the Postgres tests need. `docker compose up --build` runs the whole
+# application: a database, a one-shot migration, then one container per role.
+# The host ports can be overridden: PFB_DB_PORT (default 55432) and PFB_WEB_PORT (default 3000).
+
+x-app: &app
+  build: .
+  image: pfb-app:local
+  environment:
+    DATABASE_URL: postgres://pfb:pfb@db:5432/pfb
+    PORT: "3000"
+
+x-after-migration: &after-migration
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
 services:
   db:
     image: postgres:17
@@ -6,7 +24,7 @@ services:
       POSTGRES_PASSWORD: pfb
       POSTGRES_DB: pfb
     ports:
-      - "55432:5432"
+      - "${PFB_DB_PORT:-55432}:5432"
     volumes:
       - pfb-pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +32,31 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  migrate:
+    <<: *app
+    command: ["pnpm", "db:migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: [*app, *after-migration]
+    command: ["node", "main.ts", "--role=web"]
+    ports:
+      - "${PFB_WEB_PORT:-3000}:3000"
+
+  worker:
+    <<: [*app, *after-migration]
+    command: ["node", "main.ts", "--role=worker"]
+
+  relay:
+    <<: [*app, *after-migration]
+    command: ["node", "main.ts", "--role=relay"]
+
+  scheduler:
+    <<: [*app, *after-migration]
+    command: ["node", "main.ts", "--role=scheduler"]
 
 volumes:
   pfb-pgdata:
