@@ -18,7 +18,9 @@
     "db:migrate": "node app/db/migrateCli.ts",
     "test:pg": "vitest run --config vitest.pg.config.ts",
     "tla": "for model in models/*.tla.ts; do tla \"$model\" -noGenerateSpecTE || exit 1; done",
-    "check": "pnpm typecheck && pnpm lint && pnpm check:deps && pnpm test && pnpm tla"
+    "check": "pnpm typecheck && pnpm lint && pnpm check:deps && pnpm test && pnpm tla",
+    "workflow:inspect": "node cli/main.ts workflow:inspect",
+    "workflow:replay": "node cli/main.ts workflow:replay"
   },
   "volta": {
     "node": "26.15.1",
