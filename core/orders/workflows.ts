@@ -1,5 +1,6 @@
 import { OrderId } from "../brand.ts"
 import type { InvalidValue } from "../brand.ts"
+import { SignalCheckout, StartCheckout } from "../checkout/requests.ts"
 import { err, ok, type Result } from "../result.ts"
 import { call, defineWorkflow, NewId, type Request, type Unavailable } from "../workflow/index.ts"
 import { decide } from "./decide.ts"
@@ -50,7 +51,10 @@ export const placeOrder = defineWorkflow(
     if (!generated.ok) return generated
     const orderId = OrderId(generated.value)
     if (!orderId.ok) return orderId
-    return yield* handleOrderCommand(orderId.value, { type: "PlaceOrder", orderId: orderId.value, lines: input.lines })
+    const placed = yield* handleOrderCommand(orderId.value, { type: "PlaceOrder", orderId: orderId.value, lines: input.lines })
+    if (!placed.ok) return placed
+    const started = yield* call(StartCheckout.make({ orderId: orderId.value }))
+    return started.ok ? placed : started
   },
 )
 
@@ -69,6 +73,14 @@ export const getOrder = defineWorkflow(
 
 export const cancelOrder = defineWorkflow(
   { name: "orders.cancel" },
-  (input: { readonly orderId: OrderId; readonly reason: CancelReason }) =>
-    handleOrderCommand(input.orderId, { type: "CancelOrder", reason: input.reason }),
+  function* (input: { readonly orderId: OrderId; readonly reason: CancelReason }): Generator<
+    Request,
+    CommandResult,
+    unknown
+  > {
+    const cancelled = yield* handleOrderCommand(input.orderId, { type: "CancelOrder", reason: input.reason })
+    if (!cancelled.ok) return cancelled
+    const signalled = yield* call(SignalCheckout.make({ orderId: input.orderId, signal: "order.cancelled", payload: {} }))
+    return signalled.ok ? cancelled : signalled
+  },
 )
