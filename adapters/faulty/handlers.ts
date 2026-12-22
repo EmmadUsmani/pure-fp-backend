@@ -1,4 +1,4 @@
-import { err } from "../../core/result.ts"
+import { err } from "@pure-fp-backend/framework"
 import type { Handler, Handlers } from "../../app/runtime/handler.ts"
 import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
 

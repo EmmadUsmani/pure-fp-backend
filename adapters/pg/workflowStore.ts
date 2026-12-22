@@ -1,8 +1,7 @@
+import { err, ok, type HistoryEntry, type Request } from "@pure-fp-backend/framework"
 import { and, asc, eq, getTableColumns, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
 import { identityCodec, type PayloadCodec } from "../../app/runtime/codec.ts"
 import { query, type Database, type Tx } from "../../app/db/index.ts"
-import { err, ok } from "../../core/result.ts"
-import type { HistoryEntry, Request } from "../../core/workflow/index.ts"
 import type { NewInstance, QueuedSignal, WorkflowInstance, WorkflowStore } from "../../app/runtime/workflowStore.ts"
 import { history, instances, schedules, signals } from "./schema/index.ts"
 

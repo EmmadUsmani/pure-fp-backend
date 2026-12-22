@@ -1,3 +1,4 @@
+import { stepKey, type PayloadOf, type RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { pgMaintenance, pgPaymentProvider } from "../../../adapters/pg/index.ts"
 import { processedRequests, query, createDatabase } from "../../../app/db/index.ts"
@@ -5,7 +6,6 @@ import type { Handler, HandlerContext } from "../../../app/runtime/handler.ts"
 import type { ReservedHold } from "../../../core/inventory/index.ts"
 import { CleanupProcessedRequests } from "../../../core/maintenance/index.ts"
 import { CapturePayment, RefundPayment, VoidAuthorization } from "../../../core/payments/index.ts"
-import { stepKey, type PayloadOf, type RequestDefinition } from "../../../core/workflow/index.ts"
 import { cents, chargeId, o1 } from "../../core/orders/fixtures.ts"
 import { chargeRows, databaseUrl, useAppDatabase } from "./support.ts"
 

@@ -1,7 +1,7 @@
 import * as fc from "fast-check"
+import { ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { orderFromRow, orderToRow, type OrderRow } from "../../../../adapters/pg/mappers/index.ts"
-import { ok } from "../../../../core/result.ts"
 import {
   cancelledFromPending,
   cancelledFromReserved,

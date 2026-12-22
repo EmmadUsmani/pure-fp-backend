@@ -1,10 +1,10 @@
+import { replay, type PayloadOf } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { memoryPaymentProvider } from "../../../adapters/memory/index.ts"
 import type { Handler } from "../../../app/runtime/handler.ts"
 import { OrderId } from "../../../core/brand.ts"
 import { checkout } from "../../../core/checkout/index.ts"
 import { CapturePayment } from "../../../core/payments/index.ts"
-import { replay, type PayloadOf } from "../../../core/workflow/index.ts"
 import { captureSteps, contextOf, loadHistoryFixture } from "../../fixtures/history.ts"
 
 /**

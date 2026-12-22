@@ -1,9 +1,9 @@
+import type { Result } from "@pure-fp-backend/framework"
 import { Effect, Exit, Option, PubSub, Queue, RcMap, Ref, Scope, Stream } from "effect"
 import { Socket } from "effect/socket"
 import type { OrderId } from "../../core/brand.ts"
 import type { OrderSnapshot } from "../../core/live/index.ts"
 import type { CancelReason } from "../../core/orders/index.ts"
-import type { Result } from "../../core/result.ts"
 import type { OrderEventSource, VersionedOrderEvent } from "./orderEventSource.ts"
 import { emptySession, stepSession, type Input, type Task } from "./session.ts"
 

@@ -1,7 +1,7 @@
+import { defineRequest } from "@pure-fp-backend/framework"
 import type { Cents, ChargeId, OrderId } from "../brand.ts"
 import type { ReservedHold } from "../inventory/index.ts"
 import type { NonEmptyArray } from "../orders/index.ts"
-import { defineRequest } from "../workflow/index.ts"
 
 export type PaymentDeclined = { readonly tag: "PaymentDeclined" }
 

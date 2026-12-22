@@ -8,13 +8,13 @@ Replay, model checking and fakes all depend on workflows being deterministic and
 
 ### `core/` imports nothing outside `core/`
 
-[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has a rule named `core-is-pure`: a file under `core/` may import only other files under `core/`. No library, no `app/`, no `adapters/`. `core/` also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
+[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has two purity rules. `framework-core-is-pure`: a file under the framework package's `src/core/` may import only other files under it. `app-core-is-pure`: a file under the app's `core/` may import only other files under `core/` and the framework's pure entry point (`@pure-fp-backend/framework`). No library, no `app/`, no `adapters/`. `core/` also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
 
 The layering that follows: `core/` is the vocabulary (types, decisions, workflows, `replay`), `app/` is the interpreter and the services, `adapters/` implements ports. Dependencies point inward.
 
 ### Lint rules for `core/**/*.ts`
 
-[`eslint.config.js`](../../eslint.config.js) applies these to everything under `core/`:
+[`eslint.config.js`](../../eslint.config.js) applies these to everything under `core/` and the framework's `src/core/`. The rules live in the framework's lint preset ([`purityRules`](../../packages/framework/src/eslint.ts), exported as `@pure-fp-backend/framework/eslint`), so another project can apply them to its own core:
 
 | Rule | Bans | Why |
 |---|---|---|
@@ -24,7 +24,7 @@ The layering that follows: `core/` is the vocabulary (types, decisions, workflow
 | `functional/immutable-data` | mutation of objects and arrays | a pure function does not change its arguments |
 | `functional/no-let` | `let` | no reassignable locals |
 
-Two narrow exceptions are written into the config. [`core/assertNever.ts`](../../core/assertNever.ts) may `throw`, because it marks code that must be unreachable after an exhaustive `switch`. And `core/workflow/replay*.ts` may use `let`, because `replay` is a loop over a generator and a local counter is the clear way to write it ([generator purity](../concepts/generator-purity.md)).
+Two narrow exceptions are written into the config. [`packages/framework/src/core/assertNever.ts`](../../packages/framework/src/core/assertNever.ts) may `throw`, because it marks code that must be unreachable after an exhaustive `switch`. And `packages/framework/src/core/workflow/replay*.ts` may use `let`, because `replay` is a loop over a generator and a local counter is the clear way to write it ([generator purity](../concepts/generator-purity.md)).
 
 The error message on each rule names the fix: *"core/ must be deterministic: `Date.now` reads the clock. Yield a `Now` request instead."*
 
@@ -63,5 +63,5 @@ Add `const t = Date.now()` to any file under `core/` and run `pnpm lint`. ESLint
 ## In the code
 
 - [`eslint.config.js`](../../eslint.config.js), [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), [`tsconfig.json`](../../tsconfig.json)
-- [`core/result.ts`](../../core/result.ts), [`core/assertNever.ts`](../../core/assertNever.ts), [`core/brand.ts`](../../core/brand.ts)
+- [`packages/framework/src/core/result.ts`](../../packages/framework/src/core/result.ts), [`packages/framework/src/core/assertNever.ts`](../../packages/framework/src/core/assertNever.ts), [`core/brand.ts`](../../core/brand.ts)
 - Next: [7. A ladder of verification](7-verification-ladder.md).

@@ -1,5 +1,5 @@
+import { defineRequest } from "@pure-fp-backend/framework"
 import type { OrderId } from "../brand.ts"
-import { defineRequest } from "../workflow/index.ts"
 
 /** The signals the checkout waits for. */
 export type CheckoutSignal = "payment.authorized" | "order.cancelled"

@@ -1,8 +1,7 @@
+import type { Result, Workflow } from "@pure-fp-backend/framework"
 import { Cents, Quantity, type OrderId } from "../../../core/brand.ts"
 import { cancelOrder, placeOrder, type OrderLine } from "../../../core/orders/index.ts"
 import { paymentAuthorized } from "../../../core/payments/index.ts"
-import type { Result } from "../../../core/result.ts"
-import type { Workflow } from "../../../core/workflow/index.ts"
 import { runEphemeral, type RunResult } from "../../runtime/index.ts"
 import type { Message, Placement, WorkerSlot, World } from "./world.ts"
 

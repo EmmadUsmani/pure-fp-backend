@@ -1,7 +1,7 @@
 import * as fc from "fast-check"
+import { ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { settledHoldDetails, stockFromRows, stockToRows, type StockHoldRow, type StockItemRow } from "../../../../adapters/pg/mappers/index.ts"
-import { ok } from "../../../../core/result.ts"
 import type { StockItem } from "../../../../core/inventory/index.ts"
 import { holdId, orderId, quantity, sku } from "../../../core/inventory/arbitraries.ts"
 import { stockItems, versions } from "./arbitraries.ts"

@@ -11,7 +11,7 @@ The payoffs that only functional programming gives come from one move: **separat
 - **Deterministic replay and simulation.** With time, randomness and ids as recorded requests, a stored history reproduces a run exactly, and one seed reproduces a simulated run line for line ([replay](../concepts/replay.md), [simulation](../simulation.md)).
 - **Effects and errors in the types.** `call` returns `Outcome<R>`, so a workflow must handle every error its request can produce, including `Unavailable`. Illegal states are unrepresentable: a `PaidOrder` has a `chargeId`, a `PendingOrder` has no way to carry one, and a `switch` that misses a status does not compile.
 - **Retries, timeouts and compensation as ordinary combinators.** `retryUntilOk`, `all`, `saga` and `withCompensation` are functions over generators, tested like any code, and they appear in the history like any step.
-- **Tests without mocks.** A fake is a function from a request to an answer ([`drive`](../../core/workflow/drive.ts)).
+- **Tests without mocks.** A fake is a function from a request to an answer ([`drive`](../../packages/framework/src/core/workflow/drive.ts)).
 
 ## What it does not buy
 

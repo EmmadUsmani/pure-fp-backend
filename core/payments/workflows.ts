@@ -1,6 +1,6 @@
+import { call, defineWorkflow } from "@pure-fp-backend/framework"
 import type { OrderId } from "../brand.ts"
 import { SignalCheckout } from "../checkout/requests.ts"
-import { call, defineWorkflow } from "../workflow/index.ts"
 
 /** The payment provider says the customer approved the payment: wakes the order's checkout, which then captures it. */
 export const paymentAuthorized = defineWorkflow(

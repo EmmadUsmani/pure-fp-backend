@@ -154,6 +154,10 @@ pnpm test:pg              # test/pg/**, against DATABASE_URL (default postgres:/
 
 After changing a table in `adapters/pg/schema/`, run `pnpm db:generate` to write the migration.
 
+### Packages
+
+The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framework` (private for now): the pure core (`defineWorkflow`, `call`, `replay`, `Result`, the combinators) and a lint preset, `@pure-fp-backend/framework/eslint`, that enforces `core/` purity. The example app at the root imports it like any consumer would. In the workspace its exports point at the TypeScript sources; `pnpm --filter @pure-fp-backend/framework build` emits `dist/` with declarations, which `publishConfig.exports` points at.
+
 ## License
 
 No license yet: the source is public to read, but all rights are reserved.

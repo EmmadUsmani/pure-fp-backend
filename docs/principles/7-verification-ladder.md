@@ -25,7 +25,7 @@ So "reserve before capture" is a compile-time rule. Types do not track *how many
 
 ## 2. Example tests
 
-Given a history, assert on the next request; or drive a workflow against a small hand-written world and assert on the end state. [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts) runs the checkout with [`drive`](../../core/workflow/drive.ts) against [`world.ts`](../../test/core/checkout/world.ts), and scripts each answer: a declined payment, a capture that charged but got no answer, a storage blip. No mocking library, no database. This is the rung that reads like documentation.
+Given a history, assert on the next request; or drive a workflow against a small hand-written world and assert on the end state. [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts) runs the checkout with [`drive`](../../packages/framework/src/core/workflow/drive.ts) against [`world.ts`](../../test/core/checkout/world.ts), and scripts each answer: a declined payment, a capture that charged but got no answer, a storage blip. No mocking library, no database. This is the rung that reads like documentation.
 
 ## 3. Property tests
 

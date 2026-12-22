@@ -1,5 +1,5 @@
-import { ok } from "../../../core/result.ts"
-import { All, defineRequest, type Request } from "../../../core/workflow/index.ts"
+import { ok } from "../../../src/core/result.ts"
+import { All, defineRequest, type Request } from "../../../src/core/workflow/index.ts"
 
 export const Step = defineRequest<{ readonly label: string }, never, string>()("Step")
 

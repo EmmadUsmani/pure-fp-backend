@@ -6,12 +6,12 @@ The checkout is the example: reserve stock, wait for the payment, capture it, ma
 
 ## How it is written
 
-Two functions in [`core/workflow/combinators.ts`](../../core/workflow/combinators.ts) register an undo:
+Two functions in [`packages/framework/src/core/workflow/combinators.ts`](../../packages/framework/src/core/workflow/combinators.ts) register an undo:
 
 - `withCompensation(request, undo)` performs `request`. If it succeeds, it registers `undo(value)`.
 - `compensateWith(undo)` registers an undo for a step that was a whole sub-workflow, so there is no single request to reverse. Call it after the step succeeded, or after it may have succeeded.
 
-And [`saga(body)`](../../core/workflow/saga.ts) wraps the body that uses them. The checkout is exactly that:
+And [`saga(body)`](../../packages/framework/src/core/workflow/saga.ts) wraps the body that uses them. The checkout is exactly that:
 
 ```ts
 export const checkout = defineWorkflow(
@@ -64,7 +64,7 @@ An undo is a new forward action, not a reversal of the old one. A refund is not 
 
 ## In the code
 
-- [`core/workflow/saga.ts`](../../core/workflow/saga.ts), [`combinators.ts`](../../core/workflow/combinators.ts), [`framework.ts`](../../core/workflow/framework.ts) (`Compensate`)
+- [`packages/framework/src/core/workflow/saga.ts`](../../packages/framework/src/core/workflow/saga.ts), [`combinators.ts`](../../packages/framework/src/core/workflow/combinators.ts), [`framework.ts`](../../packages/framework/src/core/workflow/framework.ts) (`Compensate`)
 - [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts), [`core/inventory/workflows.ts`](../../core/inventory/workflows.ts) (`reserveStock`)
-- Tests: [`test/core/workflow/saga.test.ts`](../../test/core/workflow/saga.test.ts), [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts)
+- Tests: [`packages/framework/test/core/workflow/saga.test.ts`](../../packages/framework/test/core/workflow/saga.test.ts), [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts)
 - History and prior art: [a short history of the saga pattern](../tradeoffs/saga-history.md); a similar-looking library with a different idea: [Redux Saga](../tradeoffs/redux-saga.md).

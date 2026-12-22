@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node main.ts",
     "demo": "node scripts/demo-crash-resume.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @pure-fp-backend/framework typecheck",
     "test": "vitest run",
     "lint": "eslint .",
     "check:deps": "depcruise . --config .dependency-cruiser.cjs",

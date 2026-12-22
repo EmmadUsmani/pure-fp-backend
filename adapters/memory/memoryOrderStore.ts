@@ -1,7 +1,7 @@
+import { ok } from "@pure-fp-backend/framework"
 import type { OrderId } from "../../core/brand.ts"
 import type { Order, OrderEvent } from "../../core/orders/index.ts"
 import { LoadOrder, SaveOrder } from "../../core/orders/index.ts"
-import { ok } from "../../core/result.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
 import { versionedStore } from "./versionedStore.ts"
 

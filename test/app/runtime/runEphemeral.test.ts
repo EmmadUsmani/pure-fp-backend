@@ -1,9 +1,8 @@
+import { call, defineRequest, defineWorkflow, err, NewId, Now, ok, type Request } from "@pure-fp-backend/framework"
 import { Tracer } from "effect"
 import { describe, expect, it } from "vitest"
 import { combineHandlers, defaultPolicy, handler, runEphemeral, type HandlerContext } from "../../../app/runtime/index.ts"
 import { runEphemeralTraced } from "../../../app/runtime/runEphemeral.ts"
-import { err, ok } from "../../../core/result.ts"
-import { call, defineRequest, defineWorkflow, NewId, Now, type Request } from "../../../core/workflow/index.ts"
 
 const Double = defineRequest<{ readonly n: number }, never, number>()("test/Double")
 const Divide = defineRequest<{ readonly by: number }, "DivideByZero", number>()("test/Divide")

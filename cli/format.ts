@@ -1,5 +1,4 @@
-import { assertNever } from "../core/assertNever.ts"
-import type { HistoryEntry, Request } from "../core/workflow/index.ts"
+import { assertNever, type HistoryEntry, type Request } from "@pure-fp-backend/framework"
 import type { Lease, Waiting } from "../app/runtime/index.ts"
 import type { Position } from "./position.ts"
 

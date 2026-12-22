@@ -1,6 +1,6 @@
+import type { Result } from "@pure-fp-backend/framework"
 import { Cents, ChargeId, HoldId, OrderId, Quantity, ShipmentId, Sku } from "../core/brand.ts"
 import { decide, evolve } from "../core/orders/index.ts"
-import type { Result } from "../core/result.ts"
 import type {
   CancelReason,
   Command,

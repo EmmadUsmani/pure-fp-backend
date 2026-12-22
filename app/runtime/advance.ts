@@ -1,20 +1,22 @@
-import { Effect } from "effect"
-import { err, ok, type Result } from "../../core/result.ts"
 import {
   AwaitAny,
   childSignal,
   ContinueAsNew,
+  err,
   feedLive,
   Now,
+  ok,
   Patched,
   replayLive,
   SleepUntil,
   StartChild,
   type Replayed,
   type Request,
+  type Result,
   type Unavailable,
   type Workflow,
-} from "../../core/workflow/index.ts"
+} from "@pure-fp-backend/framework"
+import { Effect } from "effect"
 import { builtinHandlers } from "./builtins.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 import { interpretDurable } from "./interpret.ts"

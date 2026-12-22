@@ -1,7 +1,6 @@
+import { defineRequest, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { combineHandlers, handler } from "../../app/runtime/handler.ts"
-import { ok } from "../../core/result.ts"
-import { defineRequest } from "../../core/workflow/index.ts"
 
 const Ping = defineRequest<{ readonly n: number }, never, number>()("Ping")
 const Pong = defineRequest<void, never, string>()("Pong")

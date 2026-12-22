@@ -1,7 +1,6 @@
+import { drive, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { CleanupProcessedRequests, cleanupProcessedRequests } from "../../../core/maintenance/index.ts"
-import { ok } from "../../../core/result.ts"
-import { drive } from "../../../core/workflow/index.ts"
 
 const day = 24 * 60 * 60 * 1_000
 

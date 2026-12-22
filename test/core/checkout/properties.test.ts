@@ -1,8 +1,8 @@
 import * as fc from "fast-check"
+import { drive, replay } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { checkout } from "../../../core/checkout/index.ts"
 import { place } from "../../../core/orders/index.ts"
-import { drive, replay } from "../../../core/workflow/index.ts"
 import { cancelledFromReserved, cents, line, o1, sku } from "../orders/fixtures.ts"
 import { authorized, makeWorld, type AwaitScript, type Blip } from "./world.ts"
 

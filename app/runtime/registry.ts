@@ -1,4 +1,4 @@
-import type { Workflow } from "../../core/workflow/index.ts"
+import type { Workflow } from "@pure-fp-backend/framework"
 
 /** The workflows a process can run: several versions of one name may be registered side by side. */
 export type WorkflowRegistry = {

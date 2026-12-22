@@ -1,9 +1,8 @@
+import { call, defineRequest, defineWorkflow, ok } from "@pure-fp-backend/framework"
 import { ConsumerStatus } from "rabbitmq-client"
 import { describe, expect, it } from "vitest"
 import { attemptOf, deliveryHandler, messageIdOf, statusFor } from "../../../app/consumers/rabbit.ts"
 import { handler } from "../../../app/runtime/index.ts"
-import { ok } from "../../../core/result.ts"
-import { call, defineRequest, defineWorkflow } from "../../../core/workflow/index.ts"
 
 const body = (value: unknown) => Buffer.from(JSON.stringify(value))
 

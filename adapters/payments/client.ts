@@ -1,6 +1,6 @@
-import type { Cents, ChargeId, IdempotencyKey, OrderId } from "../../core/brand.ts"
+import type { IdempotencyKey, PayloadOf } from "@pure-fp-backend/framework"
+import type { Cents, ChargeId, OrderId } from "../../core/brand.ts"
 import type { CapturePayment, RefundPayment, VoidAuthorization } from "../../core/payments/index.ts"
-import type { PayloadOf } from "../../core/workflow/index.ts"
 import type { HandlerContext } from "../../app/runtime/handler.ts"
 
 /**

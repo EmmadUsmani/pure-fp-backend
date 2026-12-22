@@ -1,3 +1,4 @@
+import { defineWorkflow, drive, err, ok, saga, type Request, type Result } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import {
   commitStock,
@@ -8,8 +9,6 @@ import {
   type ReservedHold,
   type StockHold,
 } from "../../../core/inventory/index.ts"
-import { err, ok, type Result } from "../../../core/result.ts"
-import { defineWorkflow, drive, saga, type Request } from "../../../core/workflow/index.ts"
 import { makeWorld, type Blip, type WorldOptions } from "../checkout/world.ts"
 import { holdId, line, o1, orderId, quantity, sku } from "../orders/fixtures.ts"
 

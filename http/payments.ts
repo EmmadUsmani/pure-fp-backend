@@ -1,7 +1,7 @@
+import { ok } from "@pure-fp-backend/framework"
 import { Schema } from "effect"
 import { route } from "../app/http/index.ts"
 import { paymentAuthorized } from "../core/payments/index.ts"
-import { ok } from "../core/result.ts"
 import { respondWith } from "./respond.ts"
 import { OrderIdSchema, routeInput } from "./schemas.ts"
 

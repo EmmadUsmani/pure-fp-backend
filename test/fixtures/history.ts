@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
+import { stepKey, type History, type HistoryEntry } from "@pure-fp-backend/framework"
 import type { HandlerContext } from "../../app/runtime/handler.ts"
 import { CapturePayment } from "../../core/payments/index.ts"
-import { stepKey, type History, type HistoryEntry } from "../../core/workflow/index.ts"
 
 /** The workflow instance the model checks; the model derives every step key from it. */
 export const FIXTURE_WORKFLOW_ID = "checkout-o1"

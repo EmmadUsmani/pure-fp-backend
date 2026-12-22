@@ -1,4 +1,4 @@
-import { call, defineWorkflow } from "../workflow/index.ts"
+import { call, defineWorkflow } from "@pure-fp-backend/framework"
 import { CleanupProcessedRequests } from "./requests.ts"
 
 /** How long a request's dedup record is kept: longer than any client retries a request. */

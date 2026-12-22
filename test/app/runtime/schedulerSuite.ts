@@ -1,3 +1,4 @@
+import { call, defineRequest, defineWorkflow, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import {
   createScheduler,
@@ -7,8 +8,6 @@ import {
   type SchedulerOptions,
   type WorkflowStore,
 } from "../../../app/runtime/index.ts"
-import { ok } from "../../../core/result.ts"
-import { call, defineRequest, defineWorkflow } from "../../../core/workflow/index.ts"
 import type { MakeStore } from "./workerSuite.ts"
 
 const Report = defineRequest<{ readonly day: string }, never, string>()("test/Report")

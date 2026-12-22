@@ -1,6 +1,6 @@
+import { defineRequest } from "@pure-fp-backend/framework"
 import type { OrderId } from "../brand.ts"
 import type { VersionConflict } from "../storage.ts"
-import { defineRequest } from "../workflow/index.ts"
 import type { Order, OrderEvent } from "./types.ts"
 
 /** Loads the current order; `version` is 0 when it does not exist yet. */

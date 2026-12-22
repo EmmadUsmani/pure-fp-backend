@@ -1,5 +1,4 @@
-import { err, ok, type Result } from "../core/result.ts"
-import { replay, type History, type Replayed, type Workflow } from "../core/workflow/index.ts"
+import { err, ok, replay, type History, type Replayed, type Result, type Workflow } from "@pure-fp-backend/framework"
 import { workflowRegistry } from "../app/runtime/registry.ts"
 import type { WorkflowInstance } from "../app/runtime/index.ts"
 

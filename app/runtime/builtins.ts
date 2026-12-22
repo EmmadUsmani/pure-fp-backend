@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto"
-import { ok } from "../../core/result.ts"
-import { NewId, Now } from "../../core/workflow/index.ts"
+import { NewId, Now, ok } from "@pure-fp-backend/framework"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 
 /** A UUID-shaped (version 8) id derived from `key`, so the same step key always yields the same id. */

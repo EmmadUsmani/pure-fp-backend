@@ -1,10 +1,10 @@
+import { err, ok } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { Quantity } from "../../../core/brand.ts"
 import { decide } from "../../../core/inventory/decide.ts"
 import { evolve } from "../../../core/inventory/evolve.ts"
 import { available, emptyStock } from "../../../core/inventory/stock.ts"
 import type { Command, Hold, StockItem } from "../../../core/inventory/types.ts"
-import { err, ok } from "../../../core/result.ts"
 import { holdId, orderId, quantity, sku, valid } from "./arbitraries.ts"
 
 const hold: Hold = { holdId: holdId("h1"), orderId: orderId("o1"), quantity: quantity(3) }

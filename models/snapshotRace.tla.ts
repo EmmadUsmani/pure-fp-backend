@@ -1,3 +1,4 @@
+import type { Result } from "@pure-fp-backend/framework"
 import { OrderId, Cents, Quantity, Sku, HoldId, ChargeId, ShipmentId } from "../core/brand.ts"
 import {
   emptyConn,
@@ -11,7 +12,6 @@ import {
 } from "../core/live/index.ts"
 import type { ServerMessage } from "../core/live/index.ts"
 import { evolve, type Order, type OrderEvent } from "../core/orders/index.ts"
-import type { Result } from "../core/result.ts"
 
 /**
  * One client subscribes to one order while the order keeps changing. The real pure protocol from

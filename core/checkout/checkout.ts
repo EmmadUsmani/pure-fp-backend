@@ -1,3 +1,18 @@
+import {
+  all,
+  awaitAny,
+  call,
+  compensateWith,
+  defineWorkflow,
+  err,
+  Now,
+  ok,
+  retryUntilOk,
+  saga,
+  type Request,
+  type Result,
+  type Unavailable,
+} from "@pure-fp-backend/framework"
 import type { ChargeId, OrderId } from "../brand.ts"
 import { commitStock, reserveStock, type ReservedHold } from "../inventory/index.ts"
 import {
@@ -10,19 +25,6 @@ import {
   type TooMuchContention,
 } from "../orders/index.ts"
 import { CapturePayment, VoidAuthorization, type PaymentDeclined } from "../payments/index.ts"
-import { err, ok, type Result } from "../result.ts"
-import {
-  all,
-  awaitAny,
-  call,
-  compensateWith,
-  defineWorkflow,
-  Now,
-  retryUntilOk,
-  saga,
-  type Request,
-  type Unavailable,
-} from "../workflow/index.ts"
 
 export type CheckoutInput = { readonly orderId: OrderId }
 export type CheckoutOutput = { readonly orderId: OrderId; readonly chargeId: ChargeId }

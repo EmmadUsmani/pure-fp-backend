@@ -1,5 +1,5 @@
+import type { Result } from "@pure-fp-backend/framework"
 import { Cents, ChargeId, HoldId, OrderId, Quantity, ShipmentId, Sku } from "../../../core/brand.ts"
-import type { Result } from "../../../core/result.ts"
 import type { OrderLine } from "../../../core/orders/index.ts"
 import { cancel, pay, place, reserve, ship } from "../../../core/orders/index.ts"
 

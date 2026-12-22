@@ -1,8 +1,8 @@
+import type { PayloadOf } from "@pure-fp-backend/framework"
 import type { OrderEventSource, VersionedOrderEvent } from "../../app/live/orderEventSource.ts"
 import { handler, type Handler, type Handlers } from "../../app/runtime/handler.ts"
 import { SaveOrder } from "../../core/orders/index.ts"
 import type { VersionConflict } from "../../core/storage.ts"
-import type { PayloadOf } from "../../core/workflow/index.ts"
 
 type SaveOrderHandler = Handler<PayloadOf<ReturnType<typeof SaveOrder.make>>, VersionConflict, { readonly version: number }>
 

@@ -1,6 +1,6 @@
+import { defineRequest } from "@pure-fp-backend/framework"
 import type { Sku } from "../brand.ts"
 import type { VersionConflict } from "../storage.ts"
-import { defineRequest } from "../workflow/index.ts"
 import type { InventoryEvent, StockItem } from "./types.ts"
 
 /** Loads the stock of one SKU; an empty item at version 0 when it has never been stored. */

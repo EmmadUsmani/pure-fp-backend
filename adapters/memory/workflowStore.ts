@@ -1,6 +1,5 @@
+import { err, ok, type HistoryEntry } from "@pure-fp-backend/framework"
 import { identityCodec, type PayloadCodec } from "../../app/runtime/codec.ts"
-import { err, ok } from "../../core/result.ts"
-import type { HistoryEntry } from "../../core/workflow/index.ts"
 import type {
   Lease,
   QueuedSignal,

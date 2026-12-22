@@ -1,10 +1,16 @@
+import {
+  defineWorkflow,
+  err,
+  ok,
+  replay,
+  saga,
+  type History,
+  type Request,
+  type Result,
+} from "@pure-fp-backend/framework"
 import { Cents, OrderId, Quantity, Sku } from "../core/brand.ts"
 import { available, emptyStock, LoadStock, reserveStock, SaveStock } from "../core/inventory/index.ts"
 import type { StockItem } from "../core/inventory/index.ts"
-import { err, ok } from "../core/result.ts"
-import type { Result } from "../core/result.ts"
-import { defineWorkflow, replay, saga } from "../core/workflow/index.ts"
-import type { History, Request } from "../core/workflow/index.ts"
 
 /**
  * Two checkouts race for the last unit of one SKU. Each runs the real `reserveStock` (inside the real `saga`)
