@@ -40,6 +40,8 @@ jobs:
           --health-retries 30
     env:
       DATABASE_URL: postgres://pfb:pfb@127.0.0.1:55432/pfb
+      # A second database proves the workflow store works when it doesn't share the app's database.
+      WORKFLOW_DATABASE_URL: postgres://pfb:pfb@127.0.0.1:55432/pfb_wf
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,5 +50,7 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: PGPASSWORD=pfb psql -h 127.0.0.1 -p 55432 -U pfb -d pfb -c 'CREATE DATABASE pfb_wf'
       - run: pnpm db:migrate
+      - run: DATABASE_URL=$WORKFLOW_DATABASE_URL pnpm db:migrate
       - run: pnpm test:pg
