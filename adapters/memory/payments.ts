@@ -2,12 +2,14 @@ import { ChargeId, type Cents, type IdempotencyKey, type OrderId } from "../../c
 import { CapturePayment, RefundPayment, VoidAuthorization } from "../../core/payments/index.ts"
 import { err, ok } from "../../core/result.ts"
 import { combineHandlers, handler, type Handlers } from "../../app/runtime/handler.ts"
+import { captureCall, refundCall, voidCall } from "../payments/client.ts"
 
 export type MemoryCharge = {
   readonly chargeId: ChargeId
   readonly authorizationId: string
   readonly amountCents: Cents
-  readonly idempotencyKey: IdempotencyKey
+  /** The key the provider was called with; a capture called without one has none. */
+  readonly idempotencyKey?: IdempotencyKey | undefined
 }
 
 export type MemoryPaymentProvider = {
@@ -29,12 +31,14 @@ export type MemoryPaymentOptions = {
 }
 
 /**
- * A fake payment provider. A capture repeated with the same idempotency key returns the first charge and charges
- * nothing more; voiding an authorization refunds every charge made against it, once.
+ * A fake payment provider, behind the calls `adapters/payments/client.ts` builds. It deduplicates the way a real
+ * payment API does: only by the idempotency key in the call, so a capture called without one always charges.
+ * A capture repeated with the same key returns the first charge; voiding an authorization refunds every charge
+ * made against it, once.
  */
 export const memoryPaymentProvider = ({ approveUnknown = false }: MemoryPaymentOptions = {}): MemoryPaymentProvider => {
   const authorizations = new Map<string, { readonly orderId: OrderId; declined: boolean }>()
-  const charges = new Map<IdempotencyKey, MemoryCharge>()
+  const charges: MemoryCharge[] = []
   const refunded = new Set<ChargeId>()
 
   const voided = new Set<string>()
@@ -46,26 +50,28 @@ export const memoryPaymentProvider = ({ approveUnknown = false }: MemoryPaymentO
   }
 
   const newChargeId = (): ChargeId => {
-    const chargeId = ChargeId(`charge-${charges.size + 1}`)
+    const chargeId = ChargeId(`charge-${charges.length + 1}`)
     if (!chargeId.ok) throw new Error("a generated charge id is never empty")
     return chargeId.value
   }
 
   return {
     handlers: combineHandlers(
-      handler(CapturePayment, async ({ authorizationId, amountCents }, { idempotencyKey }) => {
-        const earlier = charges.get(idempotencyKey)
+      handler(CapturePayment, async (payload, context) => {
+        const { authorizationId, amountCents, idempotencyKey } = captureCall(payload, context)
+        const earlier = idempotencyKey === undefined ? undefined : charges.find((charge) => charge.idempotencyKey === idempotencyKey)
         if (earlier !== undefined) return ok({ chargeId: earlier.chargeId })
         if (isDeclined(authorizationId)) return err({ tag: "PaymentDeclined" })
         const charge = { chargeId: newChargeId(), authorizationId, amountCents, idempotencyKey }
-        charges.set(idempotencyKey, charge)
+        charges.push(charge)
         return ok({ chargeId: charge.chargeId })
       }),
-      handler(RefundPayment, async ({ chargeId }) => {
-        refunded.add(chargeId)
+      handler(RefundPayment, async (payload) => {
+        refunded.add(refundCall(payload).chargeId)
         return ok(undefined)
       }),
-      handler(VoidAuthorization, async ({ authorizationId }) => {
+      handler(VoidAuthorization, async (payload) => {
+        const { authorizationId } = voidCall(payload)
         voided.add(authorizationId)
         const authorization = authorizations.get(authorizationId)
         if (authorization !== undefined) authorization.declined = true
@@ -84,7 +90,7 @@ export const memoryPaymentProvider = ({ approveUnknown = false }: MemoryPaymentO
       const authorization = authorizations.get(authorizationId)
       if (authorization !== undefined) authorization.declined = true
     },
-    charges: () => [...charges.values()],
+    charges: () => [...charges],
     refunds: () => [...refunded],
   }
 }

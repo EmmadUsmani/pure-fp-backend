@@ -1,6 +1,14 @@
 # Docs
 
-One page per idea, each linking to the code that implements it. Every page below is **planned**; none is written yet. Pages are written alongside the roadmap phase that builds the code they describe (see the [README](../README.md)).
+One page per idea, each linking to the code that implements it. Pages are written alongside the roadmap phase that builds the code they describe (see the [README](../README.md)).
+
+## Written
+
+| Page | What it covers |
+|---|---|
+| [Running the app](running.md) | Memory mode, the compose stack, process roles, and the crash-and-resume demo |
+| [The TLA-ts models](models.md) | Every model: what it explores, its invariants, and the bugs it found |
+| [The planted bug](planted-bug.md) | A double charge that unit and property tests miss and the checkout model catches |
 
 ## Principles
 

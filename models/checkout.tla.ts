@@ -1,4 +1,5 @@
-import { Cents, ChargeId, OrderId, Quantity, Sku } from "../core/brand.ts"
+import { captureCall } from "../adapters/payments/client.ts"
+import { Cents, ChargeId, OrderId, Quantity, Sku, type IdempotencyKey } from "../core/brand.ts"
 import { checkout } from "../core/checkout/index.ts"
 import { decide as decideStock, emptyStock, evolve as evolveStock, LoadStock, SaveStock } from "../core/inventory/index.ts"
 import type { StockItem } from "../core/inventory/index.ts"
@@ -8,11 +9,12 @@ import { CapturePayment, VoidAuthorization } from "../core/payments/index.ts"
 import { err, ok } from "../core/result.ts"
 import type { Result } from "../core/result.ts"
 import { All, AwaitAny, Now, replay, SleepUntil, stepKey } from "../core/workflow/index.ts"
-import type { History, Request } from "../core/workflow/index.ts"
+import type { History, PayloadOf, Request } from "../core/workflow/index.ts"
 
 /**
  * The checkout saga, driven through the real `replay` against a small fake world: one order with one line,
- * one SKU with one unit, and a payment provider that deduplicates charges by idempotency key.
+ * one SKU with one unit, and a payment provider that deduplicates charges by the idempotency key in the call it receives.
+ * The call is built by the real `captureCall` from `adapters/payments`, so the model checks that adapter code too.
  * Each action answers the request the workflow asks for next, in every way the world could answer it.
  * An `All` request answers every item with the same outcome, and with one line it has one item.
  * At most `FAULT_BUDGET` faults happen per run: a crash, or a storage or provider blip.
@@ -28,7 +30,8 @@ type Outcome =
   | "cancelled"
   | "timeout"
 
-type Charge = { readonly key: string; readonly chargeId: ChargeId; readonly authorizationId: string }
+/** What the provider remembers of a capture; `key` is the idempotency key it was called with, if any. */
+type Charge = { readonly key: string | undefined; readonly chargeId: ChargeId; readonly authorizationId: string }
 
 type World = {
   readonly order: Order
@@ -37,7 +40,7 @@ type World = {
   readonly stockVersion: number
   /** True from the customer's approval until the provider voids the authorization. */
   readonly authorized: boolean
-  /** The provider's charges, one per idempotency key. */
+  /** The provider's charges: one per idempotency key it was called with, and one for every call without a key. */
   readonly charges: readonly Charge[]
   readonly refunds: readonly ChargeId[]
   /** Storage and provider blips so far. Together with the crashes they stay within `FAULT_BUDGET`, so retries terminate. */
@@ -164,11 +167,12 @@ const performAwait = (outcome: Outcome, before: World): Performed | undefined =>
     timeout: () => ({ world: before, result: err({ tag: "Timeout" }) }),
   })
 
-/** The provider charges at most once per idempotency key and answers a repeat with the first charge. */
-const performCapture = (request: Request, outcome: Outcome, before: World, key: string): Performed | undefined => {
-  const earlier = before.charges.find((charge) => charge.key === key)
+/** The provider charges at most once per idempotency key it is given and answers a repeat with the first charge. */
+const performCapture = (request: Request, outcome: Outcome, before: World, idempotencyKey: IdempotencyKey): Performed | undefined => {
+  const call = captureCall(request.payload as PayloadOf<ReturnType<typeof CapturePayment.make>>, { idempotencyKey })
+  const earlier = call.idempotencyKey === undefined ? undefined : before.charges.find((charge) => charge.key === call.idempotencyKey)
   const charge: Charge = earlier ?? {
-    key,
+    key: call.idempotencyKey,
     chargeId: unwrap(ChargeId(`charge-${before.charges.length + 1}`)),
     authorizationId: AUTHORIZATION_ID,
   }

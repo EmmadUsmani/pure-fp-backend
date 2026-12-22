@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–6 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
+Everything below describes the design. Phases 0–7 exist today: the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, an HTTP app run as process roles, a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Later phases are marked **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
@@ -80,7 +80,7 @@ Only `core/` and `test/` exist today.
 
 ## Verification ladder
 
-Each rung is cheap to run and catches a different class of bug. All of it is **planned**, except the type checker and test runner.
+Each rung is cheap to run and catches a different class of bug. Every rung exists except the seeded simulation (Phase 8).
 
 1. **Types.** Branded ids and money, discriminated unions, and capability tokens (a payment can only be captured with a `Hold` that only the reservation step returns).
 2. **Example tests** on in-memory adapters. Given a history, assert on the next request.
@@ -88,7 +88,7 @@ Each rung is cheap to run and catches a different class of bug. All of it is **p
 4. **Seeded simulation.** Random faults injected into the interpreter, relay, workers and consumers, reproducible from a seed.
 5. **TLA-ts models.** Exhaustive exploration of every interleaving, timeout and crash, against invariants such as "a customer is charged at most once".
 
-The headline demo (**planned**): a payment adapter that forgets to forward the framework's idempotency key to the provider. Every example test passes, because the happy path and the clean failure path both behave. TLA-ts finds the one sequence that does not: reserve stock, crash while recording the capture, run the capture again, and the customer is charged twice. The model prints that trace, we turn it into a regression fixture, then fix the adapter and watch the model pass.
+The headline demo: a payment adapter that forgets to forward the framework's idempotency key to the provider. The checkout example and property tests pass, because their fake world never repeats a step. TLA-ts finds the one sequence that goes wrong: reserve stock, the provider charges, the process dies before the capture is recorded, the capture runs again and the customer is charged twice. The model runs the real `captureCall`, prints that trace, `scripts/trace-to-fixture.mjs` turns it into a regression fixture, and forwarding the key makes both the model and the fixture pass. [docs/planted-bug.md](docs/planted-bug.md) tells it in full and shows how to reproduce it.
 
 ## Roadmap
 
@@ -101,7 +101,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 4, durable workflow core:** `replay` over request/result histories, the checkout saga, composition (sub-workflows, parallel branches, compensation, timers, signals), and the replay model.
 - [x] **Phase 5, Postgres, outbox and relay:** Postgres adapters, optimistic concurrency, the outbox relay, contract tests, and models of the relay and of two checkouts racing for the last unit.
 - [x] **Phase 6, durable jobs and scheduler:** a Postgres workflow store, workers with leases, delayed jobs, cron, signals, child workflows, versioning, and a crash-and-resume demo.
-- [ ] **Phase 7, the planted bug:** the double charge, the TLA-ts counterexample and the fix.
+- [x] **Phase 7, the planted bug:** the double charge, the TLA-ts counterexample and the fix.
 - [ ] **Phase 8, seeded fault-injection simulation** of the interpreter, relay, workers and consumers.
 - [ ] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
 - [ ] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.

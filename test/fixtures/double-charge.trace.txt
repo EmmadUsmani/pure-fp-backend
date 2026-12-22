@@ -1,0 +1,952 @@
+Error: Invariant atMostOneCharge is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ history = <<>>
+/\ next = [ tag |-> "next",
+  path |-> "0",
+  request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "pending",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500 ],
+  orderVersion |-> 1,
+  stock |-> [settled |-> <<>>, sku |-> "a", onHand |-> 1, holds |-> <<>>],
+  stockVersion |-> 1,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 2: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "1",
+  request |->
+      [ type |-> "framework/All",
+        payload |->
+            [ requests |->
+                  << [ type |-> "inventory/Load",
+                       payload |-> [sku |-> "a"] ] >> ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "pending",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500 ],
+  orderVersion |-> 1,
+  stock |-> [settled |-> <<>>, sku |-> "a", onHand |-> 1, holds |-> <<>>],
+  stockVersion |-> 1,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 3: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "2",
+  request |->
+      [ type |-> "framework/All",
+        payload |->
+            [ requests |->
+                  << [ type |-> "inventory/Save",
+                       payload |->
+                           [ item |->
+                                 [ settled |-> <<>>,
+                                   sku |-> "a",
+                                   onHand |-> 1,
+                                   holds |->
+                                       << [ quantity |-> 1,
+                                            orderId |-> "o1",
+                                            holdId |-> "o1:a" ] >> ],
+                             events |->
+                                 << [ type |-> "Reserved",
+                                      hold |->
+                                          [ quantity |-> 1,
+                                            orderId |-> "o1",
+                                            holdId |-> "o1:a" ] ] >>,
+                             expectedVersion |-> 1 ] ] >> ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "pending",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500 ],
+  orderVersion |-> 1,
+  stock |-> [settled |-> <<>>, sku |-> "a", onHand |-> 1, holds |-> <<>>],
+  stockVersion |-> 1,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 4: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "3",
+  request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "pending",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500 ],
+  orderVersion |-> 1,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 5: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "4",
+  request |->
+      [ type |-> "orders/Save",
+        payload |->
+            [ order |->
+                  [ id |-> "o1",
+                    status |-> "reserved",
+                    lines |->
+                        << [ quantity |-> 1,
+                             sku |-> "a",
+                             unitPriceCents |-> 500 ] >>,
+                    totalCents |-> 500,
+                    holdIds |-> <<"o1:a">> ],
+              events |-> <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+              expectedVersion |-> 1 ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "pending",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500 ],
+  orderVersion |-> 1,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 6: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |-> [value |-> [version |-> 2], ok |-> TRUE],
+     path |-> "4",
+     request |->
+         [ type |-> "orders/Save",
+           payload |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "reserved",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500,
+                       holdIds |-> <<"o1:a">> ],
+                 events |->
+                     <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+                 expectedVersion |-> 1 ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "5",
+  request |-> [type |-> "framework/Now", payload |-> Undefined] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "reserved",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500,
+        holdIds |-> <<"o1:a">> ],
+  orderVersion |-> 2,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 7: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |-> [value |-> [version |-> 2], ok |-> TRUE],
+     path |-> "4",
+     request |->
+         [ type |-> "orders/Save",
+           payload |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "reserved",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500,
+                       holdIds |-> <<"o1:a">> ],
+                 events |->
+                     <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+                 expectedVersion |-> 1 ] ] ],
+   [ result |-> [value |-> [epochMillis |-> 1000], ok |-> TRUE],
+     path |-> "5",
+     request |-> [type |-> "framework/Now", payload |-> Undefined] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "6",
+  request |->
+      [ type |-> "framework/AwaitAny",
+        payload |->
+            [ signals |-> <<"payment.authorized", "order.cancelled">>,
+              deadlineEpochMillis |-> 1801000 ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "reserved",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500,
+        holdIds |-> <<"o1:a">> ],
+  orderVersion |-> 2,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> FALSE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 8: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |-> [value |-> [version |-> 2], ok |-> TRUE],
+     path |-> "4",
+     request |->
+         [ type |-> "orders/Save",
+           payload |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "reserved",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500,
+                       holdIds |-> <<"o1:a">> ],
+                 events |->
+                     <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+                 expectedVersion |-> 1 ] ] ],
+   [ result |-> [value |-> [epochMillis |-> 1000], ok |-> TRUE],
+     path |-> "5",
+     request |-> [type |-> "framework/Now", payload |-> Undefined] ],
+   [ result |->
+         [ value |->
+               [ signal |-> "payment.authorized",
+                 payload |-> [authorizationId |-> "auth-1"] ],
+           ok |-> TRUE ],
+     path |-> "6",
+     request |->
+         [ type |-> "framework/AwaitAny",
+           payload |->
+               [ signals |-> <<"payment.authorized", "order.cancelled">>,
+                 deadlineEpochMillis |-> 1801000 ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "7",
+  request |->
+      [ type |-> "payments/Capture",
+        payload |->
+            [ orderId |-> "o1",
+              authorizationId |-> "auth-1",
+              amountCents |-> 500,
+              holds |->
+                  << [ quantity |-> 1,
+                       orderId |-> "o1",
+                       sku |-> "a",
+                       holdId |-> "o1:a" ] >> ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "reserved",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500,
+        holdIds |-> <<"o1:a">> ],
+  orderVersion |-> 2,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> TRUE,
+  charges |-> <<>>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 0
+
+State 9: <crashBeforeRecord line 12599, col 22 to line 12599, col 55 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |-> [value |-> [version |-> 2], ok |-> TRUE],
+     path |-> "4",
+     request |->
+         [ type |-> "orders/Save",
+           payload |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "reserved",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500,
+                       holdIds |-> <<"o1:a">> ],
+                 events |->
+                     <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+                 expectedVersion |-> 1 ] ] ],
+   [ result |-> [value |-> [epochMillis |-> 1000], ok |-> TRUE],
+     path |-> "5",
+     request |-> [type |-> "framework/Now", payload |-> Undefined] ],
+   [ result |->
+         [ value |->
+               [ signal |-> "payment.authorized",
+                 payload |-> [authorizationId |-> "auth-1"] ],
+           ok |-> TRUE ],
+     path |-> "6",
+     request |->
+         [ type |-> "framework/AwaitAny",
+           payload |->
+               [ signals |-> <<"payment.authorized", "order.cancelled">>,
+                 deadlineEpochMillis |-> 1801000 ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "7",
+  request |->
+      [ type |-> "payments/Capture",
+        payload |->
+            [ orderId |-> "o1",
+              authorizationId |-> "auth-1",
+              amountCents |-> 500,
+              holds |->
+                  << [ quantity |-> 1,
+                       orderId |-> "o1",
+                       sku |-> "a",
+                       holdId |-> "o1:a" ] >> ] ] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "reserved",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500,
+        holdIds |-> <<"o1:a">> ],
+  orderVersion |-> 2,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> TRUE,
+  charges |->
+      << [ key |-> Undefined,
+           chargeId |-> "charge-1",
+           authorizationId |-> "auth-1" ] >>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 1
+
+State 10: <respond("ok") line 12594, col 21 to line 12594, col 63 of module ProgramCode>
+/\ history = << [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "0",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |->
+         [ value |->
+               << [ value |->
+                        [ item |->
+                              [ settled |-> <<>>,
+                                sku |-> "a",
+                                onHand |-> 1,
+                                holds |-> <<>> ],
+                          version |-> 1 ],
+                    ok |-> TRUE ] >>,
+           ok |-> TRUE ],
+     path |-> "1",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Load",
+                          payload |-> [sku |-> "a"] ] >> ] ] ],
+   [ result |->
+         [value |-> <<[value |-> [version |-> 2], ok |-> TRUE]>>, ok |-> TRUE],
+     path |-> "2",
+     request |->
+         [ type |-> "framework/All",
+           payload |->
+               [ requests |->
+                     << [ type |-> "inventory/Save",
+                          payload |->
+                              [ item |->
+                                    [ settled |-> <<>>,
+                                      sku |-> "a",
+                                      onHand |-> 1,
+                                      holds |->
+                                          << [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] >> ],
+                                events |->
+                                    << [ type |-> "Reserved",
+                                         hold |->
+                                             [ quantity |-> 1,
+                                               orderId |-> "o1",
+                                               holdId |-> "o1:a" ] ] >>,
+                                expectedVersion |-> 1 ] ] >> ] ] ],
+   [ result |->
+         [ value |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "pending",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500 ],
+                 version |-> 1 ],
+           ok |-> TRUE ],
+     path |-> "3",
+     request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ],
+   [ result |-> [value |-> [version |-> 2], ok |-> TRUE],
+     path |-> "4",
+     request |->
+         [ type |-> "orders/Save",
+           payload |->
+               [ order |->
+                     [ id |-> "o1",
+                       status |-> "reserved",
+                       lines |->
+                           << [ quantity |-> 1,
+                                sku |-> "a",
+                                unitPriceCents |-> 500 ] >>,
+                       totalCents |-> 500,
+                       holdIds |-> <<"o1:a">> ],
+                 events |->
+                     <<[type |-> "OrderReserved", holdIds |-> <<"o1:a">>]>>,
+                 expectedVersion |-> 1 ] ] ],
+   [ result |-> [value |-> [epochMillis |-> 1000], ok |-> TRUE],
+     path |-> "5",
+     request |-> [type |-> "framework/Now", payload |-> Undefined] ],
+   [ result |->
+         [ value |->
+               [ signal |-> "payment.authorized",
+                 payload |-> [authorizationId |-> "auth-1"] ],
+           ok |-> TRUE ],
+     path |-> "6",
+     request |->
+         [ type |-> "framework/AwaitAny",
+           payload |->
+               [ signals |-> <<"payment.authorized", "order.cancelled">>,
+                 deadlineEpochMillis |-> 1801000 ] ] ],
+   [ result |-> [value |-> [chargeId |-> "charge-2"], ok |-> TRUE],
+     path |-> "7",
+     request |->
+         [ type |-> "payments/Capture",
+           payload |->
+               [ orderId |-> "o1",
+                 authorizationId |-> "auth-1",
+                 amountCents |-> 500,
+                 holds |->
+                     << [ quantity |-> 1,
+                          orderId |-> "o1",
+                          sku |-> "a",
+                          holdId |-> "o1:a" ] >> ] ] ] >>
+/\ next = [ tag |-> "next",
+  path |-> "8",
+  request |-> [type |-> "orders/Load", payload |-> [orderId |-> "o1"]] ]
+/\ world = [ order |->
+      [ id |-> "o1",
+        status |-> "reserved",
+        lines |-> <<[quantity |-> 1, sku |-> "a", unitPriceCents |-> 500]>>,
+        totalCents |-> 500,
+        holdIds |-> <<"o1:a">> ],
+  orderVersion |-> 2,
+  stock |->
+      [ settled |-> <<>>,
+        sku |-> "a",
+        onHand |-> 1,
+        holds |-> <<[quantity |-> 1, orderId |-> "o1", holdId |-> "o1:a"]>> ],
+  stockVersion |-> 2,
+  authorized |-> TRUE,
+  charges |->
+      << [ key |-> Undefined,
+           chargeId |-> "charge-1",
+           authorizationId |-> "auth-1" ],
+         [ key |-> Undefined,
+           chargeId |-> "charge-2",
+           authorizationId |-> "auth-1" ] >>,
+  refunds |-> <<>>,
+  blips |-> 0 ]
+/\ crashes = 1
+
