@@ -1,6 +1,6 @@
 import { isNotNull, isNull } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
-import { memoryEventBus } from "../../../adapters/memory/index.ts"
+import { memoryEventBus } from "@pure-fp-backend/framework/adapters/memory"
 import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 import { query } from "@pure-fp-backend/framework/db"
 import { createRelay, type EventBus, type OutboxEvent } from "@pure-fp-backend/framework/relay"

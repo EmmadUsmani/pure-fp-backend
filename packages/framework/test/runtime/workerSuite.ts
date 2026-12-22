@@ -15,7 +15,7 @@ import {
   sleepUntil,
   startChild,
   type Workflow,
-} from "@pure-fp-backend/framework"
+} from "../../src/core/index.ts"
 import { describe, expect, it } from "vitest"
 import {
   createWorker,
@@ -23,7 +23,7 @@ import {
   type Handlers,
   type WorkerOptions,
   type WorkflowStore,
-} from "@pure-fp-backend/framework/runtime"
+} from "../../src/runtime/index.ts"
 
 export type MakeStore = () => WorkflowStore
 

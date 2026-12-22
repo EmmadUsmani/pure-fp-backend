@@ -1,4 +1,5 @@
-import { memoryLiveEvents, memoryOrderStore, memoryStockStore, memoryWorkflowStore } from "../../../adapters/memory/index.ts"
+import { memoryLiveEvents, memoryOrderStore, memoryStockStore } from "../../../adapters/memory/index.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { checkoutHandlers, inspectHandlers } from "../../../adapters/runtime/index.ts"
 import { createApp, type ListeningServer } from "@pure-fp-backend/framework/http"
 import { createLiveHub, liveOperations, liveRoute, type LiveHubOptions } from "../../../app/live/index.ts"

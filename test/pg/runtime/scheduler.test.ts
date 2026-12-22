@@ -1,6 +1,6 @@
 import { describe } from "vitest"
-import { pgWorkflowStore } from "../../../adapters/pg/index.ts"
-import { schedulerSuite } from "../../app/runtime/schedulerSuite.ts"
+import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { schedulerSuite } from "../../../packages/framework/test/runtime/schedulerSuite.ts"
 import { useWorkflowDatabase } from "../workflowStore/support.ts"
 
 const database = useWorkflowDatabase()

@@ -1,4 +1,4 @@
-import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
+import type { WorkflowStore } from "../../runtime/index.ts"
 import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
 
 export type StoreMethod = keyof WorkflowStore

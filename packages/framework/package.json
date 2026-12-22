@@ -9,7 +9,9 @@
   },
   "exports": {
     ".": "./src/core/index.ts",
+    "./adapters/faulty": "./src/adapters/faulty/index.ts",
     "./adapters/kafka": "./src/adapters/kafka/index.ts",
+    "./adapters/memory": "./src/adapters/memory/index.ts",
     "./adapters/pg": "./src/adapters/pg/index.ts",
     "./consumers": "./src/consumers/index.ts",
     "./consumers/kafka": "./src/consumers/kafka.ts",
@@ -27,9 +29,17 @@
         "types": "./dist/core/index.d.ts",
         "default": "./dist/core/index.js"
       },
+      "./adapters/faulty": {
+        "types": "./dist/adapters/faulty/index.d.ts",
+        "default": "./dist/adapters/faulty/index.js"
+      },
       "./adapters/kafka": {
         "types": "./dist/adapters/kafka/index.d.ts",
         "default": "./dist/adapters/kafka/index.js"
+      },
+      "./adapters/memory": {
+        "types": "./dist/adapters/memory/index.d.ts",
+        "default": "./dist/adapters/memory/index.js"
       },
       "./adapters/pg": {
         "types": "./dist/adapters/pg/index.d.ts",

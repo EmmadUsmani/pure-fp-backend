@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { pgOrderStore, pgStockStore } from "../../../adapters/pg/index.ts"
 import { checkoutHandlers } from "../../../adapters/runtime/index.ts"
 import { outboxEventId } from "@pure-fp-backend/framework/adapters/pg"

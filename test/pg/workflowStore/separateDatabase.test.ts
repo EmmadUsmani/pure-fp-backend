@@ -1,5 +1,5 @@
 import { describe } from "vitest"
-import { pgWorkflowStore } from "../../../adapters/pg/index.ts"
+import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
 import { workflowStoreContract } from "../../contract/workflowStoreContract.ts"
 import { storedWorkflowData, useWorkflowDatabase } from "./support.ts"
 

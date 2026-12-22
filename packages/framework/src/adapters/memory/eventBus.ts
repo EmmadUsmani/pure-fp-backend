@@ -1,4 +1,4 @@
-import type { EventBus, OutboxEvent } from "@pure-fp-backend/framework/relay"
+import type { EventBus, OutboxEvent } from "../../relay/index.ts"
 
 export type MemoryEventBus = {
   readonly bus: EventBus

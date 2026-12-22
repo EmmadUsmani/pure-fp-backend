@@ -1,4 +1,5 @@
-import { memoryOrderStore, memoryStockStore, memoryWorkflowStore, type MemoryWorkflowStore } from "../../adapters/memory/index.ts"
+import { memoryOrderStore, memoryStockStore } from "../../adapters/memory/index.ts"
+import { memoryWorkflowStore, type MemoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
 import { createApp } from "@pure-fp-backend/framework/http"
 import { combineHandlers } from "@pure-fp-backend/framework/runtime"

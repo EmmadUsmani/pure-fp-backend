@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { cleanupSchedule, schedules } from "../../../app/roles/index.ts"
 import { createScheduler } from "@pure-fp-backend/framework/runtime"
 

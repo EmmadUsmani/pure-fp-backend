@@ -1,4 +1,4 @@
-import { err, ok, type HistoryEntry } from "@pure-fp-backend/framework"
+import { err, ok, type HistoryEntry } from "../../core/index.ts"
 import {
   identityCodec,
   type Lease,
@@ -8,7 +8,7 @@ import {
   type Waiting,
   type WorkflowInstance,
   type WorkflowStore,
-} from "@pure-fp-backend/framework/runtime"
+} from "../../runtime/index.ts"
 
 export type MemoryWorkflowStore = WorkflowStore & {
   /** Test hook: the next `append` rejects without recording anything, like a crash between doing a step and recording it. */

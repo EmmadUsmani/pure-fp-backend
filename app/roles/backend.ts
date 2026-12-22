@@ -1,8 +1,17 @@
 import { kafkaEventBus } from "@pure-fp-backend/framework/adapters/kafka"
 import { kafkaOrderEvents } from "../../adapters/kafka/index.ts"
-import { loggingEventBus, memoryLiveEvents, memoryMaintenance, memoryOrderStore, memoryPaymentProvider, memoryStockStore, memoryWorkflowStore } from "../../adapters/memory/index.ts"
+import {
+  loggingEventBus,
+  memoryLiveEvents,
+  memoryMaintenance,
+  memoryOrderStore,
+  memoryPaymentProvider,
+  memoryStockStore,
+} from "../../adapters/memory/index.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import type { MemoryCharge, MemoryOrderStore, MemoryStockStore } from "../../adapters/memory/index.ts"
-import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore, pgWorkflowStore } from "../../adapters/pg/index.ts"
+import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore } from "../../adapters/pg/index.ts"
+import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
 import { createDatabase, type Database } from "@pure-fp-backend/framework/db"
 import type { OrderEventSource } from "../live/index.ts"
 import type { EventBus } from "@pure-fp-backend/framework/relay"

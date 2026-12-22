@@ -9,12 +9,12 @@ import {
   sleep,
   sleepUntil,
   type Workflow,
-} from "@pure-fp-backend/framework"
+} from "../../src/core/index.ts"
 import { Tracer } from "effect"
 import { describe, expect, it } from "vitest"
-import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
-import { createDurableRuntime, handler, type Handlers } from "@pure-fp-backend/framework/runtime"
-import { createDurableRuntimeTraced } from "../../../packages/framework/src/runtime/durable.ts"
+import { memoryWorkflowStore } from "../../src/adapters/memory/index.ts"
+import { createDurableRuntime, handler, type Handlers } from "../../src/runtime/index.ts"
+import { createDurableRuntimeTraced } from "../../src/runtime/durable.ts"
 
 const Charge = defineRequest<{ readonly amount: number }, never, string>()("test/Charge")
 const Notify = defineRequest<{ readonly text: string }>()("test/Notify")

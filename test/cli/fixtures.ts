@@ -1,5 +1,5 @@
 import { drive, type Workflow } from "@pure-fp-backend/framework"
-import { memoryWorkflowStore, type MemoryWorkflowStore } from "../../adapters/memory/index.ts"
+import { memoryWorkflowStore, type MemoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
 import { checkout } from "../../core/checkout/index.ts"
 import { workflows } from "../../cli/registry.ts"

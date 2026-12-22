@@ -1,4 +1,4 @@
-import { err, ok, type HistoryEntry, type Request } from "@pure-fp-backend/framework"
+import { err, ok, type HistoryEntry, type Request } from "../../core/index.ts"
 import { and, asc, eq, getTableColumns, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
 import {
   identityCodec,
@@ -7,9 +7,9 @@ import {
   type QueuedSignal,
   type WorkflowInstance,
   type WorkflowStore,
-} from "@pure-fp-backend/framework/runtime"
-import { query, type Database, type Tx } from "@pure-fp-backend/framework/db"
-import { history, instances, schedules, signals } from "@pure-fp-backend/framework/adapters/pg"
+} from "../../runtime/index.ts"
+import { query, type Database, type Tx } from "../../db/index.ts"
+import { history, instances, schedules, signals } from "./schema/index.ts"
 
 /** An explicit jsonb value: a bare JS `null` would be written as SQL NULL, and `undefined` as nothing at all. */
 const json = (value: unknown): SQL => sql`${JSON.stringify(value) ?? "null"}::jsonb`
