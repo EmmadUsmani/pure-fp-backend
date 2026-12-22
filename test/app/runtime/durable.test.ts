@@ -127,7 +127,10 @@ describe("durable runtime", () => {
       await runtime.start(approval, {}, { workflowId: "wf" })
       const stillWaiting = await runtime.signal("wf", "noise", "unrelated")
       expect(stillWaiting).toMatchObject({ status: "waiting" })
-      expect(await store.takeSignal("wf", ["noise"])).toEqual({ signal: "noise", payload: "unrelated" })
+      const request = { type: "test/Take", payload: null }
+      expect(await store.appendSignal("wf", request, "0", ["noise"], 0)).toEqual(
+        ok({ signal: "noise", payload: "unrelated" }),
+      )
     })
 
     it("resolves an unknown id to undefined", async () => {
@@ -176,6 +179,20 @@ describe("durable runtime", () => {
       time.now = 900
       expect(await runtime.advance("wf")).toMatchObject({ waiting: { wakeAtEpochMillis: 1_100 } })
       expect((await store.load("wf"))?.history[0]?.result).toEqual(ok({ epochMillis: 100 }))
+    })
+
+    it("tick resumes a running instance, but not one another worker holds a live lease on", async () => {
+      const napper = defineWorkflow({ name: "napper" }, function* () {
+        return yield* sleep(1_000)
+      })
+      const { runtime, store } = fixture([napper])
+      await store.create({ id: "wf", name: "napper", version: 1, input: undefined })
+      await store.claim("other-worker", 0, 10_000, 1)
+
+      expect(await runtime.tick(5_000)).toEqual([])
+      expect(await runtime.tick(10_000)).toEqual(["wf"])
+      expect((await store.load("wf"))?.instance).toMatchObject({ status: "completed" })
+      expect((await store.load("wf"))?.instance.lease).toBeUndefined()
     })
 
     it("tick uses its own time for Now and for due steps", async () => {
