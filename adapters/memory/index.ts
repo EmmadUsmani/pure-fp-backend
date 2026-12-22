@@ -10,3 +10,4 @@ export {
   type MemoryPaymentProvider,
 } from "./payments.ts"
 export { memoryWorkflowStore, type MemoryWorkflowStore } from "./workflowStore.ts"
+export { memoryLiveEvents, type MemoryLiveEvents } from "./liveEvents.ts"

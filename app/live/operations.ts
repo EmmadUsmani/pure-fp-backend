@@ -1,0 +1,18 @@
+import { orderSnapshot } from "../../core/live/index.ts"
+import { cancelOrder } from "../../core/orders/index.ts"
+import { err } from "../../core/result.ts"
+import type { RuntimeConfig } from "../http/route.ts"
+import { runEphemeral } from "../runtime/index.ts"
+import type { LiveHubOptions } from "./hub.ts"
+
+/** The hub's two calls into the application, run as ephemeral workflows on the same handlers as the HTTP routes. */
+export const liveOperations = (runtime: RuntimeConfig): Pick<LiveHubOptions, "loadOrder" | "runCancel"> => ({
+  loadOrder: async (orderId) => {
+    const run = await runEphemeral(orderSnapshot, { orderId }, runtime)
+    return run.ok ? run.output : err({ tag: "Internal" })
+  },
+  runCancel: async (orderId, reason) => {
+    const run = await runEphemeral(cancelOrder, { orderId, reason }, runtime)
+    return run.ok ? run.output : err({ tag: "Internal" })
+  },
+})
