@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { bearerTokenAuthorizer, type McpCallContext } from "../../../app/mcp/index.ts"
+import { bearerTokenAuthorizer, type McpCallContext } from "../../src/mcp/index.ts"
 
 const base: McpCallContext = { tool: "placeOrder", requestId: 1 }
 const withHeader = (authorization: string): McpCallContext => ({ ...base, headers: { authorization } })

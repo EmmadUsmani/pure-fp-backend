@@ -1,4 +1,4 @@
-import type { EventBus } from "../../app/relay/eventBus.ts"
+import type { EventBus } from "@pure-fp-backend/framework/relay"
 import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
 
 /** An event bus whose publishes may reject, with or without the event having been accepted: the relay publishes it again. */

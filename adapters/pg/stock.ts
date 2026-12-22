@@ -5,7 +5,7 @@ import { dbHandler, query, type Database, type Tx } from "@pure-fp-backend/frame
 import type { Sku } from "../../core/brand.ts"
 import { emptyStock, LoadStock, SaveStock } from "../../core/inventory/index.ts"
 import { stockFromRows, stockToRows, valueOrThrow, type StockHoldRow } from "./mappers/index.ts"
-import { writeOutbox } from "./outboxWriter.ts"
+import { writeOutbox } from "@pure-fp-backend/framework/adapters/pg"
 import { stockHolds, stockItems } from "./schema/index.ts"
 
 const currentVersion = async (tx: Tx, sku: Sku): Promise<number> => {

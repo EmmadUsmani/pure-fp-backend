@@ -1,6 +1,6 @@
-import type { Result, Workflow } from "@pure-fp-backend/framework"
-import type { StandardSchemaV1 } from "@pure-fp-backend/framework/http"
-import { runEphemeral, type RuntimeOptions } from "@pure-fp-backend/framework/runtime"
+import type { Result, Workflow } from "../core/index.ts"
+import type { StandardSchemaV1 } from "../http/index.ts"
+import { runEphemeral, type RuntimeOptions } from "../runtime/index.ts"
 
 /**
  * What a broker adapter does with a message once `handleMessage` has looked at it:

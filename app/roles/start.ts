@@ -1,4 +1,4 @@
-import { bearerTokenAuthorizer, createMcpServer } from "../mcp/index.ts"
+import { bearerTokenAuthorizer, createMcpServer } from "@pure-fp-backend/framework/mcp"
 import { serveHttp } from "../../mcp/http.ts"
 import { tools } from "../../mcp/tools.ts"
 import type { Backend } from "./backend.ts"

@@ -3,7 +3,7 @@ import { Consumer, stringDeserializers, type MessagesStream } from "@platformati
 import type { OrderEventSource, VersionedOrderEvent } from "../../app/live/orderEventSource.ts"
 import { OrderId } from "../../core/brand.ts"
 import type { OrderEvent } from "../../core/orders/index.ts"
-import { eventsTopic } from "./eventBus.ts"
+import { eventsTopic } from "@pure-fp-backend/framework/adapters/kafka"
 
 export type KafkaOrderEventsOptions = {
   /** Bootstrap brokers, `host:port` each. */

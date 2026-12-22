@@ -1,5 +1,5 @@
 import { ProduceAcks, Producer, stringSerializers } from "@platformatic/kafka"
-import type { EventBus, OutboxEvent } from "../../app/relay/index.ts"
+import type { EventBus, OutboxEvent } from "../../relay/index.ts"
 
 export type KafkaEventBusOptions = {
   /** Bootstrap brokers, `host:port` each. */

@@ -5,7 +5,7 @@ import { dbHandler, query, type Database, type Tx } from "@pure-fp-backend/frame
 import type { OrderId } from "../../core/brand.ts"
 import { LoadOrder, SaveOrder } from "../../core/orders/index.ts"
 import { orderFromRow, orderToRow, valueOrThrow } from "./mappers/index.ts"
-import { writeOutbox } from "./outboxWriter.ts"
+import { writeOutbox } from "@pure-fp-backend/framework/adapters/pg"
 import { orders } from "./schema/index.ts"
 
 const currentVersion = async (tx: Tx, orderId: OrderId): Promise<number> => {

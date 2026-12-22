@@ -1,6 +1,6 @@
-import type { Workflow } from "@pure-fp-backend/framework"
-import type { StandardSchemaV1Props } from "@pure-fp-backend/framework/http"
-import { runEphemeral, type RuntimeOptions } from "@pure-fp-backend/framework/runtime"
+import type { Workflow } from "../core/index.ts"
+import type { StandardSchemaV1Props } from "../http/index.ts"
+import { runEphemeral, type RuntimeOptions } from "../runtime/index.ts"
 
 /** A JSON Schema document, as the plain object it serializes to. */
 export type JsonSchema = Readonly<Record<string, unknown>>

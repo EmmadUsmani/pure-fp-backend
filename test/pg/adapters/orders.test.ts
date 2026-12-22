@@ -1,7 +1,7 @@
 import type { IdempotencyKey, RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { pgOrderStore } from "../../../adapters/pg/index.ts"
-import { outboxEventId, writeOutbox } from "../../../adapters/pg/outboxWriter.ts"
+import { outboxEventId, writeOutbox } from "@pure-fp-backend/framework/adapters/pg"
 import { orders } from "../../../adapters/pg/schema/index.ts"
 import { processedRequests, query } from "@pure-fp-backend/framework/db"
 import type { HandlerContext } from "@pure-fp-backend/framework/runtime"

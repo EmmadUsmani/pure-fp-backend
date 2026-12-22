@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { startWhenPossible } from "../../../app/consumers/rabbit.ts"
+import { startWhenPossible } from "@pure-fp-backend/framework/consumers/rabbit"
 import { openWarehouse } from "../../../simulators/warehouse.ts"
 import {
   admin,

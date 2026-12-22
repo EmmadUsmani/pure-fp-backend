@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { err, ok, type Result } from "@pure-fp-backend/framework"
-import { bearerTokenAuthorizer, createMcpServer, type Authorizer } from "../app/mcp/index.ts"
+import { bearerTokenAuthorizer, createMcpServer, type Authorizer } from "@pure-fp-backend/framework/mcp"
 import { openHandlers } from "../app/roles/index.ts"
 import { serveHttp } from "./http.ts"
 import { tools } from "./tools.ts"

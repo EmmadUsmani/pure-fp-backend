@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest"
 import { memoryEventBus } from "../../../adapters/memory/index.ts"
 import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 import { query } from "@pure-fp-backend/framework/db"
-import type { EventBus, OutboxEvent } from "../../../app/relay/eventBus.ts"
-import { createRelay } from "../../../app/relay/index.ts"
+import { createRelay, type EventBus, type OutboxEvent } from "@pure-fp-backend/framework/relay"
 import { useDatabase } from "../support.ts"
 
 const database = useDatabase()

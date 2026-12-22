@@ -2,7 +2,7 @@ import type { IdempotencyKey, RequestDefinition } from "@pure-fp-backend/framewo
 import { describe, expect, it } from "vitest"
 import { pgStockStore } from "../../../adapters/pg/index.ts"
 import { stockHolds, stockItems } from "../../../adapters/pg/schema/index.ts"
-import { outboxEventId } from "../../../adapters/pg/outboxWriter.ts"
+import { outboxEventId } from "@pure-fp-backend/framework/adapters/pg"
 import { query } from "@pure-fp-backend/framework/db"
 import type { HandlerContext } from "@pure-fp-backend/framework/runtime"
 import { LoadStock, SaveStock, type InventoryEvent, type StockItem } from "../../../core/inventory/index.ts"

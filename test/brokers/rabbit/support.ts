@@ -6,7 +6,7 @@ import { migrationsDirectory, pgOrderStore } from "../../../adapters/pg/index.ts
 import { orders } from "../../../adapters/pg/schema/index.ts"
 import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 import { markShippedInput, shipmentDispatchedKey, shipmentDispatchedSchema } from "../../../adapters/rabbit/index.ts"
-import { rabbitConsumer, type RabbitConsumer } from "../../../app/consumers/rabbit.ts"
+import { rabbitConsumer, type RabbitConsumer } from "@pure-fp-backend/framework/consumers/rabbit"
 import { createDatabase, dbHandler, defaultDatabaseUrl, processedRequests, query } from "@pure-fp-backend/framework/db"
 import { combineHandlers, runEphemeral, type Handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { OrderId, type ShipmentId } from "../../../core/brand.ts"

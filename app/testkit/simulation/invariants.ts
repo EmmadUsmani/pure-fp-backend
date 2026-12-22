@@ -4,7 +4,7 @@ import { checkout } from "../../../core/checkout/index.ts"
 import { available, type StockItem } from "../../../core/inventory/index.ts"
 import type { Order } from "../../../core/orders/index.ts"
 import { checkoutWorkflowId } from "../../../adapters/runtime/index.ts"
-import type { OutboxEvent } from "../../relay/eventBus.ts"
+import type { OutboxEvent } from "@pure-fp-backend/framework/relay"
 import type { WorkflowInstance } from "@pure-fp-backend/framework/runtime"
 import type { World } from "./world.ts"
 

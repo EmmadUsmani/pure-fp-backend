@@ -1,9 +1,9 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
-import { call, defineRequest, defineWorkflow, ok } from "@pure-fp-backend/framework"
+import { call, defineRequest, defineWorkflow, ok } from "../../src/core/index.ts"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createMcpServer, jsonReply, tool, type McpToolInput } from "../../../app/mcp/index.ts"
-import { handler } from "@pure-fp-backend/framework/runtime"
+import { createMcpServer, jsonReply, tool, type McpToolInput } from "../../src/mcp/index.ts"
+import { handler } from "../../src/runtime/index.ts"
 
 const Record = defineRequest<{ readonly text: string }, never, string>()("test/Record")
 const echo = defineWorkflow({ name: "test.echo" }, (input: { readonly text: string }) => call(Record.make({ text: input.text })))

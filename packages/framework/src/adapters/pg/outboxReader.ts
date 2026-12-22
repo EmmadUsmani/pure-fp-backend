@@ -1,7 +1,7 @@
 import { asc, inArray, isNull, sql } from "drizzle-orm"
-import { query, type Tx } from "@pure-fp-backend/framework/db"
-import type { OutboxEvent } from "../../app/relay/eventBus.ts"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { query, type Tx } from "../../db/index.ts"
+import type { OutboxEvent } from "../../relay/eventBus.ts"
+import { outbox } from "./schema/index.ts"
 
 /**
  * Locks and returns up to `limit` unsent rows, oldest first. `SKIP LOCKED` leaves rows another relay holds to

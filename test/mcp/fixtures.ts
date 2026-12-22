@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { memoryOrderStore, memoryStockStore, memoryWorkflowStore } from "../../adapters/memory/index.ts"
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
-import { createMcpServer, type Authorizer } from "../../app/mcp/index.ts"
+import { createMcpServer, type Authorizer } from "@pure-fp-backend/framework/mcp"
 import { combineHandlers } from "@pure-fp-backend/framework/runtime"
 import { tools } from "../../mcp/tools.ts"
 

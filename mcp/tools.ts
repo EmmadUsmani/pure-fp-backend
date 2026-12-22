@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { tool } from "../app/mcp/index.ts"
+import { tool } from "@pure-fp-backend/framework/mcp"
 import { inspectWorkflow } from "../core/checkout/index.ts"
 import { cancelOrder, getOrder, placeOrder } from "../core/orders/index.ts"
 import { CancelReasonSchema, OrderIdSchema, OrderLineSchema } from "../http/schemas.ts"

@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { afterEach, describe, expect, it } from "vitest"
-import { bearerTokenAuthorizer, createMcpServer } from "../../app/mcp/index.ts"
+import { bearerTokenAuthorizer, createMcpServer } from "@pure-fp-backend/framework/mcp"
 import { parsePort, serveHttp, type McpEndpoint } from "../../mcp/main.ts"
 import { tools } from "../../mcp/tools.ts"
 import { handlersOn, lines, type CalledTool } from "./fixtures.ts"
