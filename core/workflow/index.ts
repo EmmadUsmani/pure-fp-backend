@@ -24,6 +24,7 @@ export {
   type Undo,
 } from "./framework.ts"
 export { awaitChild, childSignal, startChild, type ChildFailed, type ChildHandle } from "./child.ts"
+export { continueAsNew, patched } from "./lifecycle.ts"
 export {
   all,
   awaitAny,
