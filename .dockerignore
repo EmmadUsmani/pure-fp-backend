@@ -1,9 +1,10 @@
 .git
 .github
-node_modules
-coverage
-dist
+**/node_modules
+**/coverage
+**/dist
 test
+packages/*/test
 models
 docs
 scripts

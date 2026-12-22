@@ -4,7 +4,8 @@ FROM node:26.15.1-slim
 RUN npm install --global pnpm@10.34.10
 
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/framework/package.json packages/framework/package.json
 RUN pnpm install --frozen-lockfile --prod
 
 COPY . .

@@ -24,6 +24,8 @@ jobs:
       - run: PFB_REPLAY_EVERY_STEP=1 pnpm test
       - run: pnpm test:sim
       - run: pnpm tla
+      # Emits dist/ with declarations; the package's tests also check that no declaration imports effect.
+      - run: pnpm --filter @pure-fp-backend/framework build
 
   postgres:
     runs-on: ubuntu-latest
