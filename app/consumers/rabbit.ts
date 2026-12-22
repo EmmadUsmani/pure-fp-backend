@@ -213,9 +213,11 @@ export const rabbitConsumer = <Message, Input, Output extends Result<unknown, un
 const maxBackoffMillis = 10_000
 
 /**
- * Starts `consumer` in the background and, while its `start` rejects (the producer's exchange is not there
- * yet, the broker is unreachable), logs and tries again after a backoff that doubles up to 10 seconds.
- * The returned `stop` ends the attempts and stops the consumer.
+ * Wraps `consumer` so a failing `start` is retried instead of surfaced: it logs, waits (500 ms by default,
+ * doubling up to 10 seconds) and tries again, until `stop`. Use it where the process must not give up because
+ * the producer's exchange is not there yet or the broker is unreachable.
+ *
+ * `start` resolves once the first attempt has finished, whether it succeeded or not; later attempts run in the background.
  */
 export const startWhenPossible = (
   consumer: RabbitConsumer,
@@ -232,26 +234,34 @@ export const startWhenPossible = (
       stopping.signal.addEventListener("abort", done, { once: true })
     })
 
-  const attempt = async (backoffMillis: number): Promise<void> => {
-    if (stopping.signal.aborted) return
+  const attempt = async (backoffMillis: number): Promise<boolean> => {
     try {
       await consumer.start()
+      return true
     } catch (thrown) {
       log(`could not start the consumer, trying again in ${backoffMillis} ms: ${describe(thrown)}`)
-      await wait(backoffMillis)
-      return attempt(Math.min(backoffMillis * 2, maxBackoffMillis))
+      return false
     }
   }
 
-  const starting: { promise: Promise<void> | undefined } = { promise: undefined }
+  const retry = async (backoffMillis: number): Promise<void> => {
+    await wait(backoffMillis)
+    if (stopping.signal.aborted) return
+    if (!(await attempt(backoffMillis))) await retry(Math.min(backoffMillis * 2, maxBackoffMillis))
+  }
+
+  const state: { starting: Promise<void> | undefined; retrying: Promise<void> | undefined } = { starting: undefined, retrying: undefined }
   return {
     start: () => {
-      starting.promise ??= attempt(retryBackoffMillis)
-      return Promise.resolve()
+      state.starting ??= attempt(retryBackoffMillis).then((started) => {
+        if (!started) state.retrying = retry(retryBackoffMillis)
+      })
+      return state.starting
     },
     stop: async () => {
       stopping.abort()
-      await starting.promise
+      await state.starting
+      await state.retrying
       await consumer.stop()
     },
   }
