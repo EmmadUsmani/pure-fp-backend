@@ -5,8 +5,7 @@ const seedCount = Number(process.env.SIM_SEEDS ?? 200)
 const onlySeed = process.env.SIM_SEED === undefined ? undefined : Number(process.env.SIM_SEED)
 const seeds = onlySeed === undefined ? Array.from({ length: seedCount }, (_, index) => index + 1) : [onlySeed]
 
-/** `pnpm test:sim` sets `PFB_SIMULATION`; the default `pnpm test` collects this file and skips it. */
-describe.skipIf(process.env.PFB_SIMULATION === undefined)("the whole system under seeded faults", () => {
+describe("the whole system under seeded faults", () => {
   it.each(seeds)("seed %i keeps every invariant and settles", async (seed) => {
     try {
       const { trace } = await runSimulation({ seed })

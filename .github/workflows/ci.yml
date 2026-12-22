@@ -22,6 +22,7 @@ jobs:
       - run: pnpm test
       # The same suite with sticky execution off: the crash-recovery (replay) path runs on every step.
       - run: PFB_REPLAY_EVERY_STEP=1 pnpm test
+      - run: pnpm test:sim
       - run: pnpm tla
 
   postgres:
