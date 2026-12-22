@@ -7,8 +7,8 @@ import { failureKindOf, failureMeaning, type FailureKind } from "./failures.ts"
 /** A payload as the page and the JSON show it: a one-line preview, and the whole value pretty-printed (cut at `maxFullLength`). */
 export type ValueView = { readonly preview: string; readonly full: string }
 
-export const previewLength = 100
-export const maxFullLength = 10_000
+const previewLength = 100
+const maxFullLength = 10_000
 
 export const valueView = (value: unknown): ValueView => {
   const full = JSON.stringify(value, null, 2) ?? "undefined"
