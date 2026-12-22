@@ -20,6 +20,31 @@ export const AwaitAny = defineRequest<
 >()("framework/AwaitAny")
 
 /**
+ * Starts another workflow as a child of this one. `workflow` is the child's name; the runtime creates the child
+ * instance with the deterministic id `${parentId}/${path}`, where `path` is this step's history path, so a re-run of
+ * the same step addresses the same child. Idempotent: starting an id that already exists returns that child's id.
+ * When the child finishes, the runtime delivers the signal `workflow.completed:${childId}` to the parent.
+ */
+export const StartChild = defineRequest<
+  { readonly workflow: string; readonly input: unknown },
+  never,
+  { readonly childId: string }
+>()("framework/StartChild")
+
+/**
+ * Ends this run and starts a fresh run of the same workflow id with an empty history and `input`.
+ * Nothing after it executes, so it has no value. Keeps the history of a long-lived workflow bounded.
+ */
+export const ContinueAsNew = defineRequest<{ readonly input: unknown }, never, never>()("framework/ContinueAsNew")
+
+/**
+ * A version marker for changing a workflow that has instances in flight. Unlike every other request, its answer is a
+ * bare `boolean` (not an `Outcome`): the runtime answers `true` and records it; `replay` answers `false`, without
+ * consuming a history entry, when the history predates the marker. See `patched`.
+ */
+export const Patched = defineRequest<{ readonly id: string }, never, boolean>()("framework/Patched")
+
+/**
  * An undo: a sub-workflow that reverses an earlier step and returns `ok` once it has. `saga` re-runs it from
  * the start until it returns `ok`, so it must be deterministic and idempotent. It is a thunk because the
  * compensation stack is never persisted: on replay the body runs again and registers the same undos.

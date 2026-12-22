@@ -12,7 +12,18 @@ export {
 } from "./request.ts"
 export { call, defineWorkflow, type Durability, type Workflow, type WorkflowBody } from "./workflow.ts"
 export { NewId, Now } from "./builtins.ts"
-export { All, AwaitAny, Compensate, SleepUntil, type AwaitAnyTimeout, type Undo } from "./framework.ts"
+export {
+  All,
+  AwaitAny,
+  Compensate,
+  ContinueAsNew,
+  Patched,
+  SleepUntil,
+  StartChild,
+  type AwaitAnyTimeout,
+  type Undo,
+} from "./framework.ts"
+export { awaitChild, childSignal, startChild, type ChildFailed, type ChildHandle } from "./child.ts"
 export {
   all,
   awaitAny,
