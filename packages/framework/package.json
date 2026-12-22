@@ -1,0 +1,54 @@
+{
+  "name": "@pure-fp-backend/framework",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure-functional workflows with durable replay: the framework core of pure-fp-backend.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    ".": "./src/core/index.ts",
+    "./eslint": "./src/eslint.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "./eslint": {
+        "types": "./dist/eslint.d.ts",
+        "default": "./dist/eslint.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "eslint": ">=10",
+    "eslint-plugin-functional": ">=10"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    },
+    "eslint-plugin-functional": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-functional": "10.0.1",
+    "fast-check": "5.0.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

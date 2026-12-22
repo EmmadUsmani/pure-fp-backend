@@ -20,6 +20,9 @@ importers:
       '@platformatic/kafka':
         specifier: 2.23.0
         version: 2.23.0
+      '@pure-fp-backend/framework':
+        specifier: workspace:*
+        version: link:packages/framework
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4
@@ -60,6 +63,27 @@ importers:
       typescript-eslint:
         specifier: 8.77.0
         version: 8.77.0(eslint@10.17.0)(typescript@6.0.3)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  packages/framework:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0
+      eslint-plugin-functional:
+        specifier: 10.0.1
+        version: 10.0.1(eslint@10.17.0)(typescript@6.0.3)
+      fast-check:
+        specifier: 5.0.1
+        version: 5.0.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
