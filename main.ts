@@ -1,11 +1,22 @@
-import { memoryOrderStore, memoryStockStore } from "./adapters/memory/index.ts"
-import { createApp } from "./app/http/index.ts"
-import { combineHandlers } from "./app/runtime/index.ts"
-import { orderRoutes } from "./http/index.ts"
+import { parseConfig, startApp } from "./app/roles/index.ts"
 
-const app = createApp(orderRoutes, {
-  handlers: combineHandlers(memoryOrderStore().handlers, memoryStockStore().handlers),
-})
+const config = parseConfig(process.argv.slice(2), process.env)
+if (!config.ok) {
+  console.error(config.error)
+  process.exit(2)
+}
 
-const server = await app.listen(Number(process.env.PORT ?? 3000))
-console.log(`listening on http://localhost:${server.port}`)
+const app = await startApp(config.value)
+
+const shutDown = (signal: NodeJS.Signals): void => {
+  console.log(`${signal}: shutting down`)
+  app.stop().then(
+    () => process.exit(0),
+    (thrown: unknown) => {
+      console.error("shutdown failed", thrown)
+      process.exit(1)
+    },
+  )
+}
+process.once("SIGTERM", shutDown)
+process.once("SIGINT", shutDown)
