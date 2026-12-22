@@ -165,3 +165,7 @@ Each control changes the model, runs it and is then reverted.
 - The workflow has no waits, signals or children, so a worker never parks an instance: it runs the three steps and completes. Parking and wake-ups are not modelled.
 - Lease expiry is the adversary: at most three ticks run out under a worker that is still advancing, and a lease lasts two ticks, so a lease can run out at most once or twice under a live worker. Larger values were not explored.
 - Fairness assumes a worker that is advancing is not paused forever, and that renewals happen when the timer fires; `renew` is deliberately not fair, so a worker that never renews is covered.
+
+### The planted bug: the model checks the real provider adapter
+
+The checkout model's provider does not deduplicate by a key the model made up. A `payments/Capture` effect builds the provider call with the real `captureCall` from `adapters/payments/client.ts`, passing `{ idempotencyKey: stepKey(...) }` as the runtime would, and the provider remembers charges by the key in that call; a call without a key is never deduplicated. If `captureCall` stops forwarding the key, `crashBeforeRecord` followed by `respond("ok")` charges twice and `atMostOneCharge` fails in nine actions (75 distinct states, about seven seconds). The state count with the key forwarded is unchanged at 609. `docs/planted-bug.md` has the counterexample, the regression fixture made from it and how to reproduce it.

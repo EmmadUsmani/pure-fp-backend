@@ -80,7 +80,7 @@ Only `core/` and `test/` exist today.
 
 ## Verification ladder
 
-Each rung is cheap to run and catches a different class of bug. All of it is **planned**, except the type checker and test runner.
+Each rung is cheap to run and catches a different class of bug. Every rung exists except the seeded simulation (Phase 8).
 
 1. **Types.** Branded ids and money, discriminated unions, and capability tokens (a payment can only be captured with a `Hold` that only the reservation step returns).
 2. **Example tests** on in-memory adapters. Given a history, assert on the next request.
@@ -88,7 +88,7 @@ Each rung is cheap to run and catches a different class of bug. All of it is **p
 4. **Seeded simulation.** Random faults injected into the interpreter, relay, workers and consumers, reproducible from a seed.
 5. **TLA-ts models.** Exhaustive exploration of every interleaving, timeout and crash, against invariants such as "a customer is charged at most once".
 
-The headline demo (**planned**): a payment adapter that forgets to forward the framework's idempotency key to the provider. Every example test passes, because the happy path and the clean failure path both behave. TLA-ts finds the one sequence that does not: reserve stock, crash while recording the capture, run the capture again, and the customer is charged twice. The model prints that trace, we turn it into a regression fixture, then fix the adapter and watch the model pass.
+The headline demo: a payment adapter that forgets to forward the framework's idempotency key to the provider. The checkout example and property tests pass, because their fake world never repeats a step. TLA-ts finds the one sequence that goes wrong: reserve stock, the provider charges, the process dies before the capture is recorded, the capture runs again and the customer is charged twice. The model runs the real `captureCall`, prints that trace, `scripts/trace-to-fixture.mjs` turns it into a regression fixture, and forwarding the key makes both the model and the fixture pass. [docs/planted-bug.md](docs/planted-bug.md) tells it in full and shows how to reproduce it.
 
 ## Roadmap
 
