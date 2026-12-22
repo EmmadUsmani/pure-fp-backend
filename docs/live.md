@@ -128,7 +128,7 @@ The in-memory application is wired this way by `memoryBackend`: it wraps the han
 
 On Postgres the events come from Kafka's `order.events`, through `kafkaOrderEvents` in [`adapters/kafka/orderEvents.ts`](../adapters/kafka/orderEvents.ts):
 
-- The outbox row of an order event carries the version. `SaveOrder` knows `expectedVersion + 1` when it writes the row, so [`writeOutbox`](../adapters/pg/outboxWriter.ts) adds it to the payload as `aggregateVersion`, next to the event's own fields. The version is exact, whatever was published before.
+- The outbox row of an order event carries the version. `SaveOrder` knows `expectedVersion + 1` when it writes the row, so [`writeOutbox`](../packages/framework/src/adapters/pg/outboxWriter.ts) adds it to the payload as `aggregateVersion`, next to the event's own fields. The version is exact, whatever was published before.
 - Each process runs its own consumer group, `live-<random>`: every process needs every event, and a shared group would give each event to one process only. The group starts at the latest offset and commits nothing, so a process reports changes from the moment it starts and never replays history.
 - A message is `{ id, aggregatetype, aggregateid, type, payload }`: `aggregateid` is the order id, and the payload is the event plus `aggregateVersion`, which the source separates again into `{ orderId, event, version }`. The topic is keyed by order id, so one order's events arrive in version order on one partition. A message it cannot read (not JSON, an unknown event type, no version) is skipped and logged.
 - The relay publishes at-least-once, so an event can arrive twice; the connection drops it by its version.
@@ -138,7 +138,7 @@ The `web` role does this when `KAFKA_BROKERS` is set (the `relay` role, in the s
 
 ### The route
 
-`app/http/websocket.ts` adds `socketRoute(path, serve)`, and `createApp` takes an optional `sockets` list next to the routes. Each one is served as `GET path` by upgrading the request and handing the open socket to `serve`; a plain HTTP request to it answers `426`. `liveRoute(hub)` is `GET /orders/live`. Without `sockets`, `createApp` behaves as before.
+`packages/framework/src/http/websocket.ts` adds `socketRoute(path, serve)`, and `createApp` takes an optional `sockets` list next to the routes. Each one is served as `GET path` by upgrading the request and handing the open socket to `serve`; a plain HTTP request to it answers `426`. `liveRoute(hub)` is `GET /orders/live`. Without `sockets`, `createApp` behaves as before.
 
 ```ts
 const live = memoryLiveEvents()

@@ -44,17 +44,17 @@ One workflow can be run by several interpreters, because a request is data:
 
 | Interpreter | What answers a request | Where |
 |---|---|---|
-| The live runtime | the real handler, with retries and a timeout | [`runEphemeral`](../../app/runtime/runEphemeral.ts), [`createWorker`](../../app/runtime/worker.ts) |
+| The live runtime | the real handler, with retries and a timeout | [`runEphemeral`](../../packages/framework/src/runtime/runEphemeral.ts), [`createWorker`](../../packages/framework/src/runtime/worker.ts) |
 | `replay` | the recorded result from a stored history | [`replay`](../../packages/framework/src/core/workflow/replay.ts) |
 | `drive` | a plain function, in a test | [`drive`](../../packages/framework/src/core/workflow/drive.ts), [`test/core/checkout/world.ts`](../../test/core/checkout/world.ts) |
-| The fault injector | the real handler, wrapped to fail in chosen ways | [`adapters/faulty`](../../adapters/faulty/index.ts) |
+| The fault injector | the real handler, wrapped to fail in chosen ways | [`adapters/faulty`](../../packages/framework/src/adapters/faulty/index.ts) |
 | The model checker | every answer the world could give | [`models/checkout.tla.ts`](../../models/checkout.tla.ts) |
 
 That is why the checkout test needs no mocking library: its "world" is a function from a request to an answer. It is also how a model checker can run the shipped `checkout` workflow rather than a hand-written copy of it.
 
 ## What the type system adds
 
-The request definition ties the pieces together. `call(CapturePayment.make(...))` is typed to return `Outcome<typeof request>`, so the workflow has to handle `PaymentDeclined` and `Unavailable`, and a handler for `payments/Capture` is checked against the same definition by [`handler`](../../app/runtime/handler.ts). The phantom `[resolvesTo]` field in [`Request`](../../packages/framework/src/core/workflow/request.ts) carries the error and value types and never exists at runtime.
+The request definition ties the pieces together. `call(CapturePayment.make(...))` is typed to return `Outcome<typeof request>`, so the workflow has to handle `PaymentDeclined` and `Unavailable`, and a handler for `payments/Capture` is checked against the same definition by [`handler`](../../packages/framework/src/runtime/handler.ts). The phantom `[resolvesTo]` field in [`Request`](../../packages/framework/src/core/workflow/request.ts) carries the error and value types and never exists at runtime.
 
 ## Limits
 
@@ -66,6 +66,6 @@ The request definition ties the pieces together. `call(CapturePayment.make(...))
 
 - [`packages/framework/src/core/workflow/request.ts`](../../packages/framework/src/core/workflow/request.ts): `Request`, `defineRequest`, `Outcome`, `Unavailable`.
 - [`packages/framework/src/core/workflow/workflow.ts`](../../packages/framework/src/core/workflow/workflow.ts): `defineWorkflow`, `call`.
-- [`app/runtime/interpret.ts`](../../app/runtime/interpret.ts): carries out one request, with retries, a timeout and a tracing span.
+- [`packages/framework/src/runtime/interpret.ts`](../../packages/framework/src/runtime/interpret.ts): carries out one request, with retries, a timeout and a tracing span.
 - [`core/orders/workflows.ts`](../../core/orders/workflows.ts): small workflows to read first (`getOrder`, `cancelOrder`).
 - Next: [2. Decisions are plain pure functions](2-pure-decisions.md).

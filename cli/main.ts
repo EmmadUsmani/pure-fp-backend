@@ -1,8 +1,7 @@
-import { pgWorkflowStore } from "../adapters/pg/index.ts"
-import { createDatabase, defaultDatabaseUrl } from "../app/db/index.ts"
-import { aesGcmCodec, identityCodec, type PayloadCodec } from "../app/runtime/index.ts"
-import type { ExitCode } from "./context.ts"
-import { run } from "./run.ts"
+import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { createDatabase, defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
+import { aesGcmCodec, identityCodec, type PayloadCodec } from "@pure-fp-backend/framework/runtime"
+import { runCli, type ExitCode } from "@pure-fp-backend/framework/cli"
 import { workflows } from "./registry.ts"
 
 type Environment = Readonly<Record<string, string | undefined>>
@@ -17,7 +16,7 @@ export const main = async (argv: readonly string[], environment: Environment): P
   const database = createDatabase({ url })
   try {
     const store = pgWorkflowStore(database, { codec: codecFrom(environment) })
-    return await run(argv, { store, workflows, out: (line) => console.log(line) })
+    return await runCli({ argv, store, workflows, out: (line) => console.log(line) })
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`)
     return 1

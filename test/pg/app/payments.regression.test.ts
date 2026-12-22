@@ -1,7 +1,7 @@
 import type { PayloadOf } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { pgPaymentProvider } from "../../../adapters/pg/index.ts"
-import type { Handler } from "../../../app/runtime/handler.ts"
+import type { Handler } from "@pure-fp-backend/framework/runtime"
 import { CapturePayment } from "../../../core/payments/index.ts"
 import { captureSteps, contextOf, loadHistoryFixture } from "../../fixtures/history.ts"
 import { chargeRows, useAppDatabase } from "./support.ts"

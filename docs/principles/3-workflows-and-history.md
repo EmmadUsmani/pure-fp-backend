@@ -40,8 +40,8 @@ Every entry holds the request as well as the result. Storing results alone would
 
 Durability is chosen per workflow, not per project.
 
-- **Ephemeral** (the default): [`runEphemeral`](../../app/runtime/runEphemeral.ts) runs it in memory from start to end and stores nothing. HTTP routes and broker consumers run this way. If the body throws, the result is `WorkflowCrashed` with the history so far, so a failure can be replayed.
-- **Durable** (`durability: "durable"`): every step is appended to a [`WorkflowStore`](../../app/runtime/workflowStore.ts). A [worker](../../app/runtime/worker.ts) claims runnable instances with a lease, advances them, and parks them when they wait. A different process can pick an instance up after a crash by replaying its history. The checkout and the maintenance job are durable.
+- **Ephemeral** (the default): [`runEphemeral`](../../packages/framework/src/runtime/runEphemeral.ts) runs it in memory from start to end and stores nothing. HTTP routes and broker consumers run this way. If the body throws, the result is `WorkflowCrashed` with the history so far, so a failure can be replayed.
+- **Durable** (`durability: "durable"`): every step is appended to a [`WorkflowStore`](../../packages/framework/src/runtime/workflowStore.ts). A [worker](../../packages/framework/src/runtime/worker.ts) claims runnable instances with a lease, advances them, and parks them when they wait. A different process can pick an instance up after a crash by replaying its history. The checkout and the maintenance job are durable.
 
 The two modes differ only in where the history goes. The workflow code is the same.
 
@@ -75,6 +75,6 @@ By default a worker holding the lease feeds each result straight into the live g
 ## In the code
 
 - [`packages/framework/src/core/workflow/`](../../packages/framework/src/core/workflow/index.ts): `defineWorkflow`, `call`, `replay`, `replayLive`, `drive`, the combinators.
-- [`app/runtime/advance.ts`](../../app/runtime/advance.ts): the one engine that moves a durable instance, shared by the worker and the in-process runtime.
+- [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts): the one engine that moves a durable instance, shared by the worker and the in-process runtime.
 - [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts): a durable workflow worth reading end to end.
 - Next: [4. Ports and adapters](4-ports-and-adapters.md).

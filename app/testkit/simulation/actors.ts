@@ -2,7 +2,7 @@ import type { Result, Workflow } from "@pure-fp-backend/framework"
 import { Cents, Quantity, type OrderId } from "../../../core/brand.ts"
 import { cancelOrder, placeOrder, type OrderLine } from "../../../core/orders/index.ts"
 import { paymentAuthorized } from "../../../core/payments/index.ts"
-import { runEphemeral, type RunResult } from "../../runtime/index.ts"
+import { runEphemeral, type RunResult } from "@pure-fp-backend/framework/runtime"
 import type { Message, Placement, WorkerSlot, World } from "./world.ts"
 
 /** One kind of thing that happens in a tick; the seeded generator picks which, by weight. */

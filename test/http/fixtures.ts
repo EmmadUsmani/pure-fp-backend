@@ -1,7 +1,8 @@
-import { memoryOrderStore, memoryStockStore, memoryWorkflowStore, type MemoryWorkflowStore } from "../../adapters/memory/index.ts"
+import { memoryOrderStore, memoryStockStore } from "../../adapters/memory/index.ts"
+import { memoryWorkflowStore, type MemoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
-import { createApp } from "../../app/http/index.ts"
-import { combineHandlers } from "../../app/runtime/index.ts"
+import { createApp } from "@pure-fp-backend/framework/http"
+import { combineHandlers } from "@pure-fp-backend/framework/runtime"
 import { routes } from "../../http/index.ts"
 
 /** The whole HTTP application on in-memory adapters, with `send` as a tiny client. */

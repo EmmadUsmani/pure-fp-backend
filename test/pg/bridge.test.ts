@@ -1,7 +1,8 @@
 import { and, count, eq, sql } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
-import { orders, outbox, stockHolds } from "../../adapters/pg/schema/index.ts"
-import { query } from "../../app/db/index.ts"
+import { orders, stockHolds } from "../../adapters/pg/schema/index.ts"
+import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { query } from "@pure-fp-backend/framework/db"
 import { useDatabase } from "./support.ts"
 
 const database = useDatabase()

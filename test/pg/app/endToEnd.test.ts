@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm"
 import { afterEach, describe, expect, it } from "vitest"
 import { stockHolds, stockItems } from "../../../adapters/pg/schema/index.ts"
-import { query } from "../../../app/db/index.ts"
+import { query } from "@pure-fp-backend/framework/db"
 import { cleanupProcessedRequests } from "../../../core/maintenance/index.ts"
 import { CapturePayment } from "../../../core/payments/index.ts"
 import { createDurableWorker, pgBackend } from "../../../app/roles/index.ts"
 import { chargeRows, databaseUrl, startPgApp, useAppDatabase } from "./support.ts"
 import { orderRows } from "../adapters/support.ts"
-import type { WorkflowStore } from "../../../app/runtime/index.ts"
+import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
 
 const database = useAppDatabase()
 

@@ -1,7 +1,7 @@
 import { stepKey, type PayloadOf, type RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
 import { memoryPaymentProvider } from "../../../adapters/memory/index.ts"
-import type { Handler, HandlerContext } from "../../../app/runtime/handler.ts"
+import type { Handler, HandlerContext } from "@pure-fp-backend/framework/runtime"
 import type { ReservedHold } from "../../../core/inventory/index.ts"
 import { CapturePayment, RefundPayment, VoidAuthorization } from "../../../core/payments/index.ts"
 import { cents, o1 } from "../../core/orders/fixtures.ts"

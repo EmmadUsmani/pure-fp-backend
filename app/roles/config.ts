@@ -1,5 +1,5 @@
 import { err, ok, type Result } from "@pure-fp-backend/framework"
-import { parseBrokers } from "../../adapters/kafka/index.ts"
+import { parseBrokers } from "@pure-fp-backend/framework/adapters/kafka"
 import { Quantity, Sku } from "../../core/brand.ts"
 
 /** What one process does. `all` runs every role the configured backend supports. */

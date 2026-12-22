@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import type { Handlers } from "../../app/runtime/handler.ts"
+import type { Handlers } from "@pure-fp-backend/framework/runtime"
 import { LoadOrder, SaveOrder, type Order, type OrderEvent } from "../../core/orders/index.ts"
 import {
   cancelledFromPending,
@@ -16,7 +16,7 @@ import {
   shipped,
   total,
 } from "../core/orders/fixtures.ts"
-import { invoker } from "./invoke.ts"
+import { invoker } from "@pure-fp-backend/framework/testing"
 
 /** An order store under test, plus a way to read back every event it was asked to record, oldest first. */
 export type OrderStoreHarness = {

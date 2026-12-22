@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { replayCommand } from "../../cli/commands/replay.ts"
+import { replayCommand } from "@pure-fp-backend/framework/cli"
 import { checkout } from "../../core/checkout/index.ts"
 import { checkoutId, indexOfRequest, parsed, seededContext } from "./fixtures.ts"
 

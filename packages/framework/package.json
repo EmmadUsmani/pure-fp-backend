@@ -9,7 +9,22 @@
   },
   "exports": {
     ".": "./src/core/index.ts",
-    "./eslint": "./src/eslint.ts"
+    "./adapters/faulty": "./src/adapters/faulty/index.ts",
+    "./adapters/kafka": "./src/adapters/kafka/index.ts",
+    "./adapters/memory": "./src/adapters/memory/index.ts",
+    "./adapters/pg": "./src/adapters/pg/index.ts",
+    "./cli": "./src/cli/index.ts",
+    "./consumers": "./src/consumers/index.ts",
+    "./consumers/kafka": "./src/consumers/kafka.ts",
+    "./consumers/rabbit": "./src/consumers/rabbit.ts",
+    "./db": "./src/db/index.ts",
+    "./eslint": "./src/eslint.ts",
+    "./http": "./src/http/index.ts",
+    "./mcp": "./src/mcp/index.ts",
+    "./relay": "./src/relay/index.ts",
+    "./runtime": "./src/runtime/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/pg": "./src/testing/pg.ts"
   },
   "publishConfig": {
     "exports": {
@@ -17,37 +32,130 @@
         "types": "./dist/core/index.d.ts",
         "default": "./dist/core/index.js"
       },
+      "./adapters/faulty": {
+        "types": "./dist/adapters/faulty/index.d.ts",
+        "default": "./dist/adapters/faulty/index.js"
+      },
+      "./adapters/kafka": {
+        "types": "./dist/adapters/kafka/index.d.ts",
+        "default": "./dist/adapters/kafka/index.js"
+      },
+      "./adapters/memory": {
+        "types": "./dist/adapters/memory/index.d.ts",
+        "default": "./dist/adapters/memory/index.js"
+      },
+      "./adapters/pg": {
+        "types": "./dist/adapters/pg/index.d.ts",
+        "default": "./dist/adapters/pg/index.js"
+      },
+      "./cli": {
+        "types": "./dist/cli/index.d.ts",
+        "default": "./dist/cli/index.js"
+      },
+      "./consumers": {
+        "types": "./dist/consumers/index.d.ts",
+        "default": "./dist/consumers/index.js"
+      },
+      "./consumers/kafka": {
+        "types": "./dist/consumers/kafka.d.ts",
+        "default": "./dist/consumers/kafka.js"
+      },
+      "./consumers/rabbit": {
+        "types": "./dist/consumers/rabbit.d.ts",
+        "default": "./dist/consumers/rabbit.js"
+      },
+      "./db": {
+        "types": "./dist/db/index.d.ts",
+        "default": "./dist/db/index.js"
+      },
       "./eslint": {
         "types": "./dist/eslint.d.ts",
         "default": "./dist/eslint.js"
+      },
+      "./http": {
+        "types": "./dist/http/index.d.ts",
+        "default": "./dist/http/index.js"
+      },
+      "./mcp": {
+        "types": "./dist/mcp/index.d.ts",
+        "default": "./dist/mcp/index.js"
+      },
+      "./relay": {
+        "types": "./dist/relay/index.d.ts",
+        "default": "./dist/relay/index.js"
+      },
+      "./runtime": {
+        "types": "./dist/runtime/index.d.ts",
+        "default": "./dist/runtime/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing/index.d.ts",
+        "default": "./dist/testing/index.js"
+      },
+      "./testing/pg": {
+        "types": "./dist/testing/pg.d.ts",
+        "default": "./dist/testing/pg.js"
       }
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "migrations"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@effect/sql-pg": "4.2.1",
+    "effect": "4.2.1"
   },
   "peerDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@platformatic/kafka": "^2.23.0",
+    "drizzle-orm": "^0.45.4",
     "eslint": ">=10",
-    "eslint-plugin-functional": ">=10"
+    "eslint-plugin-functional": ">=10",
+    "fast-check": ">=5",
+    "rabbitmq-client": "^5.2.0",
+    "vitest": ">=5"
   },
   "peerDependenciesMeta": {
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    },
+    "@platformatic/kafka": {
+      "optional": true
+    },
     "eslint": {
       "optional": true
     },
     "eslint-plugin-functional": {
       "optional": true
+    },
+    "fast-check": {
+      "optional": true
+    },
+    "rabbitmq-client": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@platformatic/kafka": "2.23.0",
     "@types/node": "26.6.12",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
     "eslint": "10.17.0",
     "eslint-plugin-functional": "10.0.1",
     "fast-check": "5.0.1",
+    "rabbitmq-client": "5.2.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

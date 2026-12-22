@@ -1,13 +1,11 @@
 import { Now, ok } from "@pure-fp-backend/framework"
-import { faulty, faultyEventBus, faultyWorkflowStore, interceptStore, type FaultKind, type FaultOptions, type RateTable } from "../../../adapters/faulty/index.ts"
+import { faulty, faultyEventBus, faultyWorkflowStore, interceptStore, type FaultKind, type FaultOptions, type RateTable } from "@pure-fp-backend/framework/adapters/faulty"
+import { memoryEventBus, memoryWorkflowStore, type MemoryEventBus } from "@pure-fp-backend/framework/adapters/memory"
 import {
-  memoryEventBus,
   memoryMaintenance,
   memoryOrderStore,
   memoryPaymentProvider,
   memoryStockStore,
-  memoryWorkflowStore,
-  type MemoryEventBus,
   type MemoryOrderStore,
   type MemoryPaymentProvider,
   type MemoryStockStore,
@@ -17,17 +15,31 @@ import { Quantity, Sku, type OrderId } from "../../../core/brand.ts"
 import { emptyStock } from "../../../core/inventory/index.ts"
 import type { OrderLine } from "../../../core/orders/index.ts"
 import { durableWorkflows } from "../../roles/durable.ts"
-import { builtinHandlers } from "../../runtime/builtins.ts"
-import { combineHandlers, handler, type Handlers } from "../../runtime/handler.ts"
-import type { RetryPolicies } from "../../runtime/policy.ts"
-import { createWorker, type DurableWorker } from "../../runtime/index.ts"
-import type { WorkflowStore } from "../../runtime/workflowStore.ts"
-import { fakeClock, type FakeClock } from "./clock.ts"
-import { createConsumer, type Consumer, type ConsumerFate } from "./consumer.ts"
-import { crashable, crashSwitch, type CrashSwitch } from "./crash.ts"
-import { seededRandom, type SeededRandom } from "./random.ts"
+import {
+  builtinHandlers,
+  combineHandlers,
+  createWorker,
+  handler,
+  type DurableWorker,
+  type Handlers,
+  type RetryPolicies,
+  type WorkflowStore,
+} from "@pure-fp-backend/framework/runtime"
+import {
+  crashable,
+  crashSwitch,
+  createConsumer,
+  createTrace,
+  fakeClock,
+  seededRandom,
+  type Consumer,
+  type ConsumerFate,
+  type CrashSwitch,
+  type FakeClock,
+  type SeededRandom,
+  type Trace,
+} from "@pure-fp-backend/framework/testing"
 import { createMemoryRelay, type MemoryRelay } from "./relay.ts"
-import { createTrace, type Trace } from "./trace.ts"
 
 /** Switches that turn one kind of trouble off, for narrowing a failure or for a negative control. */
 export type Without =

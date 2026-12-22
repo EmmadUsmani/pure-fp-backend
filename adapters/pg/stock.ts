@@ -1,11 +1,11 @@
 import { err, ok } from "@pure-fp-backend/framework"
 import { and, eq, notInArray, sql } from "drizzle-orm"
-import { combineHandlers, type Handlers } from "../../app/runtime/handler.ts"
-import { dbHandler, query, type Database, type Tx } from "../../app/db/index.ts"
+import { combineHandlers, type Handlers } from "@pure-fp-backend/framework/runtime"
+import { dbHandler, query, type Database, type Tx } from "@pure-fp-backend/framework/db"
 import type { Sku } from "../../core/brand.ts"
 import { emptyStock, LoadStock, SaveStock } from "../../core/inventory/index.ts"
 import { stockFromRows, stockToRows, valueOrThrow, type StockHoldRow } from "./mappers/index.ts"
-import { writeOutbox } from "./outboxWriter.ts"
+import { writeOutbox } from "@pure-fp-backend/framework/adapters/pg"
 import { stockHolds, stockItems } from "./schema/index.ts"
 
 const currentVersion = async (tx: Tx, sku: Sku): Promise<number> => {

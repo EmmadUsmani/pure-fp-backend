@@ -1,4 +1,4 @@
-import type { EventBus } from "../../app/relay/eventBus.ts"
+import type { EventBus } from "@pure-fp-backend/framework/relay"
 
 /** A bus that only logs each event it is given: where the relay publishes until a broker is wired in. */
 export const loggingEventBus = (log: (message: string) => void = console.log): EventBus => ({

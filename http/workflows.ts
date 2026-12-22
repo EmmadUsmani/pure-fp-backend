@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { route } from "../app/http/index.ts"
+import { route } from "@pure-fp-backend/framework/http"
 import { inspectWorkflow } from "../core/checkout/index.ts"
 import { respondWith } from "./respond.ts"
 import { routeInput } from "./schemas.ts"

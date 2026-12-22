@@ -1,6 +1,6 @@
 import type { PayloadOf } from "@pure-fp-backend/framework"
 import type { OrderEventSource, VersionedOrderEvent } from "../../app/live/orderEventSource.ts"
-import { handler, type Handler, type Handlers } from "../../app/runtime/handler.ts"
+import { handler, type Handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { SaveOrder } from "../../core/orders/index.ts"
 import type { VersionConflict } from "../../core/storage.ts"
 

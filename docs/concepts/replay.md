@@ -16,7 +16,7 @@ Two things can go wrong, and `replay` reports them instead of guessing:
 - `nonDeterminism`: the code now yields a different request than the history recorded at that index. The result names the step, the recorded request and the yielded one.
 - `historyTooLong`: the workflow finished but the history has more entries.
 
-Each history entry stores the request as well as the result, so a changed workflow is detected rather than silently fed an answer meant for a different question. Results are stored as JSON, so a replay reads back what was written: `undefined` fields vanish and `-0` becomes `0`. The live path rounds results through JSON for the same reason ([`advance.ts`](../../app/runtime/advance.ts) `asStored`).
+Each history entry stores the request as well as the result, so a changed workflow is detected rather than silently fed an answer meant for a different question. Results are stored as JSON, so a replay reads back what was written: `undefined` fields vanish and `-0` becomes `0`. The live path rounds results through JSON for the same reason ([`advance.ts`](../../packages/framework/src/runtime/advance.ts) `asStored`).
 
 Parallel work is one history step. `all([...])` yields a single `framework/All` request holding the pending request of each unfinished branch, and its result is a list aligned by index, so which branch finished first never matters. Item `i` of the step at path `p` gets the path `p.i`, which feeds its idempotency key.
 
@@ -26,7 +26,7 @@ Replay is one pure function with several users:
 
 | User | What it does with replay |
 |---|---|
-| The worker | resumes an instance from its stored history ([`advance.ts`](../../app/runtime/advance.ts) `open`) |
+| The worker | resumes an instance from its stored history ([`advance.ts`](../../packages/framework/src/runtime/advance.ts) `open`) |
 | The model checker | calls `replay` as a state transition, to check the real workflow against every answer ([`models/checkout.tla.ts`](../../models/checkout.tla.ts)) |
 | Tests | given a history, assert the next request ([`packages/framework/test/core/workflow/replay.test.ts`](../../packages/framework/test/core/workflow/replay.test.ts)) |
 | The debugging CLI | rebuilds where a stored instance stands, and asks "what if?" ([`cli/`](../../cli/main.ts)) |
@@ -54,7 +54,7 @@ Replay cost still grows with history length. `continueAsNew` ends a run and star
 
 The same input and the same results must give the same requests. Do not read the clock, randomness, ids or the environment in a workflow; ask for them with `Now` and `NewId`, which are recorded. The lint rules cover `core/` ([principle 6](../principles/6-enforced-purity.md)).
 
-When the code and the history disagree, the runtime does not guess. The instance is marked failed with `non-determinism at step N: history recorded X, workflow yielded Y` and is not advanced again, so a bad deploy is loud rather than quietly corrupting a run ([`advance.ts`](../../app/runtime/advance.ts), `failure`). An instance whose workflow name or version the process does not have is left alone by a worker, so a process that does have it can claim it.
+When the code and the history disagree, the runtime does not guess. The instance is marked failed with `non-determinism at step N: history recorded X, workflow yielded Y` and is not advanced again, so a bad deploy is loud rather than quietly corrupting a run ([`advance.ts`](../../packages/framework/src/runtime/advance.ts), `failure`). An instance whose workflow name or version the process does not have is left alone by a worker, so a process that does have it can claim it.
 
 ### Idempotent requests
 
@@ -65,7 +65,7 @@ Replay and crash recovery both run a step again whose effect may already have ha
 The workflow code is the schema of its histories: change what a workflow yields, and old histories no longer match. The tools, from safest to smallest:
 
 - **Record the request.** Each entry holds the request, so a change is detected as `nonDeterminism` rather than answered wrongly.
-- **Pin and drain.** A workflow has a `version` (default 1, [`defineWorkflow`](../../packages/framework/src/core/workflow/workflow.ts)) and every instance stores the version it started with. A process registers several versions of one name side by side ([`registry.ts`](../../app/runtime/registry.ts)): in-flight instances finish on the code they started with, new runs and new children start on the highest version, and `continueAsNew` moves a long-lived instance to the latest at its next run. Deploy the new version next to the old one, let the old drain, then remove it.
+- **Pin and drain.** A workflow has a `version` (default 1, [`defineWorkflow`](../../packages/framework/src/core/workflow/workflow.ts)) and every instance stores the version it started with. A process registers several versions of one name side by side ([`registry.ts`](../../packages/framework/src/runtime/registry.ts)): in-flight instances finish on the code they started with, new runs and new children start on the highest version, and `continueAsNew` moves a long-lived instance to the latest at its next run. Deploy the new version next to the old one, let the old drain, then remove it.
 - **`patched(id)`.** For a small change to a workflow with instances in flight, a marker lets old and new coexist in one version:
 
   ```ts
@@ -73,7 +73,7 @@ The workflow code is the schema of its histories: change what a workflow yields,
   ```
 
   A new execution records the marker and takes the new branch. A history that predates the marker answers `false` without consuming an entry, so old instances keep the old branch. Removing a patch takes two deploys: first drop the `else` once every old instance has finished, and later drop the call once every instance that recorded the marker has finished ([`lifecycle.ts`](../../packages/framework/src/core/workflow/lifecycle.ts)). It has stated limits, for example an instance paused exactly at the patch point takes the new branch.
-- **A replay corpus in CI.** The aim is to replay a corpus of recorded histories against the new code before a deploy and fail on any `nonDeterminism`. **Planned as a general mechanism.** What exists: a model counterexample turned into a history fixture and replayed ([`test/fixtures/`](../../test/fixtures/history.ts)), the replay-every-step CI run, and the CLI to replay a real instance by hand.
+- **A replay corpus in CI.** [`replayCorpus(workflows, entries)`](../../packages/framework/src/testing/replayCorpus.ts) replays recorded histories against the code about to be deployed and fails on any `nonDeterminism`, on a history longer than the workflow, on an unregistered workflow or version, and on a body that throws. The example app replays every `test/fixtures/*.history.json` through its registered workflows ([`replayCorpus.test.ts`](../../test/fixtures/replayCorpus.test.ts)) and fails when a fixture does not say which workflow it came from. Today the corpus is the model counterexamples turned into fixtures; an entry is a recorded history with the workflow, version and input it came from. The replay-every-step CI run and the CLI to replay a real instance by hand are the other safety nets.
 
 ## Limits
 

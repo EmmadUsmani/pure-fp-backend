@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { StandardSchemaV1 } from "../../app/http/index.ts"
+import type { StandardSchemaV1 } from "@pure-fp-backend/framework/http"
 import { OrderId, ShipmentId } from "../../core/brand.ts"
 import { domainValue } from "../../http/schemas.ts"
 

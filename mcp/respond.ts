@@ -1,5 +1,5 @@
 import type { Result } from "@pure-fp-backend/framework"
-import { jsonReply, type McpReply } from "../app/mcp/index.ts"
+import { jsonReply, type McpReply } from "@pure-fp-backend/framework/mcp"
 
 /** The value as the call's answer, or the error's tag as an `isError` answer the model can act on. */
 export const respond = (result: Result<{ readonly tag: string }, unknown>): McpReply =>

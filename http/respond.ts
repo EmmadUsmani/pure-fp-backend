@@ -1,5 +1,5 @@
 import type { Result } from "@pure-fp-backend/framework"
-import type { Reply } from "../app/http/index.ts"
+import type { Reply } from "@pure-fp-backend/framework/http"
 
 const statusByErrorTag: Readonly<Record<string, number>> = {
   OrderNotFound: 404,

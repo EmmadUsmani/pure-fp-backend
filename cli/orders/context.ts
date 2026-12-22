@@ -1,4 +1,4 @@
-import type { Handlers } from "../../app/runtime/index.ts"
+import type { Handlers } from "@pure-fp-backend/framework/runtime"
 
 /** What an orders command needs: the adapters to run the workflows against and where to print. */
 export type OrdersContext = {

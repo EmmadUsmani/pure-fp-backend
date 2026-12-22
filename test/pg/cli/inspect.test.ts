@@ -2,16 +2,16 @@ import { execFile, spawnSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { promisify } from "node:util"
 import { describe, expect, it } from "vitest"
-import { memoryWorkflowStore } from "../../../adapters/memory/index.ts"
-import { pgWorkflowStore } from "../../../adapters/pg/index.ts"
-import { defaultDatabaseUrl } from "../../../app/db/index.ts"
-import { aesGcmCodec } from "../../../app/runtime/index.ts"
-import { inspect } from "../../../cli/commands/inspect.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
+import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
+import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
+import { inspect } from "@pure-fp-backend/framework/cli"
 import { workflows } from "../../../cli/registry.ts"
 import { checkout } from "../../../core/checkout/index.ts"
 import { checkoutId, checkoutRun, parsed, seedCompleted } from "../../cli/fixtures.ts"
 import { o1 } from "../../core/orders/fixtures.ts"
-import { useWorkflowDatabase } from "../workflowStore/support.ts"
+import { useWorkflowDatabase } from "@pure-fp-backend/framework/testing/pg"
 
 const run = promisify(execFile)
 const database = useWorkflowDatabase()
@@ -24,7 +24,7 @@ const printed = async (store: Parameters<typeof inspect>[0]["store"], options: {
 }
 
 // Node strips types without transforming them, so `node cli/main.ts` needs every module it loads to be erasable TypeScript.
-const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"./adapters/pg/workflowStore.ts\")"]).status === 0
+const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"@pure-fp-backend/framework/adapters/pg\")"]).status === 0
 
 const cli = (args: readonly string[], env: Record<string, string>) =>
   run(process.execPath, ["cli/main.ts", ...args], { env: { PATH: process.env.PATH ?? "", DATABASE_URL: databaseUrl, ...env } }).then(

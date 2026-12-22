@@ -1,9 +1,10 @@
 import { asc } from "drizzle-orm"
 import { beforeEach } from "vitest"
-import { history, instances, paymentCharges, paymentVoids, schedules, signals } from "../../../adapters/pg/schema/index.ts"
-import { defaultDatabaseUrl, query, type Database } from "../../../app/db/index.ts"
+import { history, instances, schedules, signals } from "@pure-fp-backend/framework/adapters/pg"
+import { paymentCharges, paymentVoids } from "../../../adapters/pg/schema/index.ts"
+import { defaultDatabaseUrl, query, type Database } from "@pure-fp-backend/framework/db"
 import { createDurableWorker, createWebApp, pgBackend, type Backend } from "../../../app/roles/index.ts"
-import type { DurableWorker } from "../../../app/runtime/index.ts"
+import type { DurableWorker } from "@pure-fp-backend/framework/runtime"
 import { client, seedFor } from "../../app/roles/support.ts"
 import { useDatabase } from "../support.ts"
 

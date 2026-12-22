@@ -1,5 +1,5 @@
 import type { MemoryOrderStore, MemoryStockStore } from "../../../adapters/memory/index.ts"
-import type { EventBus, OutboxEvent } from "../../relay/eventBus.ts"
+import type { EventBus, OutboxEvent } from "@pure-fp-backend/framework/relay"
 
 const row = (aggregatetype: "order" | "stock", index: number, payload: { readonly type: string }): OutboxEvent => ({
   id: `${aggregatetype}:${index}`,

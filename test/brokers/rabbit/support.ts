@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto"
 import { call, defineRequest, defineWorkflow, ok, type Result, type Workflow } from "@pure-fp-backend/framework"
 import { Connection } from "rabbitmq-client"
 import { afterAll, afterEach, beforeAll } from "vitest"
-import { pgOrderStore } from "../../../adapters/pg/index.ts"
-import { orders, outbox } from "../../../adapters/pg/schema/index.ts"
+import { migrationsDirectory, pgOrderStore } from "../../../adapters/pg/index.ts"
+import { orders } from "../../../adapters/pg/schema/index.ts"
+import { outbox } from "@pure-fp-backend/framework/adapters/pg"
 import { markShippedInput, shipmentDispatchedKey, shipmentDispatchedSchema } from "../../../adapters/rabbit/index.ts"
-import { rabbitConsumer, type RabbitConsumer } from "../../../app/consumers/rabbit.ts"
-import { createDatabase, dbHandler, defaultDatabaseUrl, processedRequests, query } from "../../../app/db/index.ts"
-import { combineHandlers, runEphemeral, type Handler, type Handlers } from "../../../app/runtime/index.ts"
+import { rabbitConsumer, type RabbitConsumer } from "@pure-fp-backend/framework/consumers/rabbit"
+import { createDatabase, dbHandler, defaultDatabaseUrl, processedRequests, query } from "@pure-fp-backend/framework/db"
+import { combineHandlers, runEphemeral, type Handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { OrderId, type ShipmentId } from "../../../core/brand.ts"
 import { getOrder, handleOrderCommand, LoadOrder, markShipped, type Order } from "../../../core/orders/index.ts"
 import { and, eq, like } from "drizzle-orm"
@@ -16,7 +17,7 @@ import { chargeId, holdId, lines } from "../../core/orders/fixtures.ts"
 
 export const url = process.env.RABBITMQ_URL ?? "amqp://pfb:pfb@localhost:55672"
 
-export const database = createDatabase({ url: process.env.DATABASE_URL ?? defaultDatabaseUrl })
+export const database = createDatabase({ url: process.env.DATABASE_URL ?? defaultDatabaseUrl, migrations: migrationsDirectory })
 export const realHandlers = pgOrderStore(database)
 
 /** Names every broker resource and order of a run with a prefix unique to it, so runs never meet and cleanup is exact. */

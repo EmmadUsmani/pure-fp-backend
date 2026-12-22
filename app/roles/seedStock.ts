@@ -1,6 +1,6 @@
 import { call, defineWorkflow, ok } from "@pure-fp-backend/framework"
 import { handleStockCommand, LoadStock } from "../../core/inventory/index.ts"
-import { runEphemeral, type Handlers } from "../runtime/index.ts"
+import { runEphemeral, type Handlers } from "@pure-fp-backend/framework/runtime"
 import type { StockSeed } from "./config.ts"
 
 /** Stocks a SKU that has never been stocked; a SKU already in the store is left as it is. */

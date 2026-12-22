@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { route } from "../app/http/index.ts"
+import { route } from "@pure-fp-backend/framework/http"
 import { cancelOrder, getOrder, placeOrder } from "../core/orders/index.ts"
 import { respondWith } from "./respond.ts"
 import { CancelReasonSchema, OrderIdSchema, OrderLineSchema, routeInput } from "./schemas.ts"

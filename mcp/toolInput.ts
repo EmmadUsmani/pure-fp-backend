@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { McpToolInput } from "../app/mcp/index.ts"
+import type { McpToolInput } from "@pure-fp-backend/framework/mcp"
 
 /**
  * Validates a call's `arguments` against `schema`, gives the workflow only what it takes, and describes

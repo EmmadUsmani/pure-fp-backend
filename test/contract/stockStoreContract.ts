@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import type { Handlers } from "../../app/runtime/handler.ts"
+import type { Handlers } from "@pure-fp-backend/framework/runtime"
 import { emptyStock, LoadStock, SaveStock, type InventoryEvent, type StockItem } from "../../core/inventory/index.ts"
 import { holdId, orderId, quantity, sku } from "../core/inventory/arbitraries.ts"
 import { sku as skuOf } from "../core/orders/fixtures.ts"
-import { invoker } from "./invoke.ts"
+import { invoker } from "@pure-fp-backend/framework/testing"
 
 /** A stock store under test, plus a way to read back every event it was asked to record, oldest first. */
 export type StockStoreHarness = {

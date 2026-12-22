@@ -10,11 +10,11 @@ Nothing else belongs in an interface. Business rules stay in the workflow, so a 
 
 | Interface | Trigger | Binding | Read more |
 |---|---|---|---|
-| HTTP | a request | `route({ method, path, input, workflow, respond })` in [`app/http`](../app/http), table in [`http/`](../http) | [Running the app](running.md) |
+| HTTP | a request | `route({ method, path, input, workflow, respond })` from [`@pure-fp-backend/framework/http`](../packages/framework/src/http), table in [`http/`](../http) | [Running the app](running.md) |
 | WebSocket | a message on a connection | see the page | [the WebSocket page](live.md) |
-| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` in [`app/mcp`](../app/mcp), table in [`mcp/tools.ts`](../mcp/tools.ts) | below |
+| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` from [`@pure-fp-backend/framework/mcp`](../packages/framework/src/mcp), table in [`mcp/tools.ts`](../mcp/tools.ts) | below |
 | CLI | an argument list | [`cli/orders`](../cli/orders), entry [`cli/ordersMain.ts`](../cli/ordersMain.ts) | below |
-| Broker consumer | a message from Kafka or RabbitMQ | [`app/consumers`](../app/consumers) | [Brokers](brokers.md) |
+| Broker consumer | a message from Kafka or RabbitMQ | [`@pure-fp-backend/framework/consumers`](../packages/framework/src/consumers) | [Brokers](brokers.md) |
 
 ## The binding pattern
 

@@ -1,6 +1,7 @@
 import { asc } from "drizzle-orm"
-import { orders, outbox, stockHolds, stockItems } from "../../../adapters/pg/schema/index.ts"
-import { query, type Database } from "../../../app/db/index.ts"
+import { orders, stockHolds, stockItems } from "../../../adapters/pg/schema/index.ts"
+import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { query, type Database } from "@pure-fp-backend/framework/db"
 
 export const outboxRows = (database: Database) =>
   database.transaction((tx) => tx.rows(query.select().from(outbox).orderBy(asc(outbox.createdAt))))

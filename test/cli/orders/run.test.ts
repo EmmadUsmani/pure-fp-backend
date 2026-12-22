@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { memoryOrderStore, memoryStockStore, memoryWorkflowStore } from "../../../adapters/memory/index.ts"
+import { memoryOrderStore, memoryStockStore } from "../../../adapters/memory/index.ts"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
 import { checkoutHandlers, inspectHandlers } from "../../../adapters/runtime/index.ts"
-import { combineHandlers } from "../../../app/runtime/index.ts"
+import { combineHandlers } from "@pure-fp-backend/framework/runtime"
 import { runOrders } from "../../../cli/orders/run.ts"
 
 const setup = () => {

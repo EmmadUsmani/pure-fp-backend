@@ -41,7 +41,7 @@ const generated = yield* call(NewId.make())          // placeOrder
 const now = yield* durably(() => call(Now.make()))   // checkout's payment deadline
 ```
 
-[`builtinHandlers`](../../app/runtime/builtins.ts) answers them live: `Now` reads the clock, and `NewId` derives a UUID-shaped id from the step's idempotency key, so a retried run with the same workflow id generates the same ids. The durable runtime answers `Now` from its own clock, which the simulation drives.
+[`builtinHandlers`](../../packages/framework/src/runtime/builtins.ts) answers them live: `Now` reads the clock, and `NewId` derives a UUID-shaped id from the step's idempotency key, so a retried run with the same workflow id generates the same ids. The durable runtime answers `Now` from its own clock, which the simulation drives.
 
 The rules apply to `core/` only. `app/` and `adapters/` legitimately use clocks, randomness and I/O: they are the interpreter and the edge.
 

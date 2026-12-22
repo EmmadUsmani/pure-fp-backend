@@ -23,7 +23,7 @@ An order event's payload is the event itself plus `aggregateVersion`, the versio
 
 The `consumer` role (`node main.ts --role=consumer`, which also needs `DATABASE_URL` and `KAFKA_BROKERS`) reads `cart.checked_out` in the consumer group `orders` and places an order for each event with the `orders.place` workflow. The `all` role includes it when `KAFKA_BROKERS` is set. A new group starts from the beginning of the topic.
 
-The framework's entry point is `kafkaConsumer` in `app/consumers/kafka.ts`. It takes a topic, a Standard Schema for the message, a workflow and a function from the validated message to the workflow's input. The broker-agnostic part is `handleMessage` in `app/consumers/consume.ts`: it validates the payload and runs the workflow, and answers `done`, `retry` or `dead`.
+The framework's entry point is `kafkaConsumer` in `packages/framework/src/consumers/kafka.ts`. It takes a topic, a Standard Schema for the message, a workflow and a function from the validated message to the workflow's input. The broker-agnostic part is `handleMessage` in `packages/framework/src/consumers/consume.ts`: it validates the payload and runs the workflow, and answers `done`, `retry` or `dead`.
 
 There is no inbox table. The workflow runs with the workflow id `msg:<message id>`, and every step's idempotency key derives from that id. The framework already makes each step idempotent on its key (`dbHandler` and the `processed_requests` table for Postgres writes, the provider's own idempotency key for payments), so delivering the same message again repeats no effect: it replays the same keys and gets the stored answers. The mapping from message id to workflow id is the inbox key.
 
@@ -97,7 +97,7 @@ Unknown fields are ignored. `orderId` and `shipmentId` must be non-empty strings
 
 ### Delivery and the inbox
 
-Delivery is at least once: a message can arrive again after a requeue, a restart or a re-publish. The consumer is `rabbitConsumer` in `app/consumers/rabbit.ts`. It uses the same `handleMessage` as the Kafka consumer, so the inbox is the same: the workflow runs as `msg:<message id>`, every step's idempotency key derives from that id, and a message that was already handled replays the stored answers instead of repeating its effects. `orders.markShipped` is also idempotent by itself: marking an order shipped with the same shipment again is a no-op.
+Delivery is at least once: a message can arrive again after a requeue, a restart or a re-publish. The consumer is `rabbitConsumer` in `packages/framework/src/consumers/rabbit.ts`. It uses the same `handleMessage` as the Kafka consumer, so the inbox is the same: the workflow runs as `msg:<message id>`, every step's idempotency key derives from that id, and a message that was already handled replays the stored answers instead of repeating its effects. `orders.markShipped` is also idempotent by itself: marking an order shipped with the same shipment again is a no-op.
 
 The message id is the AMQP `messageId`. If a message has none, it is a SHA-256 of the body. That makes two different messages with byte-identical bodies the same message, so the second is skipped as a duplicate. A producer that can send the same body twice on purpose must set `messageId`.
 

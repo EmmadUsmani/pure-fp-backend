@@ -9,8 +9,8 @@ import {
 import { eq } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
 import { orders } from "../../adapters/pg/schema/index.ts"
-import { cleanupProcessedRequests, dbHandler, processedRequests, query, type Tx } from "../../app/db/index.ts"
-import type { HandlerContext, Handlers } from "../../app/runtime/index.ts"
+import { cleanupProcessedRequests, dbHandler, processedRequests, query, type Tx } from "@pure-fp-backend/framework/db"
+import type { HandlerContext, Handlers } from "@pure-fp-backend/framework/runtime"
 import { useDatabase } from "./support.ts"
 
 type Placed = { readonly orderId: string; readonly totalCents: number }
