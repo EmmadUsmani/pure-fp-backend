@@ -1,4 +1,4 @@
-import { openHandlers } from "../mcp/backend.ts"
+import { openHandlers } from "../app/roles/index.ts"
 import type { OrdersExitCode } from "./orders/context.ts"
 import { runOrders } from "./orders/run.ts"
 

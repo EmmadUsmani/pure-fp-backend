@@ -1,16 +1,22 @@
+import { bearerTokenAuthorizer, createMcpServer } from "../mcp/index.ts"
+import { serveHttp } from "../../mcp/http.ts"
+import { tools } from "../../mcp/tools.ts"
 import type { Backend } from "./backend.ts"
 import { createBackend } from "./backend.ts"
-import type { AppConfig, Role } from "./config.ts"
+import { defaultMcpHost, defaultMcpPort, type AppConfig, type Role } from "./config.ts"
+import { appHandlers } from "./handlers.ts"
 import { createCartConsumer, createCronScheduler, createDurableWorker, createOutboxRelay, createWarehouseConsumer, createWebApp } from "./roles.ts"
 
 export type RunningApp = {
   /** The port the `web` role listens on, if this process runs it. */
   readonly webPort?: number
+  /** The port the `mcp` role listens on, if this process runs it. */
+  readonly mcpPort?: number
   /** Stops the loops and the server, then closes the databases. */
   stop(): Promise<void>
 }
 
-type Stoppable = { readonly stop: () => Promise<void>; readonly webPort?: number }
+type Stoppable = { readonly stop: () => Promise<void>; readonly webPort?: number; readonly mcpPort?: number }
 
 type SingleRole = Exclude<Role, "all">
 
@@ -20,9 +26,29 @@ const log = (role: SingleRole, message: string): void => console.log(`[${role}] 
 
 const starters: Readonly<Record<SingleRole, Starter>> = {
   web: async (backend, config) => {
-    const server = await (await createWebApp(backend, { seed: config.seedStock })).listen(config.port)
-    log("web", `listening on http://localhost:${server.port}`)
-    return { stop: () => server.close(), webPort: server.port }
+    const app = await createWebApp(backend, { seed: config.seedStock })
+    try {
+      const server = await app.listen(config.port)
+      log("web", `listening on http://localhost:${server.port}, live order status at ws://localhost:${server.port}/orders/live`)
+      return {
+        stop: async () => {
+          await server.close()
+          await app.close()
+        },
+        webPort: server.port,
+      }
+    } catch (thrown) {
+      await app.close()
+      throw thrown
+    }
+  },
+  mcp: async (backend, config) => {
+    const handlers = appHandlers(backend)
+    const authorize = bearerTokenAuthorizer(config.mcpWriteToken)
+    const host = config.mcpHost ?? defaultMcpHost
+    const endpoint = await serveHttp(config.mcpPort ?? defaultMcpPort, () => createMcpServer({ tools, handlers, authorize }), host)
+    log("mcp", `MCP over Streamable HTTP on http://${host}:${endpoint.port}/mcp`)
+    return { stop: endpoint.close, mcpPort: endpoint.port }
   },
   worker: async (backend) => {
     const worker = createDurableWorker(backend)
@@ -69,7 +95,9 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
   },
 }
 
-const rolesOf = (role: Role): readonly SingleRole[] => (role === "all" ? ["web", "worker", "relay", "scheduler", "consumer"] : [role])
+/** `all` is every role the backend supports: the MCP server joins it in memory mode, where a separate process would see nothing. */
+const rolesOf = ({ role, databaseUrl }: AppConfig): readonly SingleRole[] =>
+  role === "all" ? ["web", "worker", "relay", "scheduler", "consumer", ...(databaseUrl === undefined ? (["mcp"] as const) : [])] : [role]
 
 /** Starts the configured role, or every role the backend supports for `all`, and returns the handle that stops them. */
 export const startApp = async (config: AppConfig): Promise<RunningApp> => {
@@ -80,7 +108,7 @@ export const startApp = async (config: AppConfig): Promise<RunningApp> => {
     await backend.close()
   }
   try {
-    for (const role of rolesOf(config.role)) {
+    for (const role of rolesOf(config)) {
       const running = await starters[role](backend, config)
       if (running !== undefined) started.push(running)
     }
@@ -89,5 +117,6 @@ export const startApp = async (config: AppConfig): Promise<RunningApp> => {
     throw thrown
   }
   const webPort = started.find((running) => running.webPort !== undefined)?.webPort
-  return { ...(webPort === undefined ? {} : { webPort }), stop }
+  const mcpPort = started.find((running) => running.mcpPort !== undefined)?.mcpPort
+  return { ...(webPort === undefined ? {} : { webPort }), ...(mcpPort === undefined ? {} : { mcpPort }), stop }
 }

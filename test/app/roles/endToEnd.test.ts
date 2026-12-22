@@ -121,7 +121,7 @@ describe("the application in memory: HTTP, durable checkout and worker", () => {
 
 describe("startApp in memory", () => {
   it("serves HTTP on the configured port, runs the worker in the background and stops cleanly", async () => {
-    const config = parseConfig([], { PORT: "0", PFB_SEED_STOCK: "sku-a=5,sku-b=5" })
+    const config = parseConfig([], { PORT: "0", MCP_PORT: "0", PFB_SEED_STOCK: "sku-a=5,sku-b=5" })
     if (!config.ok) throw new Error(config.error)
     const running = await startApp(config.value)
     try {
