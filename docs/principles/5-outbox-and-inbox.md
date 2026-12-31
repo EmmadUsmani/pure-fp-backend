@@ -17,7 +17,7 @@ If the save conflicts or the transaction rolls back, no row exists. If it commit
 
 The event ids come from the step's idempotency key (`outboxEventId(key, index)`), so a retry of the same step writes the same ids, and `ON CONFLICT DO NOTHING` makes it a no-op.
 
-A **relay** publishes the rows ([`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)). `runOnce` opens a transaction, claims the oldest unsent rows with `FOR UPDATE SKIP LOCKED` ([`outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts)), publishes them in order to an `EventBus`, stops at the first rejection, and marks the ones that were accepted sent. The relay is woken by a Postgres `NOTIFY` that a trigger sends when rows are inserted ([`0001_outbox_notify.sql`](../../adapters/pg/migrations/0001_outbox_notify.sql)), and polls as a fallback.
+A **relay** publishes the rows ([`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)). `runOnce` opens a transaction, claims the oldest unsent rows with `FOR UPDATE SKIP LOCKED` ([`outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts)), publishes them in order to an `EventBus`, stops at the first rejection, and marks the ones that were accepted sent. The relay is woken by a Postgres `NOTIFY` that a trigger sends when rows are inserted (in the framework's [`0000_framework_baseline.sql`](../../packages/framework/migrations/0000_framework_baseline.sql)), and polls as a fallback.
 
 The Kafka bus publishes to `<aggregatetype>.events` keyed by the aggregate id, so one aggregate's events stay in order on one partition ([brokers](../brokers.md)).
 
