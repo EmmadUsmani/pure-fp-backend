@@ -22,6 +22,7 @@
     "./event-bus/memory": "./src/event-bus/memory/index.ts",
     "./http": "./src/http/index.ts",
     "./mcp": "./src/mcp/index.ts",
+    "./module": "./src/module/index.ts",
     "./outbox": "./src/outbox/index.ts",
     "./runtime": "./src/runtime/index.ts",
     "./testing": "./src/testing/index.ts",
@@ -88,6 +89,10 @@
       "./mcp": {
         "types": "./dist/mcp/index.d.ts",
         "default": "./dist/mcp/index.js"
+      },
+      "./module": {
+        "types": "./dist/module/index.d.ts",
+        "default": "./dist/module/index.js"
       },
       "./outbox": {
         "types": "./dist/outbox/index.d.ts",

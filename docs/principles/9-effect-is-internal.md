@@ -43,6 +43,7 @@ The package exposes one entry point per concern, so an app imports only what it 
 | `@pure-fp-backend/framework` | the pure core | none |
 | `.../runtime` | interpreter, durable runtime, worker, scheduler, handlers, the store port | none (`effect` is a dependency) |
 | `.../http`, `.../db`, `.../outbox`, `.../dedup` | HTTP app, Postgres layer and migrations, the outbox and its relay, request deduplication | `drizzle-orm` (all but `http`) |
+| `.../module` | feature modules: `defineModule`, the drivers, `createBackend` | `drizzle-orm` |
 | `.../mcp` | the MCP server | `@modelcontextprotocol/sdk` |
 | `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | message handling, then one entry per broker | `@platformatic/kafka` or `rabbitmq-client`, for the broker's entry only |
 | `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers | `drizzle-orm` (db), `@platformatic/kafka` (kafka) |

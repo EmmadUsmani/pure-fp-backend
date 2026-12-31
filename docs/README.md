@@ -37,6 +37,7 @@ One page per principle in the [README](../README.md#principles), each linking to
 | Page | What it covers |
 |---|---|
 | [What a request is](concepts/requests.md) | Plain data that can be run, answered from history, faked or explored; `Unavailable`; idempotency |
+| [Feature modules](concepts/modules.md) | `defineModule`, the memory and db drivers, and what `createBackend` wires and refuses |
 | [A saga is a workflow with compensation](concepts/sagas.md) | `saga`, `withCompensation`, the rules for undos, and what a saga does not isolate |
 | [Why a generator counts as pure](concepts/generator-purity.md) | A fresh iterator per call, private mutation, and the rules that keep it so |
 | [How replay works](concepts/replay.md) | What it is, when it runs, and the replay rules: determinism, idempotent requests, versioning |

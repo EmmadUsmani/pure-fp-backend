@@ -1,6 +1,5 @@
-import type { Workflow } from "@pure-fp-backend/framework"
+import { inspectWorkflow, type Workflow } from "@pure-fp-backend/framework"
 import { checkout } from "../core/checkout/index.ts"
-import { inspectWorkflow } from "../core/checkout/inspect.ts"
 import { cleanupProcessedRequests } from "../core/maintenance/workflows.ts"
 import { cancelOrder, getOrder, placeOrder } from "../core/orders/index.ts"
 import { paymentAuthorized } from "../core/payments/workflows.ts"

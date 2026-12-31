@@ -73,6 +73,7 @@ Folder layout:
 packages/framework/   @pure-fp-backend/framework, the reusable part (see Packages)
   src/core/     pure (*.pure.ts): workflow API, replay, Result; zero dependencies
   src/runtime/  the interpreter, workers, scheduler and workflow-store port
+  src/module/   defineModule, the drivers and createBackend
   src/http/     createApp: routes and WebSocket routes over Effect's HTTP server
   src/db/       database, transactions, migrations
   src/dedup/    dbHandler (idempotent writes) and the processed-requests table
@@ -170,6 +171,7 @@ The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framewor
 |---|---|
 | `@pure-fp-backend/framework` | the pure core: `defineWorkflow`, `call`, `replay`, `Result`, the combinators. No dependencies. |
 | `.../runtime` | `runEphemeral`, `createDurableRuntime`, `createWorker`, `createScheduler`, `handler`, the `WorkflowStore` port, codecs, retry policies |
+| `.../module` | `defineModule`, the memory and db drivers, `createBackend`: feature modules wired to a driver ([Modules](docs/concepts/modules.md)) |
 | `.../http`, `.../mcp`, `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | the HTTP app, the MCP server and the broker consumers that run workflows |
 | `.../db`, `.../dedup`, `.../outbox` | Postgres transactions and migrations (the framework's own tables), `dbHandler` (idempotent writes), the outbox and its relay |
 | `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers |
