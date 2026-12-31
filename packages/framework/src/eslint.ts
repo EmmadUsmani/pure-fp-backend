@@ -109,13 +109,19 @@ export const defineInPureFilesRule: Rule.RuleModule = {
   create: (context) =>
     exemptFromDefineInPureFiles.test(context.filename)
       ? {}
-      : {
+      : ((aliases: Map<string, string>) => ({
+          // `import { defineWorkflow as workflow }`: imports come first, so the alias is known before its calls.
+          ImportSpecifier: (node) => {
+            const imported = node.imported.type === "Identifier" ? node.imported.name : String(node.imported.value)
+            if (definers.has(imported)) aliases.set(node.local.name, imported)
+          },
           CallExpression: (node) => {
-            const name = calleeName(node.callee as Rule.Node)
-            if (name === undefined || !definers.has(name)) return
+            const called = calleeName(node.callee as Rule.Node)
+            const name = called === undefined ? undefined : (aliases.get(called) ?? (definers.has(called) ? called : undefined))
+            if (name === undefined) return
             context.report({ node, messageId: "impureFile", data: { name } })
           },
-        },
+        }))(new Map()),
 }
 
 export const plugin: ESLint.Plugin = { rules: { "define-in-pure-files": defineInPureFilesRule } }
@@ -129,7 +135,7 @@ export type DefineInPureFilesOptions = {
 
 /**
  * Turns on `pure-fp-backend/define-in-pure-files`, so that a forgotten `.pure.ts` suffix cannot let a workflow skip
- * the purity rules. The rule matches the names `defineWorkflow` and `defineRequest`, so a renamed import escapes it.
+ * the purity rules. It matches the names `defineWorkflow` and `defineRequest`, and local names they are imported as.
  */
 export const defineInPureFiles = ({ files, ignores = [] }: DefineInPureFilesOptions): Linter.Config[] =>
   forFiles(files, {

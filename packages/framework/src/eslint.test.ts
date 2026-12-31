@@ -12,6 +12,7 @@ const workflow = `defineWorkflow({ name: "a" }, function* () {})`
 const request = `defineRequest("a")`
 const curried = `defineRequest<{ readonly n: number }, never, string>()("a")`
 const member = `framework.defineWorkflow({ name: "a" }, function* () {})`
+const renamed = `import { defineWorkflow as workflow } from "@pure-fp-backend/framework"\nworkflow({ name: "a" }, function* () {})`
 
 const invalid = (code: string, name: string) => ({
   code,
@@ -26,11 +27,13 @@ ruleTester.run("define-in-pure-files", defineInPureFilesRule, {
     { code: workflow, filename: "x.test.ts" },
     { code: curried, filename: "x.fixtures.ts" },
     { code: `call(workflow)`, filename: "x.ts" },
+    { code: renamed, filename: "x.pure.ts" },
   ],
   invalid: [
     invalid(workflow, "defineWorkflow"),
     invalid(request, "defineRequest"),
     invalid(curried, "defineRequest"),
     invalid(member, "defineWorkflow"),
+    invalid(renamed, "defineWorkflow"),
   ],
 })
