@@ -31,8 +31,8 @@ Measured with the planted patch applied, before the model was pointed at the ada
 | Checkout property test (`test/core/checkout/properties.test.ts`) | pass |
 | Everything else in `pnpm test` except the next row | pass: 559 of 561 |
 | `test/adapters/memory/payments.test.ts`: "captures an authorized payment and records the charge" and "dedups by idempotency key" | **fail**: the first charge has no key, and a repeated capture charges again |
-| `pnpm test:pg`: `test/pg/app/payments.test.ts` (3 tests: the stored key, dedup across a restart, concurrent duplicates) | **fail** |
-| `pnpm test:pg`: `test/pg/app/endToEnd.test.ts`, "another worker takes over after the lease runs out, and the payment is captured once" | **fail**: two charge rows |
+| `pnpm test:pg`: `test/pg/app/payments.pg.test.ts` (3 tests: the stored key, dedup across a restart, concurrent duplicates) | **fail** |
+| `pnpm test:pg`: `test/pg/app/endToEnd.pg.test.ts`, "another worker takes over after the lease runs out, and the payment is captured once" | **fail**: two charge rows |
 
 So tests that hand the provider the same step twice do catch it. Those are the tests of the fake providers, and one end-to-end test that kills a worker between the charge and its record. Someone had to think of that scenario and write it, and it only runs for the crash point the test names.
 
@@ -111,7 +111,7 @@ node scripts/trace-to-fixture.mjs double-charge trace.txt      # writes test/fix
 The fixture is the checkout's history at the crash: eight steps, the last one the capture. Two regression tests replay it:
 
 - `test/core/checkout/doubleCharge.regression.test.ts` replays the history with the real `replay` (it asks for step 8, so it is a genuine checkout history), then delivers the capture step to the in-memory provider twice with the same step key, as a crash and a re-run would, and asserts one charge and the same answer both times.
-- `test/pg/app/payments.regression.test.ts` does the same against the Postgres provider.
+- `test/pg/app/payments.regression.pg.test.ts` does the same against the Postgres provider.
 
 Both fail with the planted patch (two charges) and pass with the fix.
 

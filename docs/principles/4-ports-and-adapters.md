@@ -47,7 +47,7 @@ A fake that behaves differently from the real thing makes every test that uses i
 
 - [`test/contract/orderStoreContract.ts`](../../test/contract/orderStoreContract.ts) and [`stockStoreContract.ts`](../../test/contract/stockStoreContract.ts): the shared suites.
 - [`test/contract/memoryAdapters.test.ts`](../../test/contract/memoryAdapters.test.ts): runs them on the memory adapters.
-- [`test/pg/adapters/contract.test.ts`](../../test/pg/adapters/contract.test.ts): runs the same suites on Postgres (`pnpm test:pg`).
+- [`test/pg/adapters/contract.pg.test.ts`](../../test/pg/adapters/contract.pg.test.ts): runs the same suites on Postgres (`pnpm test:pg`).
 - [`workflowStoreContract.ts`](../../packages/framework/src/testing/workflowStoreContract.ts) does the same for the workflow store.
 
 The contract covers what workflows rely on: absent state loads as version 0, a stale version is rejected and stores nothing, exactly one of two concurrent saves from the same version wins, and events are recorded in order with the save.

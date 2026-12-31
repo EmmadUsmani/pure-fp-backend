@@ -38,7 +38,7 @@ So the message id is the inbox key, and the mapping from message id to workflow 
 
 ## Same mechanism for workflow steps
 
-A durable workflow's own database step is handled the same way. The app write, the outbox row and the `processed_requests` row commit in one app-database transaction, and the result is then appended to the workflow's history in a separate step. A crash between the two re-runs the request, and the dedup row turns the re-run into a no-op. This is the `crashBeforeRecord` case that [the checkout model](../models.md) explores. Correctness never depends on the workflow store and the app database being the same database ([`separateDatabase.test.ts`](../../packages/framework/test/pg/workflowStore/separateDatabase.test.ts) runs them apart).
+A durable workflow's own database step is handled the same way. The app write, the outbox row and the `processed_requests` row commit in one app-database transaction, and the result is then appended to the workflow's history in a separate step. A crash between the two re-runs the request, and the dedup row turns the re-run into a no-op. This is the `crashBeforeRecord` case that [the checkout model](../models.md) explores. Correctness never depends on the workflow store and the app database being the same database ([`separateDatabase.test.ts`](../../packages/framework/src/workflow-store/db/separateDatabase.pg.test.ts) runs them apart).
 
 ## A trace: the relay dies after publishing
 
@@ -61,5 +61,5 @@ The [simulation](../simulation.md) injects exactly this death (the relay dies be
 
 - [`packages/framework/src/outbox/outboxWriter.ts`](../../packages/framework/src/outbox/outboxWriter.ts), [`packages/framework/src/outbox/outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts), [`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)
 - [`packages/framework/src/dedup/dbHandler.ts`](../../packages/framework/src/dedup/dbHandler.ts), [`packages/framework/src/consumers/consume.ts`](../../packages/framework/src/consumers/consume.ts)
-- Tests: [`test/pg/relay/relay.test.ts`](../../test/pg/relay/relay.test.ts), [`test/app/consumers/consume.test.ts`](../../test/app/consumers/consume.test.ts)
+- Tests: [`test/pg/relay/relay.pg.test.ts`](../../test/pg/relay/relay.pg.test.ts), [`test/app/consumers/consume.test.ts`](../../test/app/consumers/consume.test.ts)
 - Next: [6. The build enforces purity](6-enforced-purity.md).

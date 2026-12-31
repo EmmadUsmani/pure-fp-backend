@@ -4,7 +4,9 @@
 **/coverage
 **/dist
 test
-packages/*/test
+**/*.test.ts
+**/*.fixtures.ts
+**/*.tla.ts
 models
 docs
 scripts

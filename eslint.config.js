@@ -50,4 +50,15 @@ export default defineConfig(
     replayGlobs: ["packages/*/src/core/workflow/replay*.ts"],
     throwAllowedGlobs: ["packages/*/src/core/assertNever.ts"],
   }),
+  {
+    // Tests sit next to the code they test; they and their helpers are not part of the pure core.
+    files: ["packages/*/src/core/**/*.test.ts", "packages/*/src/core/**/*.fixtures.ts"],
+    rules: {
+      "no-restricted-syntax": "off",
+      "no-restricted-properties": "off",
+      "no-restricted-globals": "off",
+      "functional/immutable-data": "off",
+      "functional/no-let": "off",
+    },
+  },
 )

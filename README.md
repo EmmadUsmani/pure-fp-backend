@@ -83,6 +83,7 @@ packages/framework/   @pure-fp-backend/framework, the reusable part (see Package
   src/event-bus/       the EventBus port and its memory | kafka | faulty drivers
   src/testing/  the test kit; src/cli/ the debugging CLI; src/eslint.ts the purity preset
   migrations/   the framework's own tables
+  (tests sit next to the code: *.test.ts, *.pg.test.ts, helpers *.fixtures.ts; the relay and worker TLA-ts models too)
 core/        the example app's pure domain: types, decide/evolve, workflows (the checkout saga)
 app/
   live/        the WebSocket hub: order events fanned out to open sockets
@@ -93,7 +94,7 @@ http/        the example app's routes and schemas
 mcp/         the example app's MCP tools and server entry
 cli/         the orders CLI, and the debugging CLI's entry with the app's workflow registry
 simulators/  stand-ins for the cart service and the warehouse
-models/      TLA-ts models (*.tla.ts)
+models/      the app's TLA-ts models (*.tla.ts); the framework's sit next to the code they model
 scripts/     the crash-and-resume demo, trace-to-fixture
 test/        the app's unit, property, simulation, contract, Postgres and broker tests
 docs/        one page per principle, concept and interface
@@ -156,7 +157,7 @@ The Postgres tests need a database:
 ```sh
 docker compose up -d db   # postgres:17 on localhost:55432 (user, password and database: pfb)
 pnpm db:migrate           # apply the framework's migrations, then adapters/pg/migrations
-pnpm test:pg              # test/pg/**, against DATABASE_URL (default postgres://pfb:pfb@127.0.0.1:55432/pfb)
+pnpm test:pg              # **/*.pg.test.ts, against DATABASE_URL (default postgres://pfb:pfb@127.0.0.1:55432/pfb)
 ```
 
 After changing a table in `adapters/pg/schema/`, run `pnpm db:generate` to write the migration.

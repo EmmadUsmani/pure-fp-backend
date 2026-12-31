@@ -55,7 +55,7 @@ KAFKA_BROKERS=localhost:59092 node simulators/cart.ts
 KAFKA_BROKERS=localhost:59092 DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node main.ts --role=consumer
 ```
 
-The broker tests need the broker and a migrated database: `KAFKA_BROKERS=localhost:59092 DATABASE_URL=... pnpm test:brokers`. Each run names its topics and groups with a run id of its own and deletes them afterwards. The one test of the web role's live socket (`test/brokers/kafka/orderEvents.test.ts`) uses the application's own `order.events` and `stock.events`, and removes them and its `live-` groups only if the test created them.
+The broker tests need the broker and a migrated database: `KAFKA_BROKERS=localhost:59092 DATABASE_URL=... pnpm test:brokers`. Each run names its topics and groups with a run id of its own and deletes them afterwards. The one test of the web role's live socket (`test/brokers/kafka/orderEvents.brokers.test.ts`) uses the application's own `order.events` and `stock.events`, and removes them and its `live-` groups only if the test created them.
 
 ## RabbitMQ
 

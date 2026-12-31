@@ -16,7 +16,7 @@ import type { DrizzleQuery, DrizzleStatement } from "./statement.ts"
  *   - `orderSelectedFields` in `drizzle-orm/utils`: exists at runtime, stripped from the typings (@internal);
  *   - a select builder's `_.config.fields` and `joinsNotNullableMap`;
  *   - an insert/update/delete builder's `config.returning`.
- * The result of every query is checked against its SQL select list by the tests in test/pg/bridge.test.ts.
+ * The result of every query is checked against its SQL select list by the tests in test/pg/bridge.pg.test.ts.
  */
 type Leaf = { readonly path: readonly string[]; readonly field: unknown }
 type Internals = {

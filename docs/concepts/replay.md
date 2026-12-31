@@ -28,7 +28,7 @@ Replay is one pure function with several users:
 |---|---|
 | The worker | resumes an instance from its stored history ([`advance.ts`](../../packages/framework/src/runtime/advance.ts) `open`) |
 | The model checker | calls `replay` as a state transition, to check the real workflow against every answer ([`models/checkout.tla.ts`](../../models/checkout.tla.ts)) |
-| Tests | given a history, assert the next request ([`packages/framework/test/core/workflow/replay.test.ts`](../../packages/framework/test/core/workflow/replay.test.ts)) |
+| Tests | given a history, assert the next request ([`packages/framework/src/core/workflow/replay.test.ts`](../../packages/framework/src/core/workflow/replay.test.ts)) |
 | The debugging CLI | rebuilds where a stored instance stands, and asks "what if?" ([`cli/`](../../cli/main.ts)) |
 | The simulation | checks after every step that every stored history still replays ([`invariants.ts`](../../app/testkit/simulation/invariants.ts)) |
 

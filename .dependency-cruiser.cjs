@@ -5,7 +5,7 @@ module.exports = {
       name: "framework-core-is-pure",
       comment: "The framework's core is plain TypeScript: it may import only other files under its own core/.",
       severity: "error",
-      from: { path: "^packages/framework/src/core/" },
+      from: { path: "^packages/framework/src/core/", pathNot: "\\.(test|fixtures)\\.ts$" },
       to: { pathNot: "^packages/framework/src/core/" },
     },
     {

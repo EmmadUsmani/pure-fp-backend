@@ -66,5 +66,5 @@ An undo is a new forward action, not a reversal of the old one. A refund is not 
 
 - [`packages/framework/src/core/workflow/saga.ts`](../../packages/framework/src/core/workflow/saga.ts), [`combinators.ts`](../../packages/framework/src/core/workflow/combinators.ts), [`framework.ts`](../../packages/framework/src/core/workflow/framework.ts) (`Compensate`)
 - [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts), [`core/inventory/workflows.ts`](../../core/inventory/workflows.ts) (`reserveStock`)
-- Tests: [`packages/framework/test/core/workflow/saga.test.ts`](../../packages/framework/test/core/workflow/saga.test.ts), [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts)
+- Tests: [`packages/framework/src/core/workflow/saga.test.ts`](../../packages/framework/src/core/workflow/saga.test.ts), [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts)
 - History and prior art: [a short history of the saga pattern](../tradeoffs/saga-history.md); a similar-looking library with a different idea: [Redux Saga](../tradeoffs/redux-saga.md).

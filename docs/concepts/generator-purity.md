@@ -60,4 +60,4 @@ Generators give the same shape, "suspend with a request, resume with an answer",
 
 - [`packages/framework/src/core/workflow/replay.ts`](../../packages/framework/src/core/workflow/replay.ts), [`replayLive.ts`](../../packages/framework/src/core/workflow/replayLive.ts), [`drive.ts`](../../packages/framework/src/core/workflow/drive.ts)
 - [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts): where the sticky path and the replay path both feed a generator.
-- Tests: [`packages/framework/test/core/workflow/replay.test.ts`](../../packages/framework/test/core/workflow/replay.test.ts), [`replayLive.test.ts`](../../packages/framework/test/core/workflow/replayLive.test.ts)
+- Tests: [`packages/framework/src/core/workflow/replay.test.ts`](../../packages/framework/src/core/workflow/replay.test.ts), [`replayLive.test.ts`](../../packages/framework/src/core/workflow/replayLive.test.ts)
