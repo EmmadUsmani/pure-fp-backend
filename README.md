@@ -84,7 +84,7 @@ packages/framework/     @pure-fp-backend/framework, the reusable part (see Packa
   src/event-bus/        the EventBus port and its memory | kafka | faulty drivers
   src/testing/          the test kit
   src/cli/              the debugging CLI
-  src/codegen/          `pfb-generate`: an entity's pure code and adapters from a Drizzle table
+  src/codegen/          `pfb-generate`: an entity's module folder from a Drizzle table
   src/dashboard/        the workflow dashboard
   src/eslint.ts         the purity lint preset
   migrations/           the framework's own tables
@@ -99,6 +99,7 @@ src/modules/
 src/app/                the composition root: roles, shared HTTP/MCP/CLI wiring, migrations, simulation testkit
 simulators/             stand-ins for the cart service and the warehouse
 scripts/                the crash-and-resume demo, trace-to-fixture
+examples/codegen-demo/  two module folders as `pfb-generate` writes them
 docs/                   one page per principle, concept and interface
 ```
 

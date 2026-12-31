@@ -24,7 +24,7 @@ const toRowValue = (column: ColumnModel, entity: string): string => {
   return access
 }
 
-export const emitMapper: Emitter = ({ header, names, table, tableExport, tableModule, domainModule }) => {
+export const emitDbMapper: Emitter = ({ header, names, table, tableExport, tableModule, domainModule }) => {
   const { pascal, camel } = names
   const checked = table.columns.map((column) => ({ column, checker: checkerOf(column) }))
   const used = checked.flatMap(({ checker }) => checker?.helpers ?? [])

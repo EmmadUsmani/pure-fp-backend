@@ -4,7 +4,7 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { renderEntity } from "./index.ts"
-import { demoDirectory, demoEntities } from "./demo.fixtures.ts"
+import { demoDirectory, demoEntities, generatedFiles } from "./demo.fixtures.ts"
 
 // `UPDATE_GOLDENS=1 pnpm test codegen` rewrites the committed files in examples/codegen-demo from the generator.
 const update = process.env.UPDATE_GOLDENS === "1"
@@ -13,7 +13,7 @@ describe("generated demo files", () => {
   it.each(demoEntities)("the $entity files are exactly what the generator writes", ({ entity, ...options }) => {
     const files = renderEntity({ ...options, entity })
     expect(files.map(({ path: file }) => file)).toEqual(
-      ["domain", "requests", "mapper", "memoryStore", "pgStore", "inputSchema"].map((name) => `${entity.toLowerCase()}/${name}.ts`),
+      generatedFiles.map((name) => `${entity.toLowerCase()}/${name}`),
     )
     files.forEach(({ path: file, contents }) => {
       const golden = path.join(demoDirectory, file)

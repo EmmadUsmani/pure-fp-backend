@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { CreateArticleInputSchema } from "../../../../examples/codegen-demo/article/inputSchema.ts"
-import { CreateCustomerInputSchema } from "../../../../examples/codegen-demo/customer/inputSchema.ts"
+import { CreateArticleInputSchema } from "../../../../examples/codegen-demo/article/schemas.ts"
+import { CreateCustomerInputSchema } from "../../../../examples/codegen-demo/customer/schemas.ts"
 
 const valid = { id: "c-1", name: "Ada", email: "ada@example.com", tags: ["vip"], signedUpAt: "2026-01-02T03:04:05Z" }
 const validate = (schema: { "~standard": { validate: (value: unknown) => unknown } }, value: unknown) => schema["~standard"].validate(value)

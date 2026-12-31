@@ -34,7 +34,7 @@ The error message on each rule names the fix: *"Pure code must be deterministic:
 
 ### Workflows and requests are defined in pure files
 
-The rules above only see files that carry the suffix, so a forgotten suffix would let a workflow skip them. The preset has one rule of its own for that, `pure-fp-backend/define-in-pure-files`: calling `defineWorkflow` or `defineRequest` in a file that does not end in `.pure.ts` is an error. Tests (`*.test.ts`) and test helpers (`*.fixtures.ts`) are exempt, because they define throwaway workflows inline. Turn it on with `defineInPureFiles({ files })`. It matches the two names, so a renamed import gets past it. The repo applies it everywhere but `examples/` (generated code, until codegen emits `.pure.ts` files) and models.
+The rules above only see files that carry the suffix, so a forgotten suffix would let a workflow skip them. The preset has one rule of its own for that, `pure-fp-backend/define-in-pure-files`: calling `defineWorkflow` or `defineRequest` in a file that does not end in `.pure.ts` is an error. Tests (`*.test.ts`) and test helpers (`*.fixtures.ts`) are exempt, because they define throwaway workflows inline. Turn it on with `defineInPureFiles({ files })`. It matches the two names, so a renamed import gets past it. The repo applies it everywhere but models.
 
 ### Types
 

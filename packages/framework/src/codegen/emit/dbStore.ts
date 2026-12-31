@@ -1,6 +1,6 @@
 import type { Emitter } from "./context.ts"
 
-export const emitPgStore: Emitter = ({ header, names, table, tableExport, tableModule, domainModule }) => {
+export const emitDbStore: Emitter = ({ header, names, table, tableExport, tableModule, domainModule }) => {
   const { pascal, camel } = names
   const key = table.key.property
   const tbl = tableExport
@@ -14,8 +14,8 @@ import { query, type Database, type Tx } from "@pure-fp-backend/framework/db"
 import { writeOutbox } from "@pure-fp-backend/framework/outbox"
 import { ${tbl} } from "${tableModule}"
 import type { ${pascal} } from "${domainModule}"
-import { ${camel}FromRow, ${camel}ToRow, valueOrThrow } from "./mapper.ts"
-import { Load${pascal}, Save${pascal} } from "./requests.ts"
+import { ${camel}FromRow, ${camel}ToRow, valueOrThrow } from "./db.mapper.ts"
+import { Load${pascal}, Save${pascal} } from "./requests.pure.ts"
 
 const aggregatetype = "${camel}"
 
@@ -29,7 +29,7 @@ const currentVersion = async (tx: Tx, ${key}: ${pascal}["${key}"]): Promise<numb
  * repeated idempotency key returns the first call's result. \`Load\` rejects on a corrupt row (an infrastructure
  * fault the runtime retries and reports as \`Unavailable\`), never a domain outcome.
  */
-export const pg${pascal}Store = (database: Database): Handlers =>
+export const db${pascal}Store = (database: Database): Handlers =>
   combineHandlers(
     dbHandler(Load${pascal}, database, async ({ ${key} }, tx) => {
       const [row] = await tx.rows(query.select().from(${tbl}).where(eq(${tbl}.${key}, ${key})))

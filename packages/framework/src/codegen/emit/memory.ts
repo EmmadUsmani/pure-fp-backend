@@ -1,6 +1,6 @@
 import type { Emitter } from "./context.ts"
 
-export const emitMemoryStore: Emitter = ({ header, names, table, domainModule }) => {
+export const emitMemory: Emitter = ({ header, names, table, domainModule }) => {
   const { pascal, camel } = names
   const key = table.key.property
   return `${header}
@@ -8,7 +8,7 @@ export const emitMemoryStore: Emitter = ({ header, names, table, domainModule })
 import { err, ok } from "@pure-fp-backend/framework"
 import { combineHandlers, handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import type { ${pascal}, ${pascal}Event } from "${domainModule}"
-import { Load${pascal}, Save${pascal} } from "./requests.ts"
+import { Load${pascal}, Save${pascal} } from "./requests.pure.ts"
 
 type Stored = { readonly ${camel}: ${pascal}; readonly version: number }
 
@@ -18,7 +18,7 @@ export type Memory${pascal}Store = {
   savedEvents(): readonly ${pascal}Event[]
 }
 
-/** ${pascal}s in memory, with the same behaviour as \`pg${pascal}Store\`: a save only succeeds from the version the caller loaded. */
+/** ${pascal}s in memory, with the same behaviour as \`db${pascal}Store\`: a save only succeeds from the version the caller loaded. */
 export const memory${pascal}Store = (): Memory${pascal}Store => {
   const entries = new Map<${pascal}["${key}"], Stored>()
   const log: ${pascal}Event[] = []

@@ -49,6 +49,6 @@ export default defineConfig(
     replayGlobs: ["packages/*/src/core/workflow/replay*.pure.ts"],
     throwAllowedGlobs: ["packages/*/src/core/assertNever.pure.ts"],
   }),
-  // Models define throwaway workflows, like tests. `examples/` joins once codegen emits `.pure.ts` files.
-  ...defineInPureFiles({ files: ["**/*.ts"], ignores: ["examples/**", "**/*.tla.ts"] }),
+  // Models define throwaway workflows, like tests.
+  ...defineInPureFiles({ files: ["**/*.ts"], ignores: ["**/*.tla.ts"] }),
 )
