@@ -46,11 +46,9 @@ export default defineConfig(
   },
 
   ...purityRules({
-    // `core/` is the example app's pure code until its files take the suffix.
-    coreGlobs: ["**/*.pure.ts", "core/**/*.ts"],
     replayGlobs: ["packages/*/src/core/workflow/replay*.pure.ts"],
     throwAllowedGlobs: ["packages/*/src/core/assertNever.pure.ts"],
   }),
-  // The app joins once its workflows live in `.pure.ts` files.
-  ...defineInPureFiles({ files: ["packages/**/*.ts"] }),
+  // Models define throwaway workflows, like tests. `examples/` joins once codegen emits `.pure.ts` files.
+  ...defineInPureFiles({ files: ["**/*.ts"], ignores: ["examples/**", "**/*.tla.ts"] }),
 )

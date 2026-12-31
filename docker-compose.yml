@@ -83,7 +83,7 @@ services:
   # Serves the live order socket at /orders/live. Its events come from Kafka's order.events: the relay publishes them.
   web:
     <<: [*app, *after-migration]
-    command: ["node", "main.ts", "--role=web"]
+    command: ["node", "src/app/main.ts", "--role=web"]
     ports:
       - "${PFB_WEB_PORT:-3000}:3000"
     depends_on:
@@ -98,7 +98,7 @@ services:
   # interface only; the tools that write are denied unless a request carries MCP_WRITE_TOKEN as its bearer token.
   mcp:
     <<: [*app, *after-migration]
-    command: ["node", "main.ts", "--role=mcp"]
+    command: ["node", "src/app/main.ts", "--role=mcp"]
     environment:
       <<: *environment
       MCP_HOST: 0.0.0.0
@@ -109,21 +109,21 @@ services:
 
   worker:
     <<: [*app, *after-migration]
-    command: ["node", "main.ts", "--role=worker"]
+    command: ["node", "src/app/main.ts", "--role=worker"]
 
   relay:
     <<: [*app, *after-migration]
-    command: ["node", "main.ts", "--role=relay"]
+    command: ["node", "src/app/main.ts", "--role=relay"]
 
   scheduler:
     <<: [*app, *after-migration]
-    command: ["node", "main.ts", "--role=scheduler"]
+    command: ["node", "src/app/main.ts", "--role=scheduler"]
 
   # Places an order for each cart.checked_out event the cart service publishes, and marks an order shipped for
   # each ShipmentDispatched event the warehouse publishes.
   consumer:
     <<: *app
-    command: ["node", "main.ts", "--role=consumer"]
+    command: ["node", "src/app/main.ts", "--role=consumer"]
     depends_on:
       db:
         condition: service_healthy

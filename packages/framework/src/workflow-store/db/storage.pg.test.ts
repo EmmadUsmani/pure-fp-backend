@@ -7,7 +7,7 @@ import { query } from "../../db/index.ts"
 import { aesGcmCodec } from "../../runtime/index.ts"
 import { useWorkflowDatabase } from "../../testing/db.ts"
 
-// What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only Postgres has.
+// What every WorkflowStore must do is in testing/workflowStoreContract.ts; this is what only Postgres has.
 
 const database = useWorkflowDatabase()
 const newInstance = { id: "wf-1", name: "demo", version: 1, input: { n: 1 } }

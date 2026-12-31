@@ -3,7 +3,7 @@
 //   node scripts/trace-to-fixture.mjs <name> [trace-file] [--out <dir>]
 //
 // Reads the output of `tla <model> -noGenerateSpecTE` from `trace-file`, or from stdin, takes the `history` variable
-// of the last state of the trace and writes it as <dir>/<name>.history.json (default: test/fixtures): the
+// of the last state of the trace and writes it as <dir>/<name>.history.json (default: src/modules/checkout): the
 // `{ path, request, result }` entries the runtime would have stored, in order.
 
 import { readFileSync, writeFileSync } from "node:fs"
@@ -148,7 +148,7 @@ const parseHistory = (trace) => {
 
 const args = process.argv.slice(2)
 const outFlag = args.indexOf("--out")
-const outDir = outFlag === -1 ? fileURLToPath(new URL("../test/fixtures/", import.meta.url)) : args[outFlag + 1]
+const outDir = outFlag === -1 ? fileURLToPath(new URL("../src/modules/checkout/", import.meta.url)) : args[outFlag + 1]
 const positional = outFlag === -1 ? args : args.filter((_argument, index) => index !== outFlag && index !== outFlag + 1)
 const [name, traceFile] = positional
 if (name === undefined || outDir === undefined) fail("usage: node scripts/trace-to-fixture.mjs <name> [trace-file] [--out <dir>]")

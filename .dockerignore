@@ -3,11 +3,12 @@
 **/node_modules
 **/coverage
 **/dist
-test
 **/*.test.ts
 **/*.fixtures.ts
 **/*.tla.ts
-models
+**/*.history.json
+**/*.trace.txt
+**/*.patch
 docs
 scripts
 *.md

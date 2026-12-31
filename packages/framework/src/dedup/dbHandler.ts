@@ -52,7 +52,7 @@ export const dbHandler = <Type extends string, Payload, E, A>(
 /** Carries a domain `err` out of the transaction so its writes roll back. */
 class DomainFailure extends Error {
   readonly result: Result<unknown, unknown>
-  // No parameter property: Node strips types without transforming them, so `node main.ts` rejects one.
+  // No parameter property: Node strips types without transforming them, so `node src/app/main.ts` rejects one.
   constructor(result: Result<unknown, unknown>) {
     super("domain failure")
     this.result = result

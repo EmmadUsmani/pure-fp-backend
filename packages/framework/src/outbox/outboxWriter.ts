@@ -8,7 +8,7 @@ export const outboxEventId = (idempotencyKey: string, index: number): string => 
 
 type OutboxEvent = { readonly type: string }
 
-/** The payload key that carries the aggregate's version once the event is applied; `adapters/kafka/orderEvents.ts` reads it by this name. */
+/** The payload key that carries the aggregate's version once the event is applied; `src/modules/live/kafka.ts` reads it by this name. */
 const aggregateVersionKey = "aggregateVersion"
 
 /**

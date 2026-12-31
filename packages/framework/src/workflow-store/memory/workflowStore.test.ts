@@ -3,7 +3,7 @@ import { ok, type HistoryEntry } from "../../core/index.pure.ts"
 import { memoryWorkflowStore } from "./index.ts"
 import { aesGcmCodec } from "../../runtime/index.ts"
 
-// What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only the memory store has.
+// What every WorkflowStore must do is in testing/workflowStoreContract.ts; this is what only the memory store has.
 
 const newInstance = { id: "wf-1", name: "demo", version: 1, input: { n: 1 } }
 const entry = (path: string): HistoryEntry => ({ path, request: { type: "test/Step", payload: path }, result: ok(path) })
