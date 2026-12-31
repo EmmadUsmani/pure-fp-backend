@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { memoryEventBus } from "../../../src/adapters/memory/index.ts"
-import type { OutboxEvent } from "../../../src/relay/index.ts"
+import { memoryEventBus } from "../../../src/event-bus/memory/index.ts"
+import type { OutboxEvent } from "../../../src/outbox/index.ts"
 
 const event = (id: string): OutboxEvent => ({
   id,

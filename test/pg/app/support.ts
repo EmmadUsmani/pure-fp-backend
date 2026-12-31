@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm"
 import { beforeEach } from "vitest"
-import { history, instances, schedules, signals } from "@pure-fp-backend/framework/adapters/pg"
+import { history, instances, schedules, signals } from "@pure-fp-backend/framework/workflow-store/db"
 import { paymentCharges, paymentVoids } from "../../../adapters/pg/schema/index.ts"
 import { defaultDatabaseUrl, query, type Database } from "@pure-fp-backend/framework/db"
 import { createDurableWorker, createWebApp, pgBackend, type Backend } from "../../../app/roles/index.ts"

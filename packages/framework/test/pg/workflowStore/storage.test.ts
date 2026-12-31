@@ -2,10 +2,10 @@ import { randomBytes } from "node:crypto"
 import { and, eq } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
 import { ok, type HistoryEntry } from "../../../src/core/index.ts"
-import { history, pgWorkflowStore, signals } from "../../../src/adapters/pg/index.ts"
+import { history, dbWorkflowStore, signals } from "../../../src/workflow-store/db/index.ts"
 import { query } from "../../../src/db/index.ts"
 import { aesGcmCodec } from "../../../src/runtime/index.ts"
-import { useWorkflowDatabase } from "../../../src/testing/pg.ts"
+import { useWorkflowDatabase } from "../../../src/testing/db.ts"
 
 // What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only Postgres has.
 
@@ -19,9 +19,9 @@ const rowsOf = (runNumber: number) =>
     tx.rows(query.select({ path: history.path }).from(history).where(and(eq(history.instanceId, "wf-1"), eq(history.runNumber, runNumber)))),
   )
 
-describe("pgWorkflowStore storage", () => {
+describe("dbWorkflowStore storage", () => {
   it("leaves each run's history behind under its run number after continueAsNew", async () => {
-    const store = pgWorkflowStore(database)
+    const store = dbWorkflowStore(database)
     await store.create(newInstance)
     await store.append("wf-1", entry("0"), 0)
     await store.append("wf-1", entry("1"), 1)
@@ -34,7 +34,7 @@ describe("pgWorkflowStore storage", () => {
   })
 
   it("deletes the signal row it takes, and only that one", async () => {
-    const store = pgWorkflowStore(database)
+    const store = dbWorkflowStore(database)
     await store.create(newInstance)
     await store.deliverSignal("wf-1", "a", 1)
     await store.deliverSignal("wf-1", "a", 2)
@@ -44,7 +44,7 @@ describe("pgWorkflowStore storage", () => {
   })
 
   it("rolls the signal and the entry back together when the append fails", async () => {
-    const store = pgWorkflowStore(database)
+    const store = dbWorkflowStore(database)
     await store.create(newInstance)
     await store.deliverSignal("wf-1", "a", 1)
     const unserialisable = { type: "test/Step", payload: 1n } as unknown as typeof take
@@ -56,12 +56,12 @@ describe("pgWorkflowStore storage", () => {
   })
 
   it("cannot read what another key sealed", async () => {
-    await pgWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).create(newInstance)
-    await expect(pgWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).load("wf-1")).rejects.toThrow()
+    await dbWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).create(newInstance)
+    await expect(dbWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).load("wf-1")).rejects.toThrow()
   })
 
   it("cannot read plaintext through a codec that expects sealed values", async () => {
-    await pgWorkflowStore(database).create(newInstance)
-    await expect(pgWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).load("wf-1")).rejects.toThrow(TypeError)
+    await dbWorkflowStore(database).create(newInstance)
+    await expect(dbWorkflowStore(database, { codec: aesGcmCodec(randomBytes(32)) }).load("wf-1")).rejects.toThrow(TypeError)
   })
 })

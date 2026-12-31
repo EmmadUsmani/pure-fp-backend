@@ -1,4 +1,4 @@
-import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { dbWorkflowStore } from "@pure-fp-backend/framework/workflow-store/db"
 import { createDatabase, defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
 import { aesGcmCodec, identityCodec, type PayloadCodec } from "@pure-fp-backend/framework/runtime"
 import { runCli, type ExitCode } from "@pure-fp-backend/framework/cli"
@@ -15,7 +15,7 @@ export const main = async (argv: readonly string[], environment: Environment): P
   const url = environment.WORKFLOW_DATABASE_URL ?? environment.DATABASE_URL ?? defaultDatabaseUrl
   const database = createDatabase({ url })
   try {
-    const store = pgWorkflowStore(database, { codec: codecFrom(environment) })
+    const store = dbWorkflowStore(database, { codec: codecFrom(environment) })
     return await runCli({ argv, store, workflows, out: (line) => console.log(line) })
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`)

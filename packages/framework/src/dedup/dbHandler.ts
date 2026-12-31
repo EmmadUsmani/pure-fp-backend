@@ -1,9 +1,9 @@
 import { eq, lt } from "drizzle-orm"
 import type { RequestDefinition, Result } from "../core/index.ts"
 import { handler, type HandlerContext, type Handlers } from "../runtime/index.ts"
-import type { Database, Tx } from "./database.ts"
+import type { Database, Tx } from "../db/database.ts"
 import { processedRequests } from "./processedRequests.ts"
-import { query } from "./query.ts"
+import { query } from "../db/query.ts"
 
 /** An adapter that works through a transaction: it sees `tx` and nothing else of the database. */
 export type DbRun<Payload, E, A> = (payload: Payload, tx: Tx, context: HandlerContext) => Promise<Result<E, A>>

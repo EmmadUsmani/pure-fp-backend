@@ -1,5 +1,5 @@
-import type { EventBus } from "../../relay/index.ts"
-import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
+import type { EventBus } from "../eventBus.ts"
+import { chooseFault, injectedFault, type FaultOptions } from "../../testing/faults/fault.ts"
 
 /** An event bus whose publishes may reject, with or without the event having been accepted: the relay publishes it again. */
 export const faultyEventBus = (bus: EventBus, options: FaultOptions): EventBus => ({

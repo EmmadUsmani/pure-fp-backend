@@ -9,23 +9,26 @@
   },
   "exports": {
     ".": "./src/core/index.ts",
-    "./adapters/faulty": "./src/adapters/faulty/index.ts",
-    "./adapters/kafka": "./src/adapters/kafka/index.ts",
-    "./adapters/memory": "./src/adapters/memory/index.ts",
-    "./adapters/pg": "./src/adapters/pg/index.ts",
     "./cli": "./src/cli/index.ts",
     "./consumers": "./src/consumers/index.ts",
     "./consumers/kafka": "./src/consumers/kafka.ts",
     "./consumers/rabbit": "./src/consumers/rabbit.ts",
     "./dashboard": "./src/dashboard/index.ts",
     "./db": "./src/db/index.ts",
+    "./dedup": "./src/dedup/index.ts",
     "./eslint": "./src/eslint.ts",
+    "./event-bus/faulty": "./src/event-bus/faulty/index.ts",
+    "./event-bus/kafka": "./src/event-bus/kafka/index.ts",
+    "./event-bus/memory": "./src/event-bus/memory/index.ts",
     "./http": "./src/http/index.ts",
     "./mcp": "./src/mcp/index.ts",
-    "./relay": "./src/relay/index.ts",
+    "./outbox": "./src/outbox/index.ts",
     "./runtime": "./src/runtime/index.ts",
     "./testing": "./src/testing/index.ts",
-    "./testing/pg": "./src/testing/pg.ts",
+    "./testing/db": "./src/testing/db.ts",
+    "./workflow-store/db": "./src/workflow-store/db/index.ts",
+    "./workflow-store/faulty": "./src/workflow-store/faulty/index.ts",
+    "./workflow-store/memory": "./src/workflow-store/memory/index.ts",
     "./codegen": "./src/codegen/index.ts"
   },
   "publishConfig": {
@@ -33,22 +36,6 @@
       ".": {
         "types": "./dist/core/index.d.ts",
         "default": "./dist/core/index.js"
-      },
-      "./adapters/faulty": {
-        "types": "./dist/adapters/faulty/index.d.ts",
-        "default": "./dist/adapters/faulty/index.js"
-      },
-      "./adapters/kafka": {
-        "types": "./dist/adapters/kafka/index.d.ts",
-        "default": "./dist/adapters/kafka/index.js"
-      },
-      "./adapters/memory": {
-        "types": "./dist/adapters/memory/index.d.ts",
-        "default": "./dist/adapters/memory/index.js"
-      },
-      "./adapters/pg": {
-        "types": "./dist/adapters/pg/index.d.ts",
-        "default": "./dist/adapters/pg/index.js"
       },
       "./cli": {
         "types": "./dist/cli/index.d.ts",
@@ -74,9 +61,25 @@
         "types": "./dist/db/index.d.ts",
         "default": "./dist/db/index.js"
       },
+      "./dedup": {
+        "types": "./dist/dedup/index.d.ts",
+        "default": "./dist/dedup/index.js"
+      },
       "./eslint": {
         "types": "./dist/eslint.d.ts",
         "default": "./dist/eslint.js"
+      },
+      "./event-bus/faulty": {
+        "types": "./dist/event-bus/faulty/index.d.ts",
+        "default": "./dist/event-bus/faulty/index.js"
+      },
+      "./event-bus/kafka": {
+        "types": "./dist/event-bus/kafka/index.d.ts",
+        "default": "./dist/event-bus/kafka/index.js"
+      },
+      "./event-bus/memory": {
+        "types": "./dist/event-bus/memory/index.d.ts",
+        "default": "./dist/event-bus/memory/index.js"
       },
       "./http": {
         "types": "./dist/http/index.d.ts",
@@ -86,9 +89,9 @@
         "types": "./dist/mcp/index.d.ts",
         "default": "./dist/mcp/index.js"
       },
-      "./relay": {
-        "types": "./dist/relay/index.d.ts",
-        "default": "./dist/relay/index.js"
+      "./outbox": {
+        "types": "./dist/outbox/index.d.ts",
+        "default": "./dist/outbox/index.js"
       },
       "./runtime": {
         "types": "./dist/runtime/index.d.ts",
@@ -98,9 +101,21 @@
         "types": "./dist/testing/index.d.ts",
         "default": "./dist/testing/index.js"
       },
-      "./testing/pg": {
-        "types": "./dist/testing/pg.d.ts",
-        "default": "./dist/testing/pg.js"
+      "./testing/db": {
+        "types": "./dist/testing/db.d.ts",
+        "default": "./dist/testing/db.js"
+      },
+      "./workflow-store/db": {
+        "types": "./dist/workflow-store/db/index.d.ts",
+        "default": "./dist/workflow-store/db/index.js"
+      },
+      "./workflow-store/faulty": {
+        "types": "./dist/workflow-store/faulty/index.d.ts",
+        "default": "./dist/workflow-store/faulty/index.js"
+      },
+      "./workflow-store/memory": {
+        "types": "./dist/workflow-store/memory/index.d.ts",
+        "default": "./dist/workflow-store/memory/index.js"
       },
       "./codegen": {
         "types": "./dist/codegen/index.d.ts",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { defineRequest, ok, type IdempotencyKey, type Result } from "../../src/core/index.ts"
-import { dbHandler, processedRequests, query, type Database, type Tx } from "../../src/db/index.ts"
+import { dbHandler, processedRequests } from "../../src/dedup/index.ts"
+import { query, type Database, type Tx } from "../../src/db/index.ts"
 import type { HandlerContext } from "../../src/runtime/index.ts"
 
 const Ping = defineRequest<{ readonly n: number }, never, number>()("DbHandlerUnitPing")

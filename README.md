@@ -74,11 +74,13 @@ packages/framework/   @pure-fp-backend/framework, the reusable part (see Package
   src/core/     pure: workflow API, replay, Result; zero dependencies
   src/runtime/  the interpreter, workers, scheduler and workflow-store port
   src/http/     createApp: routes and WebSocket routes over Effect's HTTP server
-  src/db/       database, transactions, dbHandler (idempotent writes), migrations
-  src/relay/    outbox -> event bus
+  src/db/       database, transactions, migrations
+  src/dedup/    dbHandler (idempotent writes) and the processed-requests table
+  src/outbox/   the outbox table and writer, and the relay to the event bus
   src/consumers/ Kafka and RabbitMQ consumers with an inbox
   src/mcp/      the MCP server binding
-  src/adapters/ memory | pg | kafka | faulty: workflow store, event bus and fault injection
+  src/workflow-store/  memory | db | faulty drivers of the workflow store
+  src/event-bus/       the EventBus port and its memory | kafka | faulty drivers
   src/testing/  the test kit; src/cli/ the debugging CLI; src/eslint.ts the purity preset
   migrations/   the framework's own tables
 core/        the example app's pure domain: types, decide/evolve, workflows (the checkout saga)
@@ -168,9 +170,9 @@ The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framewor
 | `@pure-fp-backend/framework` | the pure core: `defineWorkflow`, `call`, `replay`, `Result`, the combinators. No dependencies. |
 | `.../runtime` | `runEphemeral`, `createDurableRuntime`, `createWorker`, `createScheduler`, `handler`, the `WorkflowStore` port, codecs, retry policies |
 | `.../http`, `.../mcp`, `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | the HTTP app, the MCP server and the broker consumers that run workflows |
-| `.../db`, `.../relay` | Postgres transactions and migrations (the framework's own tables), the outbox relay |
-| `.../adapters/memory`, `.../adapters/pg`, `.../adapters/kafka`, `.../adapters/faulty` | the workflow store and event bus adapters, and fault injection |
-| `.../testing`, `.../testing/pg`, `.../cli` | the test kit (seeded random, fake clock, the store contract suite, `replayCorpus`) and the `workflow:inspect` / `workflow:replay` commands |
+| `.../db`, `.../dedup`, `.../outbox` | Postgres transactions and migrations (the framework's own tables), `dbHandler` (idempotent writes), the outbox and its relay |
+| `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers |
+| `.../testing`, `.../testing/db`, `.../cli` | the test kit (handler fault injection, seeded random, fake clock, the store contract suite, `replayCorpus`) and the `workflow:inspect` / `workflow:replay` commands |
 | `.../eslint` | the lint preset that enforces purity (`purityRules`) |
 
 Effect stays inside the package; no declaration of these entry points imports it, except the socket route type in `.../http` ([principle 9](docs/principles/9-effect-is-internal.md)). Kafka, RabbitMQ, the MCP SDK, Vitest and fast-check are optional peer dependencies, so an app installs only the ones its subpaths need. In the workspace the exports point at the TypeScript sources; `pnpm --filter @pure-fp-backend/framework build` emits `dist/` with declarations, which `publishConfig.exports` points at.

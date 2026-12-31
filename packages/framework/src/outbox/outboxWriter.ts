@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
-import { idFromKey } from "../../runtime/index.ts"
-import { query, type Tx } from "../../db/index.ts"
-import { outbox } from "./schema/index.ts"
+import { idFromKey } from "../runtime/index.ts"
+import { query, type Tx } from "../db/index.ts"
+import { outbox } from "./schema.ts"
 
 /** The id of the `index`-th event written by the step with `idempotencyKey`: a retry computes the same ids. */
 export const outboxEventId = (idempotencyKey: string, index: number): string => idFromKey(`${idempotencyKey}#${index}`)

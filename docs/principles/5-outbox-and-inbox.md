@@ -4,7 +4,7 @@ An event that describes a change must not be published unless the change committ
 
 ## The outbox
 
-When an adapter saves an order or a stock item, the same transaction inserts the events as rows in the `outbox` table ([`outboxWriter.ts`](../../packages/framework/src/adapters/pg/outboxWriter.ts), [`schema/outbox.ts`](../../packages/framework/src/adapters/pg/schema/outbox.ts)). The row layout is Debezium's outbox layout: `id`, `aggregatetype`, `aggregateid`, `type`, `payload`, plus `created_at` and `sent_at`.
+When an adapter saves an order or a stock item, the same transaction inserts the events as rows in the `outbox` table ([`outboxWriter.ts`](../../packages/framework/src/outbox/outboxWriter.ts), [`schema.ts`](../../packages/framework/src/outbox/schema.ts)). The row layout is Debezium's outbox layout: `id`, `aggregatetype`, `aggregateid`, `type`, `payload`, plus `created_at` and `sent_at`.
 
 ```ts
 // adapters/pg/orders.ts, inside SaveOrder
@@ -17,7 +17,7 @@ If the save conflicts or the transaction rolls back, no row exists. If it commit
 
 The event ids come from the step's idempotency key (`outboxEventId(key, index)`), so a retry of the same step writes the same ids, and `ON CONFLICT DO NOTHING` makes it a no-op.
 
-A **relay** publishes the rows ([`packages/framework/src/relay/relay.ts`](../../packages/framework/src/relay/relay.ts)). `runOnce` opens a transaction, claims the oldest unsent rows with `FOR UPDATE SKIP LOCKED` ([`outboxReader.ts`](../../packages/framework/src/adapters/pg/outboxReader.ts)), publishes them in order to an `EventBus`, stops at the first rejection, and marks the ones that were accepted sent. The relay is woken by a Postgres `NOTIFY` that a trigger sends when rows are inserted ([`0001_outbox_notify.sql`](../../adapters/pg/migrations/0001_outbox_notify.sql)), and polls as a fallback.
+A **relay** publishes the rows ([`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)). `runOnce` opens a transaction, claims the oldest unsent rows with `FOR UPDATE SKIP LOCKED` ([`outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts)), publishes them in order to an `EventBus`, stops at the first rejection, and marks the ones that were accepted sent. The relay is woken by a Postgres `NOTIFY` that a trigger sends when rows are inserted ([`0001_outbox_notify.sql`](../../adapters/pg/migrations/0001_outbox_notify.sql)), and polls as a fallback.
 
 The Kafka bus publishes to `<aggregatetype>.events` keyed by the aggregate id, so one aggregate's events stay in order on one partition ([brokers](../brokers.md)).
 
@@ -31,7 +31,7 @@ The mirror image: a consumer receives a message at least once, and applying it t
 
 [`handleMessage`](../../packages/framework/src/consumers/consume.ts) validates the payload and runs the consumer's workflow with the workflow id `msg:<message id>`. Every step's idempotency key derives from that id. A redelivered message replays the same keys, and the dedup the framework already has answers each step with its stored result instead of repeating it:
 
-- Postgres writes go through [`dbHandler`](../../packages/framework/src/db/dbHandler.ts). It inserts a row into `processed_requests` keyed by the idempotency key in the same transaction as the write (`ON CONFLICT DO NOTHING`). If the row already exists, it returns the stored `Result` without running the write.
+- Postgres writes go through [`dbHandler`](../../packages/framework/src/dedup/dbHandler.ts). It inserts a row into `processed_requests` keyed by the idempotency key in the same transaction as the write (`ON CONFLICT DO NOTHING`). If the row already exists, it returns the stored `Result` without running the write.
 - External calls carry the key to the provider ([4. Ports and adapters](4-ports-and-adapters.md)).
 
 So the message id is the inbox key, and the mapping from message id to workflow id is the inbox. The id is the broker's stable one: Kafka's `event-id` header (or `topic:partition:offset`), RabbitMQ's `messageId` (or a SHA-256 of the body). [`handleMessage`](../../packages/framework/src/consumers/consume.ts) answers `done`, `retry` or `dead`, and the broker adapters turn that into a commit, a redelivery or a dead-letter ([brokers](../brokers.md#commit-and-dead-letter-rules)).
@@ -59,7 +59,7 @@ The [simulation](../simulation.md) injects exactly this death (the relay dies be
 
 ## In the code
 
-- [`packages/framework/src/adapters/pg/outboxWriter.ts`](../../packages/framework/src/adapters/pg/outboxWriter.ts), [`packages/framework/src/adapters/pg/outboxReader.ts`](../../packages/framework/src/adapters/pg/outboxReader.ts), [`app/relay/`](../../packages/framework/src/relay/relay.ts)
-- [`packages/framework/src/db/dbHandler.ts`](../../packages/framework/src/db/dbHandler.ts), [`packages/framework/src/consumers/consume.ts`](../../packages/framework/src/consumers/consume.ts)
+- [`packages/framework/src/outbox/outboxWriter.ts`](../../packages/framework/src/outbox/outboxWriter.ts), [`packages/framework/src/outbox/outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts), [`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)
+- [`packages/framework/src/dedup/dbHandler.ts`](../../packages/framework/src/dedup/dbHandler.ts), [`packages/framework/src/consumers/consume.ts`](../../packages/framework/src/consumers/consume.ts)
 - Tests: [`test/pg/relay/relay.test.ts`](../../test/pg/relay/relay.test.ts), [`test/app/consumers/consume.test.ts`](../../test/app/consumers/consume.test.ts)
 - Next: [6. The build enforces purity](6-enforced-purity.md).

@@ -1,6 +1,6 @@
 import { isNotNull, isNull } from "drizzle-orm"
 import { afterEach, describe, expect, it } from "vitest"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { outbox } from "@pure-fp-backend/framework/outbox"
 import { stockItems } from "../../../adapters/pg/schema/index.ts"
 import { query } from "@pure-fp-backend/framework/db"
 import { parseConfig, startApp, type RunningApp } from "../../../app/roles/index.ts"

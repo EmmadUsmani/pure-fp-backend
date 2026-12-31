@@ -1,9 +1,8 @@
 import { isNotNull, isNull } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
-import { memoryEventBus } from "@pure-fp-backend/framework/adapters/memory"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { memoryEventBus } from "@pure-fp-backend/framework/event-bus/memory"
+import { createRelay, outbox, type EventBus, type OutboxEvent } from "@pure-fp-backend/framework/outbox"
 import { query } from "@pure-fp-backend/framework/db"
-import { createRelay, type EventBus, type OutboxEvent } from "@pure-fp-backend/framework/relay"
 import { useDatabase } from "../support.ts"
 
 const database = useDatabase()

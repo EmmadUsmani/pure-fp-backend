@@ -51,7 +51,7 @@ The runtime does not hide this. After the policy's attempts (three by default, t
 A request may be performed more than once. A worker can die after the effect and before the result is recorded, so the step runs again on resume; the runtime retries a rejection; a message can be redelivered. The effect must therefore be safe to repeat. Two mechanisms make it so:
 
 1. **A stable key per step.** The runtime derives [`stepKey(workflowId, path)`](../../packages/framework/src/core/workflow/history.ts) and passes it to every handler as `context.idempotencyKey`. A re-run of the same step carries the same key.
-2. **Someone deduplicates on it.** For writes to the application's database, [`dbHandler`](../../packages/framework/src/db/dbHandler.ts) records the key in `processed_requests` in the same transaction and returns the stored result on a repeat. For an external provider, the adapter forwards the key and the provider deduplicates. The [planted bug](../planted-bug.md) is a handler that forgot the second half.
+2. **Someone deduplicates on it.** For writes to the application's database, [`dbHandler`](../../packages/framework/src/dedup/dbHandler.ts) records the key in `processed_requests` in the same transaction and returns the stored result on a repeat. For an external provider, the adapter forwards the key and the provider deduplicates. The [planted bug](../planted-bug.md) is a handler that forgot the second half.
 
 Domain commands add a third layer: `decide` returns no events for a command already in effect ([2. Decisions are plain pure functions](../principles/2-pure-decisions.md)).
 

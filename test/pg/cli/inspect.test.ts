@@ -2,8 +2,8 @@ import { execFile, spawnSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { promisify } from "node:util"
 import { describe, expect, it } from "vitest"
-import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
-import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
+import { dbWorkflowStore } from "@pure-fp-backend/framework/workflow-store/db"
 import { defaultDatabaseUrl } from "@pure-fp-backend/framework/db"
 import { aesGcmCodec } from "@pure-fp-backend/framework/runtime"
 import { inspect } from "@pure-fp-backend/framework/cli"
@@ -11,7 +11,7 @@ import { workflows } from "../../../cli/registry.ts"
 import { checkout } from "../../../core/checkout/index.ts"
 import { checkoutId, checkoutRun, parsed, seedCompleted } from "../../cli/fixtures.ts"
 import { o1 } from "../../core/orders/fixtures.ts"
-import { useWorkflowDatabase } from "@pure-fp-backend/framework/testing/pg"
+import { useWorkflowDatabase } from "@pure-fp-backend/framework/testing/db"
 
 const run = promisify(execFile)
 const database = useWorkflowDatabase()
@@ -24,7 +24,7 @@ const printed = async (store: Parameters<typeof inspect>[0]["store"], options: {
 }
 
 // Node strips types without transforming them, so `node cli/main.ts` needs every module it loads to be erasable TypeScript.
-const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"@pure-fp-backend/framework/adapters/pg\")"]).status === 0
+const entryLoads = spawnSync(process.execPath, ["--input-type=module", "-e", "await import(\"@pure-fp-backend/framework/workflow-store/db\")"]).status === 0
 
 const cli = (args: readonly string[], env: Record<string, string>) =>
   run(process.execPath, ["cli/main.ts", ...args], { env: { PATH: process.env.PATH ?? "", DATABASE_URL: databaseUrl, ...env } }).then(
@@ -38,7 +38,7 @@ const cli = (args: readonly string[], env: Record<string, string>) =>
 describe("workflow:inspect over the Postgres store", () => {
   it("prints what it prints over the in-memory store", async () => {
     const memory = memoryWorkflowStore()
-    const pg = pgWorkflowStore(database)
+    const pg = dbWorkflowStore(database)
     await seedCompleted(memory, checkout, checkoutId, { orderId: o1 }, checkoutRun())
     await seedCompleted(pg, checkout, checkoutId, { orderId: o1 }, checkoutRun())
 
@@ -51,14 +51,14 @@ describe("workflow:inspect over the Postgres store", () => {
   })
 
   it("an unknown id exits 1", async () => {
-    const { code, text } = await printed(pgWorkflowStore(database), { json: false })
+    const { code, text } = await printed(dbWorkflowStore(database), { json: false })
     expect(code).toBe(1)
     expect(text).toBe(`error: no workflow instance with id "${checkoutId}"`)
   })
 
   it.skipIf(!entryLoads)("the node cli/main.ts entry reads WORKFLOW_DATABASE_URL, and decrypts with PFB_PAYLOAD_KEY", async () => {
     const key = randomBytes(32)
-    await seedCompleted(pgWorkflowStore(database, { codec: aesGcmCodec(key) }), checkout, checkoutId, { orderId: o1 }, checkoutRun())
+    await seedCompleted(dbWorkflowStore(database, { codec: aesGcmCodec(key) }), checkout, checkoutId, { orderId: o1 }, checkoutRun())
     const env = { WORKFLOW_DATABASE_URL: databaseUrl, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none" }
 
     const withKey = await cli(["workflow:inspect", checkoutId], { ...env, PFB_PAYLOAD_KEY: key.toString("hex") })

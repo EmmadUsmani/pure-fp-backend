@@ -1,6 +1,26 @@
 import { Now, ok } from "@pure-fp-backend/framework"
-import { faulty, faultyEventBus, faultyWorkflowStore, interceptStore, type FaultKind, type FaultOptions, type RateTable } from "@pure-fp-backend/framework/adapters/faulty"
-import { memoryEventBus, memoryWorkflowStore, type MemoryEventBus } from "@pure-fp-backend/framework/adapters/memory"
+import {
+  faulty,
+  crashable,
+  crashSwitch,
+  createConsumer,
+  createTrace,
+  fakeClock,
+  seededRandom,
+  type Consumer,
+  type ConsumerFate,
+  type CrashSwitch,
+  type FakeClock,
+  type FaultKind,
+  type FaultOptions,
+  type RateTable,
+  type SeededRandom,
+  type Trace,
+} from "@pure-fp-backend/framework/testing"
+import { faultyEventBus } from "@pure-fp-backend/framework/event-bus/faulty"
+import { faultyWorkflowStore, interceptStore } from "@pure-fp-backend/framework/workflow-store/faulty"
+import { memoryEventBus, type MemoryEventBus } from "@pure-fp-backend/framework/event-bus/memory"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
 import {
   memoryMaintenance,
   memoryOrderStore,
@@ -25,20 +45,6 @@ import {
   type RetryPolicies,
   type WorkflowStore,
 } from "@pure-fp-backend/framework/runtime"
-import {
-  crashable,
-  crashSwitch,
-  createConsumer,
-  createTrace,
-  fakeClock,
-  seededRandom,
-  type Consumer,
-  type ConsumerFate,
-  type CrashSwitch,
-  type FakeClock,
-  type SeededRandom,
-  type Trace,
-} from "@pure-fp-backend/framework/testing"
 import { createMemoryRelay, type MemoryRelay } from "./relay.ts"
 
 /** Switches that turn one kind of trouble off, for narrowing a failure or for a negative control. */

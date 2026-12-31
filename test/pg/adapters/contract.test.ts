@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm"
 import { describe } from "vitest"
 import { pgOrderStore, pgStockStore } from "../../../adapters/pg/index.ts"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { outbox } from "@pure-fp-backend/framework/outbox"
 import { query, type Database } from "@pure-fp-backend/framework/db"
 import type { InventoryEvent } from "../../../core/inventory/index.ts"
 import type { OrderEvent } from "../../../core/orders/index.ts"
