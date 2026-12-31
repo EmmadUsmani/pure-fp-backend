@@ -41,3 +41,10 @@ export { saga } from "./saga.pure.ts"
 export { replay, type Replayed } from "./replay.pure.ts"
 export { feedLive, replayLive, type Live } from "./replayLive.pure.ts"
 export { deepEqual } from "./equal.pure.ts"
+export {
+  InspectWorkflow,
+  inspectWorkflow,
+  type InspectedStep,
+  type InspectedWorkflow,
+  type WorkflowNotFound,
+} from "./inspect.pure.ts"

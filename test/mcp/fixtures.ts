@@ -2,9 +2,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { memoryOrderStore, memoryStockStore } from "../../adapters/memory/index.ts"
 import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
-import { checkoutHandlers, inspectHandlers } from "../../adapters/runtime/index.ts"
+import { checkoutHandlers } from "../../adapters/runtime/index.ts"
 import { createMcpServer, type Authorizer } from "@pure-fp-backend/framework/mcp"
-import { combineHandlers } from "@pure-fp-backend/framework/runtime"
+import { combineHandlers, inspectHandlers } from "@pure-fp-backend/framework/runtime"
 import { tools } from "../../mcp/tools.ts"
 
 export const handlersOn = () => {

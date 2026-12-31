@@ -1,9 +1,9 @@
 import { memoryLiveEvents, memoryOrderStore, memoryStockStore } from "../../../adapters/memory/index.ts"
 import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
-import { checkoutHandlers, inspectHandlers } from "../../../adapters/runtime/index.ts"
+import { checkoutHandlers } from "../../../adapters/runtime/index.ts"
 import { createApp, type ListeningServer } from "@pure-fp-backend/framework/http"
 import { createLiveHub, liveOperations, liveRoute, type LiveHubOptions } from "../../../app/live/index.ts"
-import { combineHandlers } from "@pure-fp-backend/framework/runtime"
+import { combineHandlers, inspectHandlers } from "@pure-fp-backend/framework/runtime"
 import { routes } from "../../../http/index.ts"
 
 /** A WebSocket client that keeps every message it receives. */
