@@ -1,6 +1,6 @@
 # 9. The runtime is an internal detail
 
-The interpreter is built on [Effect](https://effect.website), a TypeScript library for typed, composable effects. It does real work in the framework package's shell (`packages/framework/src/runtime`, `http`, `db`, `relay`): timeouts, retries with backoff, tracing spans, bounded concurrency, SQL transactions. But Effect is not part of the API a user writes against. Users write workflows and, at most, adapters, and neither mentions Effect.
+The interpreter is built on [Effect](https://effect.website), a TypeScript library for typed, composable effects. It does real work in the framework package's shell (`packages/framework/src/runtime`, `http`, `db`, `outbox`): timeouts, retries with backoff, tracing spans, bounded concurrency, SQL transactions. But Effect is not part of the API a user writes against. Users write workflows and, at most, adapters, and neither mentions Effect.
 
 ## What a user touches
 
@@ -30,7 +30,7 @@ Only in the shell, and only behind those signatures:
 - [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts) and [`runEphemeral.ts`](../../packages/framework/src/runtime/runEphemeral.ts): the loops that step a workflow, written as Effect generators and run to a `Promise` at the edge with `Effect.runPromise`.
 - [`db/`](../../packages/framework/src/db/database.ts): SQL transactions on `@effect/sql-pg`, hidden behind `Database.transaction(work)`. The Drizzle query builder only compiles SQL; the Effect client runs it ([`bridge.ts`](../../packages/framework/src/db/bridge.ts)).
 - [`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts): `LISTEN/NOTIFY` and the supervise loop. [`packages/framework/src/http/createApp.ts`](../../packages/framework/src/http/createApp.ts): the HTTP server. [`scheduler.ts`](../../packages/framework/src/runtime/scheduler.ts): cron parsing.
-- [`http/schemas.ts`](../../http/schemas.ts): the example app writes its route schemas with Effect's `Schema` and hands them over as Standard Schemas. Any Standard Schema library would do.
+- [`src/shared/wire.ts`](../../src/shared/wire.ts): the example app writes its route schemas with Effect's `Schema` and hands them over as Standard Schemas. Any Standard Schema library would do.
 
 Two helpers, `runEphemeralTraced` and `createDurableRuntimeTraced`, take an Effect `Tracer` so tests can capture spans. They are marked `@internal`: not exported from [`packages/framework/src/runtime/index.ts`](../../packages/framework/src/runtime/index.ts), and stripped from the published declarations.
 

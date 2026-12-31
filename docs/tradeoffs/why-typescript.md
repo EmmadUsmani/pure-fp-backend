@@ -14,7 +14,7 @@ TypeScript is not the best language for functional programming, and the repo doe
 - **No linear or affine types.** "Capture at most once" cannot be a type. Capability tokens give "reserve before capture"; at-most-once stays with idempotency keys and the models.
 - **No higher-kinded types, no do-notation.** Generic abstractions over containers are out, and generators are the sequencing syntax.
 - **Types are erased.** Data from the network, a broker or a database must be validated at the edge (the repo uses Standard Schema for routes and messages and a mapper that returns a `Result` for rows), because the compiler's guarantees stop there.
-- **Structural typing.** Two different records with the same shape are interchangeable unless you brand them ([`core/brand.ts`](../../core/brand.ts)).
+- **Structural typing.** Two different records with the same shape are interchangeable unless you brand them ([`src/shared/brand.pure.ts`](../../src/shared/brand.pure.ts)).
 - **Every library is Promise-based and throws.** Wrapped once at the edge ([principle 9](../principles/9-effect-is-internal.md)).
 
 ## The alternatives

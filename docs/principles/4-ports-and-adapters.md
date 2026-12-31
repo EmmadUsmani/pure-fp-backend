@@ -4,7 +4,7 @@ A workflow talks to the world through request types. Something else carries each
 
 ## The shape
 
-A port is declared in `core/`, with no implementation:
+A port is declared in a `.pure.ts` file, with no implementation:
 
 ```ts
 export const LoadOrder = defineRequest<{ orderId: OrderId }, never, { order: Order | undefined; version: number }>()("orders/Load")
@@ -27,17 +27,17 @@ Some ports are interfaces rather than requests, because the runtime itself needs
 
 | Kind | What it is | Examples |
 |---|---|---|
-| In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../adapters/memory/memoryOrderStore.ts), [`memoryStockStore`](../../adapters/memory/memoryStockStore.ts), [`memoryPaymentProvider`](../../adapters/memory/payments.ts), [`memoryWorkflowStore`](../../packages/framework/src/workflow-store/memory/workflowStore.ts) |
-| Live | the real system | [`pgOrderStore`](../../adapters/pg/orders.ts), [`pgStockStore`](../../adapters/pg/stock.ts), [`pgPaymentProvider`](../../adapters/pg/payments.ts), [`dbWorkflowStore`](../../packages/framework/src/workflow-store/db/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/event-bus/kafka/eventBus.ts) |
+| In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../src/modules/orders/memory.ts), [`memoryStockStore`](../../src/modules/inventory/memory.ts), [`memoryPaymentProvider`](../../src/modules/payments/memory.ts), [`memoryWorkflowStore`](../../packages/framework/src/workflow-store/memory/workflowStore.ts) |
+| Live | the real system | [`pgOrderStore`](../../src/modules/orders/db.ts), [`pgStockStore`](../../src/modules/inventory/db.ts), [`pgPaymentProvider`](../../src/modules/payments/db.ts), [`dbWorkflowStore`](../../packages/framework/src/workflow-store/db/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/event-bus/kafka/eventBus.ts) |
 | Fault-injecting | wraps any adapter and makes it fail on purpose | [`faulty`](../../packages/framework/src/testing/faults/handlers.ts), [`faultyWorkflowStore`](../../packages/framework/src/workflow-store/faulty/workflowStore.ts), [`faultyEventBus`](../../packages/framework/src/event-bus/faulty/eventBus.ts) |
 
 `faulty(handlers, { random, rates })` can reject a call before it runs, reject it after its effect stands (applied, no answer), answer a version conflict, or let time pass first. It is how [seeded simulation](../simulation.md) finds bugs that only appear when a response is lost.
 
-A backend is one of these sets, chosen at start: [`memoryBackend`](../../app/roles/backend.ts) or [`pgBackend`](../../app/roles/backend.ts). Nothing above that line changes.
+A backend is one of these sets, chosen at start: [`memoryBackend`](../../src/app/roles/backend.ts) or [`pgBackend`](../../src/app/roles/backend.ts). Nothing above that line changes.
 
 ## Rows are not domain values
 
-A Postgres row and a domain `Order` are different types. Each table has a typed mapper in each direction in the adapter (`orderToRow`, `orderFromRow`) ([`mappers/orders.ts`](../../adapters/pg/mappers/orders.ts)). `orderFromRow` returns a `Result`: a row that cannot be a valid order (a paid order without a charge, a stray hold on a pending one) is a `CorruptRow`, never a half-valid object. A fast-check property checks that every order state round-trips through a row and back ([`test/adapters/pg/mappers/orders.test.ts`](../../test/adapters/pg/mappers/orders.test.ts)).
+A Postgres row and a domain `Order` are different types. Each table has a typed mapper in each direction in the adapter (`orderToRow`, `orderFromRow`) ([`mappers/orders.ts`](../../src/modules/orders/db.mapper.ts)). `orderFromRow` returns a `Result`: a row that cannot be a valid order (a paid order without a charge, a stray hold on a pending one) is a `CorruptRow`, never a half-valid object. A fast-check property checks that every order state round-trips through a row and back ([`src/modules/orders/db.mapper.test.ts`](../../src/modules/orders/db.mapper.test.ts)).
 
 The Postgres adapters receive only a transaction handle, `Tx`, and wrap every call in [`dbHandler`](../../packages/framework/src/dedup/dbHandler.ts), which gives each request framework-level dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). An adapter cannot open its own connection and so cannot write outside the transaction.
 
@@ -45,9 +45,9 @@ The Postgres adapters receive only a transaction handle, `Tx`, and wrap every ca
 
 A fake that behaves differently from the real thing makes every test that uses it a lie. So the stores share a **contract test**: one suite, run against the in-memory adapter and the Postgres one.
 
-- [`test/contract/orderStoreContract.ts`](../../test/contract/orderStoreContract.ts) and [`stockStoreContract.ts`](../../test/contract/stockStoreContract.ts): the shared suites.
-- [`test/contract/memoryAdapters.test.ts`](../../test/contract/memoryAdapters.test.ts): runs them on the memory adapters.
-- [`test/pg/adapters/contract.pg.test.ts`](../../test/pg/adapters/contract.pg.test.ts): runs the same suites on Postgres (`pnpm test:pg`).
+- [`orderStoreContract.fixtures.ts`](../../src/modules/orders/orderStoreContract.fixtures.ts) and [`stockStoreContract.fixtures.ts`](../../src/modules/inventory/stockStoreContract.fixtures.ts): the shared suites.
+- [`orders/memory.test.ts`](../../src/modules/orders/memory.test.ts) and [`inventory/memory.test.ts`](../../src/modules/inventory/memory.test.ts): run them on the memory adapters.
+- [`orders/db.pg.test.ts`](../../src/modules/orders/db.pg.test.ts) and [`inventory/db.pg.test.ts`](../../src/modules/inventory/db.pg.test.ts): run the same suites on Postgres (`pnpm test:pg`).
 - [`workflowStoreContract.ts`](../../packages/framework/src/testing/workflowStoreContract.ts) does the same for the workflow store.
 
 The contract covers what workflows rely on: absent state loads as version 0, a stale version is rejected and stores nothing, exactly one of two concurrent saves from the same version wins, and events are recorded in order with the save.
@@ -60,6 +60,6 @@ The contract covers what workflows rely on: absent state loads as version 0, a s
 
 ## In the code
 
-- Ports: `requests.ts` beside each aggregate under [`core/`](../../core/orders/requests.ts).
-- Adapters: [`adapters/`](../../adapters/memory/index.ts), wired in [`app/roles/backend.ts`](../../app/roles/backend.ts).
+- A feature is one folder under `src/modules/`. Its ports are in [`requests.pure.ts`](../../src/modules/orders/requests.pure.ts), its adapters in [`memory.ts`](../../src/modules/orders/memory.ts) and [`db.ts`](../../src/modules/orders/db.ts) beside it.
+- The adapters are wired into backends in [`src/app/roles/backend.ts`](../../src/app/roles/backend.ts).
 - Next: [5. The outbox and the inbox](5-outbox-and-inbox.md).

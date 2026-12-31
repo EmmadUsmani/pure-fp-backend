@@ -6,17 +6,19 @@ Replay, model checking and fakes all depend on workflows being deterministic and
 
 `pnpm check` runs typecheck, lint, dependency rules, tests and the models. CI runs the same steps ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). The purity rules are in two files.
 
-Purity is marked by the file name. A file ending in `.pure.ts` is pure code, and every import carries its extension, so each import line shows whether its target is pure. The framework marks its pure files this way. The example app's `core/` folder does not use the suffix yet, so the config also names it.
+Purity is marked by the file name. A file ending in `.pure.ts` is pure code, and every import carries its extension, so each import line shows whether its target is pure. The framework and the example app both mark their pure files this way. In the app a feature lives in one folder under `src/modules/`, and the suffix, not the folder, says which of its files are pure.
 
 ### A `.pure.ts` file imports only `.pure.ts` files
 
-[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has two purity rules. `pure-files-import-only-pure-files`: a `.pure.ts` file may import only other `.pure.ts` files, the framework's pure entry point (`@pure-fp-backend/framework`) among them. No library and no Node built-in. `app-core-is-pure`: a file under the app's `core/` may import only other files under `core/` and that entry point. No library, no `app/`, no `adapters/`. Pure code also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
+[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has one purity rule, `pure-files-import-only-pure-files`: a `.pure.ts` file may import only other `.pure.ts` files, the framework's pure entry point (`@pure-fp-backend/framework`) among them. No library and no Node built-in. Pure code also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
 
-The layering that follows: the pure code is the vocabulary (types, decisions, workflows, `replay`), `app/` is the interpreter and the services, `adapters/` implements ports. Dependencies point inward.
+The same file keeps the modules apart. A module imports another only through its `index.ts` or `index.pure.ts`, nothing depends on `checkout`, and neither modules nor `src/shared/` import `src/app/`, the composition root. Test helpers (`*.fixtures.ts`) are exempt from these, and only tests, helpers and models may import them.
+
+The layering that follows: the pure code is the vocabulary (types, decisions, workflows, `replay`), each module's other files implement its ports and entry points, and `src/app/` wires them into services. Dependencies point inward.
 
 ### Lint rules for pure code
 
-[`eslint.config.js`](../../eslint.config.js) applies these to every `.pure.ts` file and to the app's `core/`. The rules live in the framework's lint preset ([`purityRules`](../../packages/framework/src/eslint.ts), exported as `@pure-fp-backend/framework/eslint`), which covers `**/*.pure.ts` by default, so another project can apply them to its own code:
+[`eslint.config.js`](../../eslint.config.js) applies these to every `.pure.ts` file. The rules live in the framework's lint preset ([`purityRules`](../../packages/framework/src/eslint.ts), exported as `@pure-fp-backend/framework/eslint`), which covers `**/*.pure.ts` by default, so another project can apply them to its own code:
 
 | Rule | Bans | Why |
 |---|---|---|
@@ -32,7 +34,7 @@ The error message on each rule names the fix: *"Pure code must be deterministic:
 
 ### Workflows and requests are defined in pure files
 
-The rules above only see files that carry the suffix, so a forgotten suffix would let a workflow skip them. The preset has one rule of its own for that, `pure-fp-backend/define-in-pure-files`: calling `defineWorkflow` or `defineRequest` in a file that does not end in `.pure.ts` is an error. Tests (`*.test.ts`) and test helpers (`*.fixtures.ts`) are exempt, because they define throwaway workflows inline. Turn it on with `defineInPureFiles({ files })`. It matches the two names, so a renamed import gets past it. The repo applies it to `packages/`; the app joins when its workflows move to `.pure.ts` files.
+The rules above only see files that carry the suffix, so a forgotten suffix would let a workflow skip them. The preset has one rule of its own for that, `pure-fp-backend/define-in-pure-files`: calling `defineWorkflow` or `defineRequest` in a file that does not end in `.pure.ts` is an error. Tests (`*.test.ts`) and test helpers (`*.fixtures.ts`) are exempt, because they define throwaway workflows inline. Turn it on with `defineInPureFiles({ files })`. It matches the two names, so a renamed import gets past it. The repo applies it everywhere but `examples/` (generated code, until codegen emits `.pure.ts` files) and models.
 
 ### Types
 
@@ -49,7 +51,7 @@ const now = yield* durably(() => call(Now.make()))   // checkout's payment deadl
 
 [`builtinHandlers`](../../packages/framework/src/runtime/builtins.ts) answers them live: `Now` reads the clock, and `NewId` derives a UUID-shaped id from the step's idempotency key, so a retried run with the same workflow id generates the same ids. The durable runtime answers `Now` from its own clock, which the simulation drives.
 
-The rules apply to pure code only. `app/` and `adapters/` legitimately use clocks, randomness and I/O: they are the interpreter and the edge.
+The rules apply to pure code only. Every other file legitimately uses clocks, randomness and I/O: they are the adapters and the edge.
 
 ## What this does not catch
 
@@ -69,5 +71,5 @@ Add `const t = Date.now()` to any `.pure.ts` file and run `pnpm lint`. ESLint re
 ## In the code
 
 - [`eslint.config.js`](../../eslint.config.js), [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), [`tsconfig.json`](../../tsconfig.json)
-- [`packages/framework/src/core/result.pure.ts`](../../packages/framework/src/core/result.pure.ts), [`packages/framework/src/core/assertNever.pure.ts`](../../packages/framework/src/core/assertNever.pure.ts), [`core/brand.ts`](../../core/brand.ts)
+- [`packages/framework/src/core/result.pure.ts`](../../packages/framework/src/core/result.pure.ts), [`packages/framework/src/core/assertNever.pure.ts`](../../packages/framework/src/core/assertNever.pure.ts), [`src/shared/brand.pure.ts`](../../src/shared/brand.pure.ts)
 - Next: [7. A ladder of verification](7-verification-ladder.md).

@@ -14,7 +14,7 @@ Postgres and broker tests (`pnpm test:pg`, `pnpm test:brokers`) run beside the l
 
 ## 1. Types
 
-Branded ids and money ([`core/brand.ts`](../../core/brand.ts)), discriminated unions for order and stock state, `Result` for errors, and capability tokens. A payment can be captured only with `ReservedHold`s, which only `reserveStock` can mint:
+Branded ids and money ([`src/shared/brand.pure.ts`](../../src/shared/brand.pure.ts)), discriminated unions for order and stock state, `Result` for errors, and capability tokens. A payment can be captured only with `ReservedHold`s, which only `reserveStock` can mint:
 
 ```ts
 export type ReservedHold = Brand<StockHold, "ReservedHold">
@@ -25,11 +25,11 @@ So "reserve before capture" is a compile-time rule. Types do not track *how many
 
 ## 2. Example tests
 
-Given a history, assert on the next request; or drive a workflow against a small hand-written world and assert on the end state. [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts) runs the checkout with [`drive`](../../packages/framework/src/core/workflow/drive.pure.ts) against [`world.ts`](../../test/core/checkout/world.ts), and scripts each answer: a declined payment, a capture that charged but got no answer, a storage blip. No mocking library, no database. This is the rung that reads like documentation.
+Given a history, assert on the next request; or drive a workflow against a small hand-written world and assert on the end state. [`src/modules/checkout/checkout.test.ts`](../../src/modules/checkout/checkout.test.ts) runs the checkout with [`drive`](../../packages/framework/src/core/workflow/drive.pure.ts) against [`world.ts`](../../src/modules/checkout/world.fixtures.ts), and scripts each answer: a declined payment, a capture that charged but got no answer, a storage blip. No mocking library, no database. This is the rung that reads like documentation.
 
 ## 3. Property tests
 
-fast-check generates inputs and checks a rule over all of them. Examples: every emitted order event changes the state, and re-issuing an accepted command yields no events ([`test/core/orders/properties.test.ts`](../../test/core/orders/properties.test.ts)); the checkout always terminates, charges at most once and ends paid or cancelled and clean ([`test/core/checkout/properties.test.ts`](../../test/core/checkout/properties.test.ts)); every order state round-trips through a table row ([`test/adapters/pg/mappers`](../../test/adapters/pg/mappers/orders.test.ts)).
+fast-check generates inputs and checks a rule over all of them. Examples: every emitted order event changes the state, and re-issuing an accepted command yields no events ([`src/modules/orders/properties.test.ts`](../../src/modules/orders/properties.test.ts)); the checkout always terminates, charges at most once and ends paid or cancelled and clean ([`src/modules/checkout/properties.test.ts`](../../src/modules/checkout/properties.test.ts)); every order state round-trips through a table row ([`src/modules/orders/db.mapper.test.ts`](../../src/modules/orders/db.mapper.test.ts)).
 
 Properties catch cases nobody thought to write, but only within the world the generator builds. A world that answers every request exactly once never repeats a step.
 
@@ -67,6 +67,6 @@ A check that passes proves little until it is shown to fail. The simulation and 
 
 ## In the code
 
-- [`models/`](../../models/checkout.tla.ts), [`app/testkit/simulation/`](../../app/testkit/simulation/simulation.ts), [`test/`](../../test/core/checkout/checkout.test.ts)
+- [`checkout.tla.ts`](../../src/modules/checkout/checkout.tla.ts) and the other models, [`src/app/testkit/simulation/`](../../src/app/testkit/simulation/simulation.ts), [`checkout.test.ts`](../../src/modules/checkout/checkout.test.ts)
 - [`scripts/trace-to-fixture.mjs`](../../scripts/trace-to-fixture.mjs): turns a model counterexample into a regression test.
 - Next: [8. Every channel has one owner](8-channel-ownership.md).

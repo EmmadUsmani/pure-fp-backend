@@ -4,7 +4,7 @@ A payment adapter that does not forward the framework's idempotency key to the p
 
 ## The bug
 
-The runtime hands every adapter a `HandlerContext.idempotencyKey`, stable across retries and re-runs of a step, "to forward to any external system". `adapters/payments/client.ts` turns our requests into provider calls. `captureCall(payload, context)` builds the capture call and puts `context.idempotencyKey` in it. The provider is external, so the only thing that stops it charging twice for the same capture is that key. The planted change builds the call from the payload only:
+The runtime hands every adapter a `HandlerContext.idempotencyKey`, stable across retries and re-runs of a step, "to forward to any external system". `src/modules/payments/provider.ts` turns our requests into provider calls. `captureCall(payload, context)` builds the capture call and puts `context.idempotencyKey` in it. The provider is external, so the only thing that stops it charging twice for the same capture is that key. The planted change builds the call from the payload only:
 
 ```diff
  export const captureCall = (
@@ -18,37 +18,39 @@ The runtime hands every adapter a `HandlerContext.idempotencyKey`, stable across
 
 It type-checks, because `idempotencyKey` is optional in `ProviderCaptureCall`. The lint rule `no-unused-vars` flags the unused parameter, so the patch silences it. A real change would do the same, or build the call in a way that never names the parameter.
 
-The two fake providers (`adapters/memory/payments.ts`, `adapters/pg/payments.ts`) behave like a real payment API: they deduplicate a capture only by the key in the call. A call without a key always charges. The Postgres provider does not run its capture through `dbHandler`, whose `processed_requests` table is the framework's own dedup and would answer a repeated step before the provider saw it. A real provider is not behind our dedup, so the fake must not be either.
+The two fake providers (`src/modules/payments/memory.ts`, `src/modules/payments/db.ts`) behave like a real payment API: they deduplicate a capture only by the key in the call. A call without a key always charges. The Postgres provider does not run its capture through `dbHandler`, whose `processed_requests` table is the framework's own dedup and would answer a repeated step before the provider saw it. A real provider is not behind our dedup, so the fake must not be either.
 
 ## What did and did not catch it
 
-Measured with the planted patch applied, before the model was pointed at the adapter (561 tests in `pnpm test`, 250 in `pnpm test:pg`):
+Measured with the planted patch applied (1022 tests in `pnpm test`, 313 in `pnpm test:pg`, 64 of them skipped without brokers):
 
 | Check | Result |
 | --- | --- |
 | `pnpm typecheck`, `pnpm lint`, `pnpm check:deps` | pass |
-| Checkout example tests (`test/core/checkout/checkout.test.ts`) | pass |
-| Checkout property test (`test/core/checkout/properties.test.ts`) | pass |
-| Everything else in `pnpm test` except the next row | pass: 559 of 561 |
-| `test/adapters/memory/payments.test.ts`: "captures an authorized payment and records the charge" and "dedups by idempotency key" | **fail**: the first charge has no key, and a repeated capture charges again |
-| `pnpm test:pg`: `test/pg/app/payments.pg.test.ts` (3 tests: the stored key, dedup across a restart, concurrent duplicates) | **fail** |
-| `pnpm test:pg`: `test/pg/app/endToEnd.pg.test.ts`, "another worker takes over after the lease runs out, and the payment is captured once" | **fail**: two charge rows |
+| Checkout example tests (`src/modules/checkout/checkout.test.ts`) | pass |
+| Checkout property test (`src/modules/checkout/properties.test.ts`) | pass |
+| `src/modules/payments/memory.test.ts`: "captures an authorized payment and records the charge" and "dedups by idempotency key" | **fail**: the first charge has no key, and a repeated capture charges again |
+| `src/modules/checkout/doubleCharge.regression.test.ts` | **fail**: two charges |
+| Everything else in `pnpm test` | pass: 1019 of 1022 |
+| `pnpm test:pg`: `src/modules/payments/db.pg.test.ts` (3 tests: the stored key, dedup across a restart, concurrent duplicates) | **fail** |
+| `pnpm test:pg`: `src/modules/checkout/doubleCharge.regression.pg.test.ts` | **fail** |
+| `pnpm test:pg`: `src/app/roles/endToEnd.pg.test.ts`, "another worker takes over after the lease runs out, and the payment is captured once" | **fail**: two charge rows |
 
-So tests that hand the provider the same step twice do catch it. Those are the tests of the fake providers, and one end-to-end test that kills a worker between the charge and its record. Someone had to think of that scenario and write it, and it only runs for the crash point the test names.
+So tests that hand the provider the same step twice do catch it. Those are the tests of the fake providers, the two regression tests made from the model's counterexample (below), and one end-to-end test that kills a worker between the charge and its record. Someone had to think of that scenario and write it, and it only runs for the crash point the test names.
 
-The checkout example and property tests cannot catch it, and why is concrete. They run the saga against `test/core/checkout/world.ts`, a hand-written world in which `capture()` records a charge for every `payments/Capture` request it is given. That world has no idea of an idempotency key, so it assumes the adapter deduplicates. It also never repeats a step: `drive` answers each request once and never loses an answer, so the saga asks for the capture once, and "at most one charge" holds trivially. The `unavailableCharged` scenario is the closest, a capture that charged but got no answer, and the saga handles that with a void, not by capturing again. Nothing in these tests calls `captureCall`.
+The checkout example and property tests cannot catch it, and why is concrete. They run the saga against `src/modules/checkout/world.fixtures.ts`, a hand-written world in which `capture()` records a charge for every `payments/Capture` request it is given. That world has no idea of an idempotency key, so it assumes the adapter deduplicates. It also never repeats a step: `drive` answers each request once and never loses an answer, so the saga asks for the capture once, and "at most one charge" holds trivially. The `unavailableCharged` scenario is the closest, a capture that charged but got no answer, and the saga handles that with a void, not by capturing again. Nothing in these tests calls `captureCall`.
 
-The checkout model (`models/checkout.tla.ts`) differs in two ways. It builds the provider call with the real `captureCall`, and the provider dedups by `call.idempotencyKey`. And it has a `crashBeforeRecord` action, so the step that was applied but not recorded runs again at every point of the run.
+The checkout model (`src/modules/checkout/checkout.tla.ts`) differs in two ways. It builds the provider call with the real `captureCall`, and the provider dedups by `call.idempotencyKey`. And it has a `crashBeforeRecord` action, so the step that was applied but not recorded runs again at every point of the run.
 
 ## The counterexample
 
-`npx tla models/checkout.tla.ts -noGenerateSpecTE` fails in about seven seconds, 75 distinct states, depth 10:
+`npx tla src/modules/checkout/checkout.tla.ts -noGenerateSpecTE` fails in about seven seconds, 75 distinct states, depth 10:
 
 ```
 Error: Invariant atMostOneCharge is violated.
 ```
 
-The actions, in order (`test/fixtures/double-charge.trace.txt` has the whole trace):
+The actions, in order (`src/modules/checkout/double-charge.trace.txt` has the whole trace):
 
 ```
 State 1: <Initial predicate>
@@ -102,16 +104,16 @@ The customer is charged twice for one order. In production this is a worker kill
 `scripts/trace-to-fixture.mjs` (Node built-ins only) reads the TLA-ts output from a file or stdin, takes the `history` variable of the last state, parses TLA-ts values (`<< >>`, `[k |-> v]`, strings, integers, booleans, `Undefined`) and writes the `{ path, request, result }` entries as JSON:
 
 ```sh
-npx tla models/checkout.tla.ts -noGenerateSpecTE > trace.txt   # exits 12 while the bug is there
-node scripts/trace-to-fixture.mjs double-charge trace.txt      # writes test/fixtures/double-charge.history.json
+npx tla src/modules/checkout/checkout.tla.ts -noGenerateSpecTE > trace.txt   # exits 12 while the bug is there
+node scripts/trace-to-fixture.mjs double-charge trace.txt      # writes src/modules/checkout/double-charge.history.json
 ```
 
-`test/fixtures/double-charge.trace.txt` is the trace as printed, from the error line to the last state, and `test/fixtures/traceToFixture.test.ts` checks that the script turns it into the checked-in fixture and parses every kind of value.
+`src/modules/checkout/double-charge.trace.txt` is the trace as printed, from the error line to the last state, and `scripts/traceToFixture.test.ts` checks that the script turns it into the checked-in fixture and parses every kind of value.
 
 The fixture is the checkout's history at the crash: eight steps, the last one the capture. Two regression tests replay it:
 
-- `test/core/checkout/doubleCharge.regression.test.ts` replays the history with the real `replay` (it asks for step 8, so it is a genuine checkout history), then delivers the capture step to the in-memory provider twice with the same step key, as a crash and a re-run would, and asserts one charge and the same answer both times.
-- `test/pg/app/payments.regression.pg.test.ts` does the same against the Postgres provider.
+- `src/modules/checkout/doubleCharge.regression.test.ts` replays the history with the real `replay` (it asks for step 8, so it is a genuine checkout history), then delivers the capture step to the in-memory provider twice with the same step key, as a crash and a re-run would, and asserts one charge and the same answer both times.
+- `src/modules/checkout/doubleCharge.regression.pg.test.ts` does the same against the Postgres provider.
 
 Both fail with the planted patch (two charges) and pass with the fix.
 
@@ -121,15 +123,15 @@ Both fail with the planted patch (two charges) and pass with the fix.
 
 ## Reproduce it
 
-`test/fixtures/planted-bug.patch` is the change above. Apply it, look, and take it out again, with no stash:
+`src/modules/checkout/planted-bug.patch` is the change above. Apply it, look, and take it out again, with no stash:
 
 ```sh
-git apply test/fixtures/planted-bug.patch
-npx tla models/checkout.tla.ts -noGenerateSpecTE          # Error: Invariant atMostOneCharge is violated.
-pnpm vitest run test/core/checkout/doubleCharge.regression.test.ts   # fails: two charges
-pnpm test                                                 # fails in the provider tests only; the checkout tests pass
-DATABASE_URL=... pnpm test:pg                             # fails in the Postgres provider and the worker-takeover test
-git apply -R test/fixtures/planted-bug.patch
+git apply src/modules/checkout/planted-bug.patch
+npx tla src/modules/checkout/checkout.tla.ts -noGenerateSpecTE          # Error: Invariant atMostOneCharge is violated.
+pnpm vitest run src/modules/checkout/doubleCharge.regression.test.ts   # fails: two charges
+pnpm test                                                 # fails in the provider and regression tests; the checkout tests pass
+DATABASE_URL=... pnpm test:pg                             # fails in the Postgres provider, regression and worker-takeover tests
+git apply -R src/modules/checkout/planted-bug.patch
 ```
 
 To make your own counterexample from a different bug, run the model, save its output and give it to `scripts/trace-to-fixture.mjs`.

@@ -15,27 +15,27 @@ A system without variables still has state. The question is where it goes. In th
 The simplest pure state is a fold. `evolve(state, event)` takes one event, and a sequence of events folds into a state:
 
 ```ts
-const next = events.reduce(evolve, order)    // core/orders/workflows.ts
+const next = events.reduce(evolve, order)    // src/modules/orders/workflows.pure.ts
 ```
 
 A workflow's own state is also a fold: the history is the list of results, and "where the workflow is" is `replay` folded over it. A local variable in a workflow body is derived from results already received, so it can be rebuilt by running the body again. A workflow therefore needs no storage of its own. Only the list of answers is kept.
 
 ## Entities: stored state, read, decide, save
 
-Orders and stock are not event-sourced. The row stores the *current state* and a `version`, and the events a save produced are written to the outbox for others to read. A command is handled by [`handleOrderCommand`](../../core/orders/workflows.ts):
+Orders and stock are not event-sourced. The row stores the *current state* and a `version`, and the events a save produced are written to the outbox for others to read. A command is handled by [`handleOrderCommand`](../../src/modules/orders/workflows.pure.ts):
 
 1. Load the state and its version.
 2. `decide` against that snapshot.
 3. Save the new state with `expectedVersion`. The store accepts it only if the stored version is still the one that was loaded; otherwise it answers `VersionConflict`.
 4. On a conflict, load again and re-decide, up to three times.
 
-This is **optimistic concurrency**, and it follows from decisions being made on a snapshot. Because `decide` is pure, re-running it on a newer snapshot is safe. Two checkouts racing for the last unit of stock both load version 4; one save wins, the other gets a conflict, reloads, and finds the stock gone. The stock-race model explores every interleaving of exactly that ([models](../models.md#stock-race-modelsstockracetlats)).
+This is **optimistic concurrency**, and it follows from decisions being made on a snapshot. Because `decide` is pure, re-running it on a newer snapshot is safe. Two checkouts racing for the last unit of stock both load version 4; one save wins, the other gets a conflict, reloads, and finds the stock gone. The stock-race model explores every interleaving of exactly that ([models](../models.md#stock-race-srcmodulesinventorystockracetlats)).
 
 Pessimistic locking (`SELECT ... FOR UPDATE`) is available in Postgres for a row that many requests update at once, but nothing here uses it for entities. The outbox and the workflow store use `FOR UPDATE SKIP LOCKED` to claim work, which is a different job.
 
 ## The database is mutable state, and that is fine
 
-Pure code does not make the world immutable. It keeps the mutation behind a port. A request such as `orders/Save` is a description of a state change; the adapter performs it. The in-memory adapters use a `Map` and a counter ([`versionedStore`](../../adapters/memory/versionedStore.ts)); the Postgres adapters use tables. The workflow does not know which.
+Pure code does not make the world immutable. It keeps the mutation behind a port. A request such as `orders/Save` is a description of a state change; the adapter performs it. The in-memory adapters use a `Map` and a counter ([`versionedStore`](../../src/shared/memoryVersionedStore.ts)); the Postgres adapters use tables. The workflow does not know which.
 
 What the repo asks of that mutable state:
 
@@ -51,7 +51,7 @@ Connections, caches, a lease flag, a polling loop and a consumer's position in a
 - The relay and consumers keep nothing that is not also in the database or the broker: position lives in `sent_at`, in committed offsets and acknowledgements.
 - A lease is a flag in the database with an expiry. A worker holds a local `held` boolean that renewal updates, and it stops writing the moment the flag goes false ([`worker.ts`](../../packages/framework/src/runtime/worker.ts)).
 
-Where a long-lived stateful protocol is needed, the pattern is a **pure state machine plus a thin shell**: write the protocol as a function `(state, input) -> (state, outputs)` in `core/`, and let the shell hold the one mutable cell that stores the current state and apply the function to each input. A **WebSocket** protocol written this way, folded over the stream of messages, is planned for Phase 10 and is **not built**. The shape is the same as `evolve`, and it can be model-checked the same way.
+Where a long-lived stateful protocol is needed, the pattern is a **pure state machine plus a thin shell**: write the protocol as a pure function `(state, input) -> (state, outputs)` in a `.pure.ts` file, and let the shell hold the one mutable cell that stores the current state and apply the function to each input. The [live order socket](../live.md) is a protocol written this way, folded over the stream of messages. The shape is the same as `evolve`, and it can be model-checked the same way.
 
 A mutable reference is acceptable when it holds a state whose every change goes through a pure transition function. It is a problem when code mutates it directly from several places.
 

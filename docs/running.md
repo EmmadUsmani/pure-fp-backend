@@ -1,6 +1,6 @@
 # Running the application
 
-The application is one program, `main.ts`, that does a different job depending on its **role**. You can run it in one process with no Docker, or as separate processes that share Postgres.
+The application is one program, `src/app/main.ts`, that does a different job depending on its **role**. You can run it in one process with no Docker, or as separate processes that share Postgres.
 
 Requires Node 26 and pnpm 10 (see the [README](../README.md#development)).
 
@@ -8,7 +8,7 @@ Requires Node 26 and pnpm 10 (see the [README](../README.md#development)).
 
 ```sh
 pnpm install
-pnpm start      # node main.ts --role=all
+pnpm start      # node src/app/main.ts --role=all
 ```
 
 Every store lives in the process and is gone when it exits. The process serves HTTP and the live order socket on `PORT` (default 3000), serves MCP on `MCP_PORT` (default 3001), runs the worker that advances checkouts, and runs the scheduler. No database is needed.
@@ -69,7 +69,7 @@ It listens on the loopback interface (`MCP_HOST`, default `127.0.0.1`), because 
 ## Roles
 
 ```sh
-node main.ts --role=web|worker|relay|scheduler|consumer|mcp|all     # the default is all
+node src/app/main.ts --role=web|worker|relay|scheduler|consumer|mcp|all     # the default is all
 ```
 
 | Role | What it does |
@@ -103,7 +103,7 @@ A process stops cleanly on `SIGTERM` or `SIGINT`: it stops its loops, finishes t
 ```sh
 docker compose up -d db      # postgres:17 on localhost:55432 (user, password and database: pfb)
 pnpm db:migrate              # creates the tables and the workflow schema
-DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node main.ts --role=all
+DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node src/app/main.ts --role=all
 ```
 
 Or run each role as its own process (open one terminal per role) with the same `DATABASE_URL`. They find each other only through the database.
@@ -113,10 +113,10 @@ The live socket needs Kafka to hear about changes, because the process that save
 ```sh
 docker compose up -d kafka   # localhost:59092
 export DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb KAFKA_BROKERS=localhost:59092
-node main.ts --role=web &    # reads order.events in a consumer group of its own
-node main.ts --role=worker &
-node main.ts --role=relay &  # publishes the outbox to order.events
-node main.ts --role=mcp      # MCP on 3001, MCP_WRITE_TOKEN allows writes
+node src/app/main.ts --role=web &    # reads order.events in a consumer group of its own
+node src/app/main.ts --role=worker &
+node src/app/main.ts --role=relay &  # publishes the outbox to order.events
+node src/app/main.ts --role=mcp      # MCP on 3001, MCP_WRITE_TOKEN allows writes
 ```
 
 Without `KAFKA_BROKERS`, Postgres mode has no live events: the `web` role's socket still sends each order's snapshot and still runs a cancel, but reports no changes.
@@ -154,4 +154,4 @@ The same recovery is tested without Docker in the Postgres suite (`pnpm test:pg`
 
 ## Tests
 
-`pnpm test` needs no Docker. `pnpm test:pg` needs the database from above; the application tests are in `test/pg/app` and the in-memory ones in `test/app/roles`. `pnpm test:brokers` also needs Kafka and RabbitMQ (`docker compose up -d db kafka rabbitmq`), and covers an order saved in Postgres reaching a subscribed socket through the relay and Kafka.
+`pnpm test` needs no Docker. `pnpm test:pg` needs the database from above; the application tests are in `src/app/roles` as `*.pg.test.ts` files, next to the in-memory ones. `pnpm test:brokers` also needs Kafka and RabbitMQ (`docker compose up -d db kafka rabbitmq`), and covers an order saved in Postgres reaching a subscribed socket through the relay and Kafka.

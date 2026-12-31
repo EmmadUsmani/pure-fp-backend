@@ -1,8 +1,8 @@
 # Model checking
 
-`models/` holds [TLA-ts](https://www.tla-ts.com) models. A model imports the real code from `core/` (`decide` and `evolve`, or a whole workflow) and explores every order of events from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. The app's models are in `models/`; the framework's two protocol models sit next to the code they model, under `packages/framework/src/`. `pnpm tla` checks every `*.tla.ts` file in both places and CI runs it after `pnpm test`.
+A model is a `*.tla.ts` file written with [TLA-ts](https://www.tla-ts.com). It imports the real code (`decide` and `evolve`, or a whole workflow) and explores every order of events from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. Each model sits next to the code it checks: the app's four in their modules under `src/modules/`, the framework's two protocol models under `packages/framework/src/`. `pnpm tla` checks every `*.tla.ts` file in both places and CI runs it after `pnpm test`.
 
-## Orders (`models/orders.tla.ts`)
+## Orders (`src/modules/orders/orders.tla.ts`)
 
 State is one `Order | undefined`, plus two bookkeeping flags. Each exported function that changes state is an action: `place`, `reserve`, `pay`, `ship` and `cancel`. An action builds a real `Command` from literal pools (two order ids, five line sets including a zero quantity, a duplicate SKU and an empty one, two or three hold sets, two charge ids, two shipment ids and all four cancel reasons), runs `decide`, and folds `evolve` over the events. A rejected command is not a step.
 
@@ -20,7 +20,7 @@ Action properties, checked on every step:
 - `terminalStatusIsFinal`: a cancelled or shipped order never changes status.
 - `statusOnlyMovesForward`: status moves only pending, reserved, paid, shipped, or from pending or reserved to cancelled.
 
-## Checkout (`models/checkout.tla.ts`)
+## Checkout (`src/modules/checkout/checkout.tla.ts`)
 
 This model drives the real `checkout` saga through the real pure `replay`, against a small fake world, and explores every way the world can answer.
 
@@ -71,9 +71,9 @@ The output names the violated invariant or property, then lists the shortest seq
 
 ## Bounds
 
-The model only explores the values in its pools, so a bug that needs a different value is not found. To widen the search, add a literal to a pool type in `models/orders.tla.ts`; each addition multiplies the state count. The checkout model's bounds are described in its own section.
+The model only explores the values in its pools, so a bug that needs a different value is not found. To widen the search, add a literal to a pool type in `src/modules/orders/orders.tla.ts`; each addition multiplies the state count. The checkout model's bounds are described in its own section.
 
-## Stock race (`models/stockRace.tla.ts`)
+## Stock race (`src/modules/inventory/stockRace.tla.ts`)
 
 Two checkouts race for the last unit of one SKU. Each runs the real `reserveStock` inside the real `saga`, driven through the real `replay` with its own history, against one shared fake store holding a `StockItem` and a version. `inventory/Load` returns the item and its version; `inventory/Save` succeeds only while `expectedVersion` is still the stored version, otherwise it answers `VersionConflict`. `stepA()` and `stepB()` answer each instance's next request, so every interleaving of loads and saves is explored (14 distinct states, under a second).
 
@@ -168,4 +168,4 @@ Each control changes the model, runs it and is then reverted.
 
 ### The planted bug: the model checks the real provider adapter
 
-The checkout model's provider does not deduplicate by a key the model made up. A `payments/Capture` effect builds the provider call with the real `captureCall` from `adapters/payments/client.ts`, passing `{ idempotencyKey: stepKey(...) }` as the runtime would, and the provider remembers charges by the key in that call; a call without a key is never deduplicated. If `captureCall` stops forwarding the key, `crashBeforeRecord` followed by `respond("ok")` charges twice and `atMostOneCharge` fails in nine actions (75 distinct states, about seven seconds). The state count with the key forwarded is unchanged at 609. `docs/planted-bug.md` has the counterexample, the regression fixture made from it and how to reproduce it.
+The checkout model's provider does not deduplicate by a key the model made up. A `payments/Capture` effect builds the provider call with the real `captureCall` from `src/modules/payments/provider.ts`, passing `{ idempotencyKey: stepKey(...) }` as the runtime would, and the provider remembers charges by the key in that call; a call without a key is never deduplicated. If `captureCall` stops forwarding the key, `crashBeforeRecord` followed by `respond("ok")` charges twice and `atMostOneCharge` fails in nine actions (75 distinct states, about seven seconds). The state count with the key forwarded is unchanged at 609. `docs/planted-bug.md` has the counterexample, the regression fixture made from it and how to reproduce it.

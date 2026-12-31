@@ -21,7 +21,7 @@ An order event's payload is the event itself plus `aggregateVersion`, the versio
 
 ### The consumer and the inbox
 
-The `consumer` role (`node main.ts --role=consumer`, which also needs `DATABASE_URL` and `KAFKA_BROKERS`) reads `cart.checked_out` in the consumer group `orders` and places an order for each event with the `orders.place` workflow. The `all` role includes it when `KAFKA_BROKERS` is set. A new group starts from the beginning of the topic.
+The `consumer` role (`node src/app/main.ts --role=consumer`, which also needs `DATABASE_URL` and `KAFKA_BROKERS`) reads `cart.checked_out` in the consumer group `orders` and places an order for each event with the `orders.place` workflow. The `all` role includes it when `KAFKA_BROKERS` is set. A new group starts from the beginning of the topic.
 
 The framework's entry point is `kafkaConsumer` in `packages/framework/src/consumers/kafka.ts`. It takes a topic, a Standard Schema for the message, a workflow and a function from the validated message to the workflow's input. The broker-agnostic part is `handleMessage` in `packages/framework/src/consumers/consume.ts`: it validates the payload and runs the workflow, and answers `done`, `retry` or `dead`.
 
@@ -52,10 +52,10 @@ KAFKA_BROKERS=localhost:59092 node simulators/cart.ts
 `CART_INTERVAL_MILLIS` sets the time between events (default 3000). With a database running (`DATABASE_URL`, after `pnpm db:migrate`), start the consumer in another terminal and watch it place an order for each event:
 
 ```sh
-KAFKA_BROKERS=localhost:59092 DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node main.ts --role=consumer
+KAFKA_BROKERS=localhost:59092 DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node src/app/main.ts --role=consumer
 ```
 
-The broker tests need the broker and a migrated database: `KAFKA_BROKERS=localhost:59092 DATABASE_URL=... pnpm test:brokers`. Each run names its topics and groups with a run id of its own and deletes them afterwards. The one test of the web role's live socket (`test/brokers/kafka/orderEvents.brokers.test.ts`) uses the application's own `order.events` and `stock.events`, and removes them and its `live-` groups only if the test created them.
+The broker tests need the broker and a migrated database: `KAFKA_BROKERS=localhost:59092 DATABASE_URL=... pnpm test:brokers`. Each run names its topics and groups with a run id of its own and deletes them afterwards. The one test of the web role's live socket (`src/app/roles/live.brokers.test.ts`) uses the application's own `order.events` and `stock.events`, and removes them and its `live-` groups only if the test created them.
 
 ## RabbitMQ
 
@@ -136,7 +136,7 @@ RABBITMQ_URL=amqp://pfb:pfb@localhost:55672 node simulators/warehouse.ts <orderI
 To run the consumer on the host, with a database (`DATABASE_URL`, after `pnpm db:migrate`) and the Kafka brokers the `consumer` role requires:
 
 ```sh
-RABBITMQ_URL=amqp://pfb:pfb@localhost:55672 KAFKA_BROKERS=localhost:59092 DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node main.ts --role=consumer
+RABBITMQ_URL=amqp://pfb:pfb@localhost:55672 KAFKA_BROKERS=localhost:59092 DATABASE_URL=postgres://pfb:pfb@127.0.0.1:55432/pfb node src/app/main.ts --role=consumer
 ```
 
 The broker tests need all three: `RABBITMQ_URL=... KAFKA_BROKERS=... DATABASE_URL=... pnpm test:brokers`. Every exchange and queue they create has a name prefixed with a run id of its own, and is deleted afterwards. They cover a dispatch shipping a paid order, the same message twice, an effect that is not idempotent happening once per message id, a domain error, malformed messages, a handler that fails twice and then succeeds, one that never succeeds, restarting the consumer, starting before the producer's exchange exists, and the consumer waiting for it.

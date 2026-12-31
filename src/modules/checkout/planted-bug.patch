@@ -1,7 +1,7 @@
-diff --git a/adapters/payments/client.ts b/adapters/payments/client.ts
-index 121e70e..fbe8e5c 100644
---- a/adapters/payments/client.ts
-+++ b/adapters/payments/client.ts
+diff --git a/src/modules/payments/provider.ts b/src/modules/payments/provider.ts
+index 8654a0b..b3069d6 100644
+--- a/src/modules/payments/provider.ts
++++ b/src/modules/payments/provider.ts
 @@ -23,8 +23,9 @@ export type ProviderCallContext = Pick<HandlerContext, "idempotencyKey">
  
  export const captureCall = (
