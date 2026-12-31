@@ -33,6 +33,7 @@ It throws when:
 - two modules handle the same request type, or a module handles one the framework does;
 - two modules have workflows of the same name (one module may list several versions of a name, but each once);
 - two routes have the same method and path, parameter names aside;
+- two schedules or two tools have the same name (a schedule's name is its cursor, a tool's is what a client calls);
 - a module declares handlers but none for the driver. A module with no handlers at all is fine.
 
 ## Example

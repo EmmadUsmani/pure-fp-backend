@@ -223,6 +223,16 @@ describe("createBackend", () => {
       )
       expect(build(module("a", "/orders/:id"), defineModule({ name: "b", routes: [greetRoute("/orders/:id", "POST")] }))).not.toThrow()
     })
+
+    it("two schedules or two tools with the same name", () => {
+      const schedule = defineSchedule({ name: "nightly", cron: "0 3 * * *", workflow: nightly, input: () => ({ name: "night" }) })
+      expect(build(defineModule({ name: "a", schedules: [schedule] }), defineModule({ name: "b", schedules: [schedule] }))).toThrow(
+        'The schedule "nightly" is declared by both module "a" and module "b".',
+      )
+      expect(build(defineModule({ name: "a", tools: [greetTool] }), defineModule({ name: "b", tools: [greetTool] }))).toThrow(
+        'The tool "greet" is declared by both module "a" and module "b".',
+      )
+    })
   })
 })
 

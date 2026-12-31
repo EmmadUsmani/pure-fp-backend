@@ -83,6 +83,12 @@ const checkRoutes = (modules: readonly Module[]): void => {
   }
 }
 
+/** A schedule's name is its cursor and its instance-id prefix, and a tool's name is what an MCP client calls. */
+const checkNamed = (kind: "schedule" | "tool", modules: readonly Module[], named: (module: Module) => readonly { readonly name: string }[]): void => {
+  const clash = firstClash(modules.flatMap((module) => named(module).map(({ name }) => ({ owner: module.name, key: name, value: name }))))
+  if (clash !== undefined) throw new Error(`The ${kind} "${clash[1].key}" is declared by both ${owners(clash)}.`)
+}
+
 const handlersFor = (module: Module, driver: Driver, context: ModuleContext): Handlers => {
   const { memory, db } = module.handlers
   if (memory === undefined && db === undefined) return {}
@@ -115,7 +121,7 @@ const storeFor = (driver: Driver): WorkflowStore =>
  * the driver's own (for tests and simulation). Nothing is started and no connection is opened; whoever created the
  * databases closes them.
  *
- * Throws when two modules share a name, a workflow name, a request type or a route, or when a module that declares
+ * Throws when two modules share a name, a workflow name, a request type, a route, a schedule name or a tool name, or when a module that declares
  * handlers has none for the driver.
  */
 export const createBackend = ({
@@ -130,6 +136,8 @@ export const createBackend = ({
   checkModuleNames(modules)
   checkWorkflowNames(modules)
   checkRoutes(modules)
+  checkNamed("schedule", modules, ({ schedules }) => schedules)
+  checkNamed("tool", modules, ({ tools }) => tools)
   const workflows = [...modules.flatMap((module) => module.workflows), inspectWorkflow as Workflow]
   return {
     modules,
