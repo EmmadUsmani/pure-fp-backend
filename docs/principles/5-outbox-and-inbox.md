@@ -7,7 +7,7 @@ An event that describes a change must not be published unless the change committ
 When an adapter saves an order or a stock item, the same transaction inserts the events as rows in the `outbox` table ([`outboxWriter.ts`](../../packages/framework/src/outbox/outboxWriter.ts), [`schema.ts`](../../packages/framework/src/outbox/schema.ts)). The row layout is Debezium's outbox layout: `id`, `aggregatetype`, `aggregateid`, `type`, `payload`, plus `created_at` and `sent_at`.
 
 ```ts
-// adapters/pg/orders.ts, inside SaveOrder
+// src/modules/orders/db.ts, inside SaveOrder
 const written = ... // the conditional insert or update
 if (written.length === 0) return err({ tag: "VersionConflict", ... })
 await writeOutbox(tx, { aggregatetype: "order", aggregateid: order.id, idempotencyKey, events })
@@ -23,7 +23,7 @@ The Kafka bus publishes to `<aggregatetype>.events` keyed by the aggregate id, s
 
 ### What the guarantee is
 
-Publishing is **at least once**. If the relay publishes a row and dies before it commits `sent_at`, the next run publishes it again. That window cannot be closed, only handled: consumers deduplicate on the event id (`event.id`, the `event-id` header on Kafka). Order is kept per aggregate for one relay; concurrent relays never take the same row at the same time but interleave their batches, so run one relay per outbox when order matters. The [relay model](../models.md#relay-modelsrelaytlats) checks both properties.
+Publishing is **at least once**. If the relay publishes a row and dies before it commits `sent_at`, the next run publishes it again. That window cannot be closed, only handled: consumers deduplicate on the event id (`event.id`, the `event-id` header on Kafka). Order is kept per aggregate for one relay; concurrent relays never take the same row at the same time but interleave their batches, so run one relay per outbox when order matters. The [relay model](../models.md#relay-packagesframeworksrcoutboxrelaytlats) checks both properties.
 
 ## The inbox
 
@@ -54,12 +54,12 @@ The [simulation](../simulation.md) injects exactly this death (the relay dies be
 
 - Delivery is at least once plus idempotency, never exactly once. "Exactly once" is a property of the whole path, and it holds only because each step is idempotent.
 - A publisher that can send the same event twice on purpose must reuse the id, or the consumer treats the two as different. The RabbitMQ SHA-256 fallback has the opposite risk: two distinct messages with identical bodies count as one.
-- `processed_requests` rows are removed after seven days by a scheduled workflow, `maintenance.cleanupProcessedRequests` ([`core/maintenance/workflows.ts`](../../core/maintenance/workflows.ts)). A redelivery older than that is not deduplicated.
+- `processed_requests` rows are removed after seven days by a scheduled workflow, `maintenance.cleanupProcessedRequests` ([`src/modules/maintenance/workflows.pure.ts`](../../src/modules/maintenance/workflows.pure.ts)). A redelivery older than that is not deduplicated.
 - The outbox is a Postgres feature of this repo. The in-memory backend records events but has no relay.
 
 ## In the code
 
 - [`packages/framework/src/outbox/outboxWriter.ts`](../../packages/framework/src/outbox/outboxWriter.ts), [`packages/framework/src/outbox/outboxReader.ts`](../../packages/framework/src/outbox/outboxReader.ts), [`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts)
 - [`packages/framework/src/dedup/dbHandler.ts`](../../packages/framework/src/dedup/dbHandler.ts), [`packages/framework/src/consumers/consume.ts`](../../packages/framework/src/consumers/consume.ts)
-- Tests: [`test/pg/relay/relay.pg.test.ts`](../../test/pg/relay/relay.pg.test.ts), [`test/app/consumers/consume.test.ts`](../../test/app/consumers/consume.test.ts)
+- Tests: [`src/app/db/relay.pg.test.ts`](../../src/app/db/relay.pg.test.ts), [`src/app/roles/consume.test.ts`](../../src/app/roles/consume.test.ts)
 - Next: [6. The build enforces purity](6-enforced-purity.md).

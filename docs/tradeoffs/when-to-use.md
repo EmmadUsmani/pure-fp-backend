@@ -46,7 +46,7 @@ Ask three questions.
 2. Do you need to answer "what happened and why" after the fact, from data rather than logs? If no, the history is overhead.
 3. Is there an invariant you would pay to prove? If no, the models and the simulation are decoration.
 
-Two "yes" answers on a critical part of the system is the signal. A common outcome is mixed: ordinary CRUD in a conventional framework, and the checkout, ledger or booking core written this way. The pieces are separable; `core/` imports nothing, and the durable runtime only needs workflows and a store.
+Two "yes" answers on a critical part of the system is the signal. A common outcome is mixed: ordinary CRUD in a conventional framework, and the checkout, ledger or booking core written this way. The pieces are separable; the pure core imports nothing, and the durable runtime only needs workflows and a store.
 
 ## Signs a conventional app has outgrown itself
 

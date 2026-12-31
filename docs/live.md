@@ -28,7 +28,7 @@ The version is the order's stored `version`, the optimistic-concurrency counter 
 
 ## The protocol is a pure machine
 
-`core/live/connection.ts` holds no I/O. A connection is a value, `Conn`: for each order it follows, the version of the last message sent for it (`lastSeenVersion`, undefined until the snapshot is out) and the events that arrived before the snapshot (`pending`). Three transitions take the connection and an input and return the next connection with a list of outputs:
+`src/modules/live/connection.pure.ts` holds no I/O. A connection is a value, `Conn`: for each order it follows, the version of the last message sent for it (`lastSeenVersion`, undefined until the snapshot is out) and the events that arrived before the snapshot (`pending`). Three transitions take the connection and an input and return the next connection with a list of outputs:
 
 - `onClientMessage(conn, message)` for a subscribe, an unsubscribe or a cancel,
 - `onSnapshot(conn, orderId, order, version)` when the shell has loaded a snapshot,
@@ -36,7 +36,7 @@ The version is the order's stored `version`, the optimistic-concurrency counter 
 
 An output is either a message to send or a command for the shell: `subscribeTopic`, `unsubscribeTopic`, `loadSnapshot` or `runCancel`. Two small transitions report failures the shell met (`onSnapshotFailed`, `onCommandFailed`), and `onInvalidFrame` answers a frame that is not a message.
 
-The shell, in `app/live/`, runs the commands and feeds their results back in as inputs. Inbound frames and topic events go through one `Stream.mapAccum` per connection, so the protocol sees them one at a time, in order.
+The shell, the rest of `src/modules/live/` (`hub.ts` and `session.ts`), runs the commands and feeds their results back in as inputs. Inbound frames and topic events go through one `Stream.mapAccum` per connection, so the protocol sees them one at a time, in order.
 
 ## The snapshot race
 
@@ -52,11 +52,11 @@ A client that subscribes needs two things: the order as it is now, and every cha
 
 So the whole fix is two lines in `onClientMessage`: `subscribeTopic` comes before `loadSnapshot`.
 
-The shell keeps the order, too: it runs a connection's commands one after the other, and `subscribeTopic` returns only once the subscription exists. A snapshot or event that an earlier subscription to the same order was still delivering when the client unsubscribed and subscribed again is dropped by comparing a per-subscription epoch (`app/live/session.ts`), so it cannot slip a snapshot read before the new subscription into the new one.
+The shell keeps the order, too: it runs a connection's commands one after the other, and `subscribeTopic` returns only once the subscription exists. A snapshot or event that an earlier subscription to the same order was still delivering when the client unsubscribed and subscribed again is dropped by comparing a per-subscription epoch (`src/modules/live/session.ts`), so it cannot slip a snapshot read before the new subscription into the new one.
 
 ## The model
 
-`models/snapshotRace.tla.ts` drives the real `onClientMessage`, `onOrderEvent` and `onSnapshot` against an order that goes through four real events (`OrderPlaced`, `OrderReserved`, `OrderPaid`, `OrderShipped`, versions 1 to 4). The model plays the shell around the protocol:
+`src/modules/live/snapshotRace.tla.ts` drives the real `onClientMessage`, `onOrderEvent` and `onSnapshot` against an order that goes through four real events (`OrderPlaced`, `OrderReserved`, `OrderPaid`, `OrderShipped`, versions 1 to 4). The model plays the shell around the protocol:
 
 - `subscribe()`: the client subscribes; the commands the protocol returns wait in the shell's queue.
 - `runCommand()`: the shell runs the oldest command. `subscribeTopic` puts the connection on the topic, and from then on every published event is queued for it. `loadSnapshot` reads the order as it is at that moment and holds the result.
@@ -74,17 +74,17 @@ Invariants, true in every reachable state:
 The model has 108 distinct states and checks in under a second:
 
 ```sh
-npx tla models/snapshotRace.tla.ts -noGenerateSpecTE
+npx tla src/modules/live/snapshotRace.tla.ts -noGenerateSpecTE
 ```
 
 ### What the model found: the planted bug
 
-`test/fixtures/snapshot-race.patch` swaps the two commands of a subscribe, so the snapshot is loaded before the topic is joined. It type-checks, and the protocol tests that wait for a snapshot and then an event pass.
+`src/modules/live/snapshot-race.patch` swaps the two commands of a subscribe, so the snapshot is loaded before the topic is joined. It type-checks and passes lint. The protocol's other tests, the property tests among them, pass. What fails in `pnpm test` (18 tests) is the two that assert the order of the commands, in `connection.test.ts` and `session.test.ts`, and the tests that subscribe over a real socket: the hub skips a `loadSnapshot` for an order it has not joined yet, so in the real shell the swapped order sends no snapshot at all. The model leaves that guard out, and shows what a shell without it does: it loses a version.
 
 ```sh
-git apply test/fixtures/snapshot-race.patch
-npx tla models/snapshotRace.tla.ts -noGenerateSpecTE
-git apply -R test/fixtures/snapshot-race.patch
+git apply src/modules/live/snapshot-race.patch
+npx tla src/modules/live/snapshotRace.tla.ts -noGenerateSpecTE
+git apply -R src/modules/live/snapshot-race.patch
 ```
 
 The model fails at once: 79 distinct states, a counterexample of seven steps.
@@ -109,11 +109,11 @@ The client's received messages in the last state are the snapshot at version 1 a
 
 ## The shell
 
-`createLiveHub({ events, loadOrder, runCancel })` in `app/live/hub.ts`:
+`createLiveHub({ events, loadOrder, runCancel })` in `src/modules/live/hub.ts`:
 
 - One `PubSub` per order that somebody follows, in an `RcMap` keyed by order id: made at the first subscriber, shut down when the last one leaves.
 - A scope per connection, and a child scope per subscription holding its topic reference and its `PubSub` subscription. Closing the connection, which happens when the socket closes or fails, closes every subscription, and the topics nobody else uses go with them.
-- `loadSnapshot` runs the `orders.snapshot` workflow (`core/live/workflows.ts`): the same `orders/Load` request `getOrder` uses, but it also returns the version, which the snapshot needs. `runCancel` runs `cancelOrder`. Both go through `runEphemeral` on the same handlers as the HTTP routes (`liveOperations(runtime)` builds the two functions), so a cancel over the socket and one over HTTP take the same path and give the same result.
+- `loadSnapshot` runs the `orders.snapshot` workflow (`src/modules/live/workflows.pure.ts`): the same `orders/Load` request `getOrder` uses, but it also returns the version, which the snapshot needs. `runCancel` runs `cancelOrder`. Both go through `runEphemeral` on the same handlers as the HTTP routes (`liveOperations(runtime)` in `src/app/liveOperations.ts` builds the two functions), so a cancel over the socket and one over HTTP take the same path and give the same result.
 - Events reach the topics one at a time, in the order the source reports them.
 
 A topic is unbounded: a client that reads more slowly than its order changes costs memory until it catches up or disconnects. Orders change a handful of times in their life, so there is no limit; a deployment with chattier aggregates would bound it and drop the connection instead.
@@ -122,11 +122,11 @@ A topic is unbounded: a client that reads more slowly than its order changes cos
 
 Events come in through a port, `OrderEventSource`: `listen(onEvent)` calls `onEvent` with `{ orderId, event, version }` for every change from now on. Events of one order arrive in version order; repeats are fine.
 
-`adapters/memory/liveEvents.ts` is an in-process source. `observe(handlers)` wraps the order store's `orders/Save` handler so that every accepted save is published with the version the save returned, which is why the in-memory application and the tests get exact versions. A decision emits at most one event, so one saved change is one event at one version.
+`src/modules/live/memory.ts` is an in-process source. `observe(handlers)` wraps the order store's `orders/Save` handler so that every accepted save is published with the version the save returned, which is why the in-memory application and the tests get exact versions. A decision emits at most one event, so one saved change is one event at one version.
 
 The in-memory application is wired this way by `memoryBackend`: it wraps the handlers every role shares with `observe`, so a save made by the worker's checkout reaches the socket as well as one made by an HTTP request.
 
-On Postgres the events come from Kafka's `order.events`, through `kafkaOrderEvents` in [`adapters/kafka/orderEvents.ts`](../adapters/kafka/orderEvents.ts):
+On Postgres the events come from Kafka's `order.events`, through `kafkaOrderEvents` in [`src/modules/live/kafka.ts`](../src/modules/live/kafka.ts):
 
 - The outbox row of an order event carries the version. `SaveOrder` knows `expectedVersion + 1` when it writes the row, so [`writeOutbox`](../packages/framework/src/outbox/outboxWriter.ts) adds it to the payload as `aggregateVersion`, next to the event's own fields. The version is exact, whatever was published before.
 - Each process runs its own consumer group, `live-<random>`: every process needs every event, and a shared group would give each event to one process only. The group starts at the latest offset and commits nothing, so a process reports changes from the moment it starts and never replays history.
@@ -166,8 +166,8 @@ const app = createApp(routes, { handlers, sockets: [liveRoute(hub)] })
 ## Trying it
 
 ```sh
-pnpm vitest run test/core/live test/app/live   # the protocol, its properties, and the shell over a real WebSocket
-npx tla models/snapshotRace.tla.ts -noGenerateSpecTE
+pnpm vitest run src/modules/live src/app/live.test.ts   # the protocol, its properties, and the shell over a real WebSocket
+npx tla src/modules/live/snapshotRace.tla.ts -noGenerateSpecTE
 ```
 
 With an app that serves `liveRoute(hub)` on port 3000 (the snippet above), any WebSocket client works. Node 26 has one built in:

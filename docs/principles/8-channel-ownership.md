@@ -18,7 +18,7 @@ Three parties exist: this application, a simulated cart service ([`simulators/ca
 
 | Resource | Owner | What this application does |
 |---|---|---|
-| `POST /orders`, `/orders/:id/cancel`, `/payments/webhook` | this application | serves them: commands arrive here ([`http/`](../../http/orders.ts)) |
+| `POST /orders`, `/orders/:id/cancel`, `/payments/webhook` | this application | serves them: commands arrive here ([`checkout/http.ts`](../../src/modules/checkout/http.ts)) |
 | Kafka `order.events`, `stock.events` | this application | publishes its outbox rows there through the relay |
 | Kafka `cart.checked_out` | the cart service | consumes it in the group `orders` ([`packages/framework/src/consumers/kafka.ts`](../../packages/framework/src/consumers/kafka.ts)) |
 | Kafka `cart.checked_out.dead-letter` | this application | writes messages it cannot process |
@@ -57,5 +57,5 @@ The rule has a companion: a *job* is work this service owns end to end, so it go
 
 ## In the code
 
-- [`packages/framework/src/consumers/`](../../packages/framework/src/consumers/consume.ts), [`app/roles/cart.ts`](../../app/roles/cart.ts), [`app/roles/warehouse.ts`](../../app/roles/warehouse.ts), [`adapters/rabbit/`](../../adapters/rabbit/index.ts)
+- [`packages/framework/src/consumers/`](../../packages/framework/src/consumers/consume.ts), [`checkout/cart.ts`](../../src/modules/checkout/cart.ts), [`orders/warehouse.ts`](../../src/modules/orders/warehouse.ts)
 - Next: [9. The runtime is an internal detail](9-effect-is-internal.md).

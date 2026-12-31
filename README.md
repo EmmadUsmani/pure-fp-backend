@@ -14,7 +14,7 @@ Separate deciding from doing. Business logic never performs a side effect: it on
 
 ## A sketch
 
-Abridged from [`core/checkout/checkout.ts`](core/checkout/checkout.ts): the real workflow also reserves the stock, waits up to 30 minutes for the payment to be authorized and retries storage blips. The names and the shape are the real ones.
+Abridged from [`src/modules/checkout/workflows.pure.ts`](src/modules/checkout/workflows.pure.ts): the real workflow also reserves the stock, waits up to 30 minutes for the payment to be authorized and retries storage blips. The names and the shape are the real ones.
 
 ```ts
 function* capture(order: Order, authorizationId: string, holds: NonEmptyArray<ReservedHold>) {
@@ -41,11 +41,11 @@ export const checkout = defineWorkflow(
 ## Principles
 
 1. **Operations return descriptions of work.** Every operation is a workflow that yields plain request objects. Only the framework's runner carries them out.
-2. **Decisions are plain pure functions.** `decide(state, command) -> events` and `evolve(state, event) -> state` live in `core/`, do no I/O and are what the model checker explores.
+2. **Decisions are plain pure functions.** `decide(state, command) -> events` and `evolve(state, event) -> state` live in `.pure.ts` files, do no I/O and are what the model checker explores.
 3. **A workflow is a generator, and its state is its history.** It yields requests, and its state is the list of `{ request, result }` entries so far. A pure `replay(workflow, history)` rebuilds where it is. Every operation is a workflow, including routes, consumers, jobs, schedules and reads. Durability is chosen per workflow: *ephemeral* workflows run in memory with no stored history, *durable* ones persist it.
 4. **Ports and adapters.** Each port has live, in-memory and fault-injecting adapters, so the same workflow runs against all three.
 5. **The outbox is the only way events leave.** The domain write and the outbox row commit in one transaction, and a relay publishes the rows. The mirror image, the inbox, deduplicates incoming messages.
-6. **The build enforces purity.** A dependency rule and lint rules keep pure code (`.pure.ts` files, and the app's `core/`) free of dependencies, `throw` and mutation, and ban `Date.now`, `Math.random`, ID generation and I/O globals there. Time and randomness arrive as requests, so they are recorded and replayable.
+6. **The build enforces purity.** A dependency rule and lint rules keep pure code (`.pure.ts` files) free of dependencies, `throw` and mutation, and ban `Date.now`, `Math.random`, ID generation and I/O globals there. Time and randomness arrive as requests, so they are recorded and replayable.
 7. **A ladder of verification.** Types, example tests on in-memory adapters, property tests, seeded fault-injection simulation, then TLA-ts models of the critical protocols. Each rung catches what the one below it cannot.
 8. **Every channel has one owner.** Commands come in through the receiver's API, events go out through the owner's stream, and nobody writes into another service's broker resources.
 9. **The runtime is an internal detail.** Users write workflows and, at most, adapters. The public API does not expose the effect library the interpreter is built on (Effect), so it can be replaced later.
@@ -64,42 +64,45 @@ export const checkout = defineWorkflow(
         v
   adapters         Postgres · in-memory · fault-injecting · Kafka · RabbitMQ
 
-  core/            pure domain used by every layer above: types, decide/evolve, replay
+  src/modules/     the example app, one folder per feature; `*.pure.ts` is what every layer above builds on
 ```
 
 Folder layout:
 
 ```
-packages/framework/   @pure-fp-backend/framework, the reusable part (see Packages)
-  src/core/     pure (*.pure.ts): workflow API, replay, Result; zero dependencies
-  src/runtime/  the interpreter, workers, scheduler and workflow-store port
-  src/module/   defineModule, the drivers and createBackend
-  src/http/     createApp: routes and WebSocket routes over Effect's HTTP server
-  src/db/       database, transactions, migrations
-  src/dedup/    dbHandler (idempotent writes) and the processed-requests table
-  src/outbox/   the outbox table and writer, and the relay to the event bus
-  src/consumers/ Kafka and RabbitMQ consumers with an inbox
-  src/mcp/      the MCP server binding
-  src/workflow-store/  memory | db | faulty drivers of the workflow store
-  src/event-bus/       the EventBus port and its memory | kafka | faulty drivers
-  src/testing/  the test kit; src/cli/ the debugging CLI; src/eslint.ts the purity preset
-  migrations/   the framework's own tables
-  (tests sit next to the code: *.test.ts, *.pg.test.ts, helpers *.fixtures.ts; the relay and worker TLA-ts models too)
-core/        the example app's pure domain: types, decide/evolve, workflows (the checkout saga)
-app/
-  live/        the WebSocket hub: order events fanned out to open sockets
-  roles/       process roles (web, worker, relay, scheduler, consumer, mcp) and their shared handlers
-  testkit/     the seeded simulation's actors, world and invariants
-adapters/    the app's own: memory | pg (orders, stock, payments, migrations) | kafka (order events) | rabbit | payments | runtime
-http/        the example app's routes and schemas
-mcp/         the example app's MCP tools and server entry
-cli/         the orders CLI, and the debugging CLI's entry with the app's workflow registry
-simulators/  stand-ins for the cart service and the warehouse
-models/      the app's TLA-ts models (*.tla.ts); the framework's sit next to the code they model
-scripts/     the crash-and-resume demo, trace-to-fixture
-test/        the app's unit, property, simulation, contract, Postgres and broker tests
-docs/        one page per principle, concept and interface
+packages/framework/     @pure-fp-backend/framework, the reusable part (see Packages)
+  src/core/             pure (*.pure.ts): workflow API, replay, Result; zero dependencies
+  src/runtime/          the interpreter, workers, scheduler and workflow-store port
+  src/module/           defineModule, the drivers and createBackend
+  src/http/             createApp: routes and WebSocket routes over Effect's HTTP server
+  src/db/               database, transactions, migrations
+  src/dedup/            dbHandler (idempotent writes) and the processed-requests table
+  src/outbox/           the outbox table and writer, and the relay to the event bus
+  src/consumers/        Kafka and RabbitMQ consumers with an inbox
+  src/mcp/              the MCP server binding
+  src/workflow-store/   memory | db | faulty drivers of the workflow store
+  src/event-bus/        the EventBus port and its memory | kafka | faulty drivers
+  src/testing/          the test kit
+  src/cli/              the debugging CLI
+  src/codegen/          `pfb-generate`: an entity's pure code and adapters from a Drizzle table
+  src/dashboard/        the workflow dashboard
+  src/eslint.ts         the purity lint preset
+  migrations/           the framework's own tables
+src/shared/             code more than one module uses: branded types, the storage types, wire schemas
+src/modules/
+  orders/               the order: decide, evolve, stores, the GET route and tool, the warehouse consumer
+  inventory/            stock and holds: decide, evolve, stores, seeding
+  payments/             the payment requests, the provider calls and the provider fakes
+  checkout/             the process: place, cancel, pay and the checkout saga; owns no table
+  live/                 the WebSocket hub: order events fanned out to open sockets
+  maintenance/          the scheduled cleanup of processed requests
+src/app/                the composition root: roles, shared HTTP/MCP/CLI wiring, migrations, simulation testkit
+simulators/             stand-ins for the cart service and the warehouse
+scripts/                the crash-and-resume demo, trace-to-fixture
+docs/                   one page per principle, concept and interface
 ```
+
+A module folder is flat. `index.ts` is its public surface and `index.pure.ts` the pure half of it. Around them sit the pure code (`*.pure.ts`), the adapters (`memory.ts`, `db.ts`, `db.schema.ts`, and `http.ts` and `mcp.ts` for its routes and tools), and the tests and TLA-ts models next to the code they check. A module has only the files it needs. A file ending in `.pure.ts` is pure and imports only other `.pure.ts` files and the framework's pure entry. dependency-cruiser also enforces three module rules: modules import each other only through their index, nothing depends on checkout, and neither modules nor `src/shared/` import `src/app/`. (Test helpers, `*.fixtures.ts`, and models are exempt where a rule would get in their way.)
 
 ## Verification ladder
 
@@ -157,11 +160,11 @@ The Postgres tests need a database:
 
 ```sh
 docker compose up -d db   # postgres:17 on localhost:55432 (user, password and database: pfb)
-pnpm db:migrate           # apply the framework's migrations, then adapters/pg/migrations
+pnpm db:migrate           # apply the framework's migrations, then src/app/db/migrations
 pnpm test:pg              # **/*.pg.test.ts, against DATABASE_URL (default postgres://pfb:pfb@127.0.0.1:55432/pfb)
 ```
 
-After changing a table in `adapters/pg/schema/`, run `pnpm db:generate` to write the migration.
+After changing a table in a `src/modules/*/db.schema.ts`, run `pnpm db:generate` to write the migration.
 
 ### Packages
 

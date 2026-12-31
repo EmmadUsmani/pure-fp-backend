@@ -11,7 +11,7 @@ Nothing here needs Docker: the simulation runs on the in-memory adapters. It is 
 
 ## What is simulated
 
-One system, HTTP aside: the ephemeral workflows an HTTP request would run (`placeOrder`, `paymentAuthorized`, `cancelOrder`), the durable checkout, two workers that share a workflow store, the outbox relay, an event bus and a consumer. The code is in `app/testkit/simulation/`; the fault-injecting wrappers are the framework's `faulty` handlers (`/testing`), `faultyWorkflowStore` (`/workflow-store/faulty`) and `faultyEventBus` (`/event-bus/faulty`).
+One system, HTTP aside: the ephemeral workflows an HTTP request would run (`placeOrder`, `paymentAuthorized`, `cancelOrder`), the durable checkout, two workers that share a workflow store, the outbox relay, an event bus and a consumer. The code is in `src/app/testkit/simulation/`; the fault-injecting wrappers are the framework's `faulty` handlers (`/testing`), `faultyWorkflowStore` (`/workflow-store/faulty`) and `faultyEventBus` (`/event-bus/faulty`).
 
 **Determinism.** A tiny seeded generator (mulberry32) makes every choice. Time is a fake clock that moves only when an actor moves it; the workers, the `Now` request and the lease and deadline arithmetic all read it. Retries have no backoff and no real timeout, and a fault is a rejection, never a hang. Every step is awaited before the next one, so the same seed gives the same trace line for line. The determinism test runs one seed twice and compares the traces.
 

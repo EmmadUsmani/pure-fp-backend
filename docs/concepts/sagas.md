@@ -56,7 +56,7 @@ A saga is **atomic in outcome but not isolated.** While it runs, other work sees
 - **Semantic locks.** A hold marks units as taken without removing them, so a second checkout cannot take the same units.
 - **Commutative, idempotent updates** where possible.
 
-The stock-race model checks the first two: two checkouts racing for the last unit never oversell ([models](../models.md#stock-race-modelsstockracetlats)). Anything beyond that, such as a read that must not see a half-finished order, is domain code, not a framework feature.
+The stock-race model checks the first two: two checkouts racing for the last unit never oversell ([models](../models.md#stock-race-srcmodulesinventorystockracetlats)). Anything beyond that, such as a read that must not see a half-finished order, is domain code, not a framework feature.
 
 ## Not a database-style rollback
 
@@ -65,6 +65,6 @@ An undo is a new forward action, not a reversal of the old one. A refund is not 
 ## In the code
 
 - [`packages/framework/src/core/workflow/saga.pure.ts`](../../packages/framework/src/core/workflow/saga.pure.ts), [`combinators.pure.ts`](../../packages/framework/src/core/workflow/combinators.pure.ts), [`framework.pure.ts`](../../packages/framework/src/core/workflow/framework.pure.ts) (`Compensate`)
-- [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts), [`core/inventory/workflows.ts`](../../core/inventory/workflows.ts) (`reserveStock`)
-- Tests: [`packages/framework/src/core/workflow/saga.test.ts`](../../packages/framework/src/core/workflow/saga.test.ts), [`test/core/checkout/checkout.test.ts`](../../test/core/checkout/checkout.test.ts)
+- [`src/modules/checkout/workflows.pure.ts`](../../src/modules/checkout/workflows.pure.ts), [`src/modules/inventory/workflows.pure.ts`](../../src/modules/inventory/workflows.pure.ts) (`reserveStock`)
+- Tests: [`packages/framework/src/core/workflow/saga.test.ts`](../../packages/framework/src/core/workflow/saga.test.ts), [`src/modules/checkout/checkout.test.ts`](../../src/modules/checkout/checkout.test.ts)
 - History and prior art: [a short history of the saga pattern](../tradeoffs/saga-history.md); a similar-looking library with a different idea: [Redux Saga](../tradeoffs/redux-saga.md).

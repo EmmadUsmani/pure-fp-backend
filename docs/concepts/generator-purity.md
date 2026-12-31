@@ -41,7 +41,7 @@ The one place a live generator is kept is an optimisation. [`replayLive`](../../
 ## The rules
 
 1. **Never share a live iterator.** One driver per iterator. Two loops calling `next` on the same generator would make the mapping depend on interleaving. `replay` and the runtime each create their own.
-2. **Keep the body deterministic.** The only inputs are the workflow's `input` and the results it receives. No clock, randomness, ids, environment, network or module-level state. Time and ids arrive as `Now` and `NewId` requests; [principle 6](../principles/6-enforced-purity.md) enforces this for `.pure.ts` files and the app's `core/`.
+2. **Keep the body deterministic.** The only inputs are the workflow's `input` and the results it receives. No clock, randomness, ids, environment, network or module-level state. Time and ids arrive as `Now` and `NewId` requests; [principle 6](../principles/6-enforced-purity.md) enforces this for `.pure.ts` files.
 3. **Local variables are fine.** A `let` inside the body is part of the private iterator state and cannot be observed from outside. The purity lint rule `functional/no-let` is stricter than purity requires: it keeps the code in a declarative style, and it is switched off only in `replay*.pure.ts`, where a counter over a generator is the clear way to write the loop.
 4. **Do not hold a reference across a yield that a replay would not rebuild.** Everything the workflow knows after a yield must be a function of the input and the results so far. Closures over mutable state outside the body break this silently.
 5. **Do not leak the iterator.** Do not return it, store it in a field or pass it to code that might call `next` concurrently.

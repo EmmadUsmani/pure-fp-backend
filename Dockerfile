@@ -12,4 +12,4 @@ COPY . .
 USER node
 
 # Node runs the TypeScript sources directly. Pick a role with `--role=web|worker|relay|scheduler|all`.
-CMD ["node", "main.ts"]
+CMD ["node", "src/app/main.ts"]

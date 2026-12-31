@@ -34,7 +34,7 @@ Every entry holds the request as well as the result. Storing results alone would
 | `nonDeterminism` | the code yields something other than what was recorded at that step |
 | `historyTooLong` | the history has more entries than the workflow now has steps |
 
-`replay` is a pure function in `core/`. The suspended generator is never stored, because JavaScript cannot serialise one. What is persisted is the input and the history ([generator purity](../concepts/generator-purity.md)).
+`replay` is a pure function in the framework's pure core. The suspended generator is never stored, because JavaScript cannot serialise one. What is persisted is the input and the history ([generator purity](../concepts/generator-purity.md)).
 
 ## Ephemeral and durable
 
@@ -76,5 +76,5 @@ By default a worker holding the lease feeds each result straight into the live g
 
 - [`packages/framework/src/core/workflow/`](../../packages/framework/src/core/workflow/index.pure.ts): `defineWorkflow`, `call`, `replay`, `replayLive`, `drive`, the combinators.
 - [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts): the one engine that moves a durable instance, shared by the worker and the in-process runtime.
-- [`core/checkout/checkout.ts`](../../core/checkout/checkout.ts): a durable workflow worth reading end to end.
+- [`src/modules/checkout/workflows.pure.ts`](../../src/modules/checkout/workflows.pure.ts): a durable workflow worth reading end to end.
 - Next: [4. Ports and adapters](4-ports-and-adapters.md).

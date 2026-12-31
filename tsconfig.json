@@ -6,17 +6,9 @@
     ]
   },
   "include": [
-    "core",
-    "app",
-    "adapters",
-    "http",
-    "relay",
-    "models",
-    "test",
+    "src",
     "scripts",
     "simulators",
-    "*.ts",
-    "cli",
-    "mcp"
+    "*.ts"
   ]
 }

@@ -46,9 +46,9 @@ One workflow can be run by several interpreters, because a request is data:
 |---|---|---|
 | The live runtime | the real handler, with retries and a timeout | [`runEphemeral`](../../packages/framework/src/runtime/runEphemeral.ts), [`createWorker`](../../packages/framework/src/runtime/worker.ts) |
 | `replay` | the recorded result from a stored history | [`replay`](../../packages/framework/src/core/workflow/replay.pure.ts) |
-| `drive` | a plain function, in a test | [`drive`](../../packages/framework/src/core/workflow/drive.pure.ts), [`test/core/checkout/world.ts`](../../test/core/checkout/world.ts) |
+| `drive` | a plain function, in a test | [`drive`](../../packages/framework/src/core/workflow/drive.pure.ts), [`world.fixtures.ts`](../../src/modules/checkout/world.fixtures.ts) |
 | The fault injector | the real handler, wrapped to fail in chosen ways | [`testing/faults`](../../packages/framework/src/testing/faults/index.ts) |
-| The model checker | every answer the world could give | [`models/checkout.tla.ts`](../../models/checkout.tla.ts) |
+| The model checker | every answer the world could give | [`src/modules/checkout/checkout.tla.ts`](../../src/modules/checkout/checkout.tla.ts) |
 
 That is why the checkout test needs no mocking library: its "world" is a function from a request to an answer. It is also how a model checker can run the shipped `checkout` workflow rather than a hand-written copy of it.
 
@@ -67,5 +67,5 @@ The request definition ties the pieces together. `call(CapturePayment.make(...))
 - [`packages/framework/src/core/workflow/request.pure.ts`](../../packages/framework/src/core/workflow/request.pure.ts): `Request`, `defineRequest`, `Outcome`, `Unavailable`.
 - [`packages/framework/src/core/workflow/workflow.pure.ts`](../../packages/framework/src/core/workflow/workflow.pure.ts): `defineWorkflow`, `call`.
 - [`packages/framework/src/runtime/interpret.ts`](../../packages/framework/src/runtime/interpret.ts): carries out one request, with retries, a timeout and a tracing span.
-- [`core/orders/workflows.ts`](../../core/orders/workflows.ts): small workflows to read first (`getOrder`, `cancelOrder`).
+- [`src/modules/orders/workflows.pure.ts`](../../src/modules/orders/workflows.pure.ts): a small workflow to read first (`getOrder`).
 - Next: [2. Decisions are plain pure functions](2-pure-decisions.md).

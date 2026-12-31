@@ -1,0 +1,14 @@
+diff --git a/src/modules/live/connection.pure.ts b/src/modules/live/connection.pure.ts
+index cf29a56..ec10165 100644
+--- a/src/modules/live/connection.pure.ts
++++ b/src/modules/live/connection.pure.ts
+@@ -49,8 +49,8 @@ const subscribe = (conn: Conn, orderId: OrderId): Step =>
+     : [
+         following(conn, orderId, { lastSeenVersion: undefined, pending: [] }),
+         [
+-          { kind: "subscribeTopic", orderId },
+           { kind: "loadSnapshot", orderId },
++          { kind: "subscribeTopic", orderId },
+         ],
+       ]
+ 

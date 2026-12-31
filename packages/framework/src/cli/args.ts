@@ -7,7 +7,7 @@ export type Command =
   | { readonly name: "replay"; readonly id: string; readonly mode: ReplayMode; readonly json: boolean }
 
 export const usage = [
-  "usage: node cli/main.ts <command> [options]",
+  "usage: node src/app/cli/main.ts <command> [options]",
   "",
   "  workflow:inspect <id> [--json]",
   "      the instance, its recorded history and what replaying it says comes next",
@@ -39,7 +39,7 @@ const parseMode = (until: string | undefined, whatIf: string | undefined): Resul
   return step === undefined ? err(`--until expects a non-negative integer, got "${until}"`) : ok({ kind: "until", step })
 }
 
-/** The command line after `node cli/main.ts`, as a command or the usage error to print. */
+/** The command line after `node src/app/cli/main.ts`, as a command or the usage error to print. */
 export const parseCommand = (argv: readonly string[]): Result<string, Command> => {
   try {
     const { positionals, values } = parseArgs({

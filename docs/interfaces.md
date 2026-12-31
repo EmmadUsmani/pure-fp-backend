@@ -10,10 +10,10 @@ Nothing else belongs in an interface. Business rules stay in the workflow, so a 
 
 | Interface | Trigger | Binding | Read more |
 |---|---|---|---|
-| HTTP | a request | `route({ method, path, input, workflow, respond })` from [`@pure-fp-backend/framework/http`](../packages/framework/src/http), table in [`http/`](../http) | [Running the app](running.md) |
+| HTTP | a request | `route({ method, path, input, workflow, respond })` from [`@pure-fp-backend/framework/http`](../packages/framework/src/http), each module's `http.ts`, listed in [`src/app/http/routes.ts`](../src/app/http/routes.ts) | [Running the app](running.md) |
 | WebSocket | a message on a connection | see the page | [the WebSocket page](live.md) |
-| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` from [`@pure-fp-backend/framework/mcp`](../packages/framework/src/mcp), table in [`mcp/tools.ts`](../mcp/tools.ts) | below |
-| CLI | an argument list | [`cli/orders`](../cli/orders), entry [`cli/ordersMain.ts`](../cli/ordersMain.ts) | below |
+| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` from [`@pure-fp-backend/framework/mcp`](../packages/framework/src/mcp), each module's `mcp.ts`, listed in [`src/app/mcp/tools.ts`](../src/app/mcp/tools.ts) | below |
+| CLI | an argument list | [`src/app/cli/orders`](../src/app/cli/orders), entry [`src/app/cli/ordersMain.ts`](../src/app/cli/ordersMain.ts) | below |
 | Broker consumer | a message from Kafka or RabbitMQ | [`@pure-fp-backend/framework/consumers`](../packages/framework/src/consumers) | [Brokers](brokers.md) |
 
 ## The binding pattern
@@ -40,7 +40,7 @@ const server = createMcpServer({ tools, handlers })
 await server.connect(new StdioServerTransport())
 ```
 
-The example app does this in [`mcp/main.ts`](../mcp/main.ts):
+The example app does this in [`src/app/mcp/main.ts`](../src/app/mcp/main.ts):
 
 ```sh
 pnpm mcp                 # stdio, for a client that starts the process
@@ -59,7 +59,7 @@ Without `DATABASE_URL` the tools run on in-memory adapters; with it they run on 
 
 ## CLI
 
-[`cli/ordersMain.ts`](../cli/ordersMain.ts) runs the same order workflows from a terminal and prints JSON:
+[`src/app/cli/ordersMain.ts`](../src/app/cli/ordersMain.ts) runs the same order workflows from a terminal and prints JSON:
 
 ```sh
 pnpm orders place --line sku-a:2:500 --line sku-b:1:250 --idempotency-key cart-1
@@ -67,7 +67,7 @@ pnpm orders get <order id>
 pnpm orders cancel <order id> --reason customer
 ```
 
-Exit codes follow the [debugging CLI](../cli/main.ts): `0` done, `1` the request could not be done (the JSON says why), `2` bad usage. Set `DATABASE_URL` to work on real orders; without it every invocation has its own empty memory, which is enough to try `place` but not to `get` an order a previous command placed. The debugging commands (`workflow:inspect`, `workflow:replay`) are a separate entry point, `cli/main.ts`.
+Exit codes follow the [debugging CLI](../src/app/cli/main.ts): `0` done, `1` the request could not be done (the JSON says why), `2` bad usage. Set `DATABASE_URL` to work on real orders; without it every invocation has its own empty memory, which is enough to try `place` but not to `get` an order a previous command placed. The debugging commands (`workflow:inspect`, `workflow:replay`) are a separate entry point, `src/app/cli/main.ts`.
 
 ## Idempotency and authorization per interface
 

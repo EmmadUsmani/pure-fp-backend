@@ -24,7 +24,7 @@ Code: [`packages/framework/src/core/workflow/request.pure.ts`](../../packages/fr
 | The interpreter | calls the request's [handler](../../packages/framework/src/runtime/handler.ts), with retries and a timeout | production, and the simulation with faulty handlers |
 | A history | returns the recorded `result` for the entry at that index ([`replay`](../../packages/framework/src/core/workflow/replay.pure.ts)) | resuming after a park or a crash, debugging |
 | A fake | a function from request to answer ([`drive`](../../packages/framework/src/core/workflow/drive.pure.ts)) or an in-memory adapter | example and property tests |
-| A model checker | every answer the world could give, including "applied but no answer" | [`models/checkout.tla.ts`](../../models/checkout.tla.ts) |
+| A model checker | every answer the world could give, including "applied but no answer" | [`src/modules/checkout/checkout.tla.ts`](../../src/modules/checkout/checkout.tla.ts) |
 
 The workflow's code is identical in all four. It cannot tell which one it is talking to, because all it ever sees is an `Outcome`.
 
@@ -57,7 +57,7 @@ Domain commands add a third layer: `decide` returns no events for a command alre
 
 ## Kinds of request
 
-- **Domain requests**, declared in `core/` beside the aggregate they serve: `orders/Load`, `orders/Save`, `inventory/Load`, `inventory/Save`, `payments/Capture`, `payments/Refund`, `payments/VoidAuthorization`, `checkout/Start`, `checkout/Signal`, `workflows/Inspect`, and the maintenance cleanup.
+- **Domain requests**, declared in the `requests.pure.ts` of the module they serve: `orders/Load`, `orders/Save`, `inventory/Load`, `inventory/Save`, `payments/Capture`, `payments/Refund`, `payments/VoidAuthorization`, `checkout/Start`, `checkout/Signal`, `workflows/Inspect`, and the maintenance cleanup.
 - **Built-ins**, answered by the runtime itself: `framework/Now` and `framework/NewId`. They bring time and ids into a deterministic workflow as recorded answers ([6. The build enforces purity](../principles/6-enforced-purity.md)).
 - **Framework requests**, which the runtime interprets rather than an adapter: `framework/All` (run items concurrently), `SleepUntil`, `AwaitAny` (wait for a signal or a deadline), `StartChild`, `ContinueAsNew` and `Patched` (a version marker; see [replay](replay.md#versioning)), in [`framework.pure.ts`](../../packages/framework/src/core/workflow/framework.pure.ts).
 - **`framework/Compensate`**, the exception to "requests are data". It carries an undo thunk and is consumed by [`saga`](../../packages/framework/src/core/workflow/saga.pure.ts); it never reaches an interpreter or a history.
