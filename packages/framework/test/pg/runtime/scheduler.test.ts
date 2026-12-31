@@ -1,10 +1,10 @@
 import { describe } from "vitest"
-import { pgWorkflowStore } from "../../../src/adapters/pg/index.ts"
+import { dbWorkflowStore } from "../../../src/workflow-store/db/index.ts"
 import { schedulerSuite } from "../../runtime/schedulerSuite.ts"
-import { useWorkflowDatabase } from "../../../src/testing/pg.ts"
+import { useWorkflowDatabase } from "../../../src/testing/db.ts"
 
 const database = useWorkflowDatabase()
 
 describe("scheduler over the Postgres store", () => {
-  schedulerSuite(() => pgWorkflowStore(database))
+  schedulerSuite(() => dbWorkflowStore(database))
 })

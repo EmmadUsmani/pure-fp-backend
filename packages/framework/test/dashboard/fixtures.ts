@@ -1,4 +1,4 @@
-import { memoryWorkflowStore, type MemoryWorkflowStore } from "../../src/adapters/memory/index.ts"
+import { memoryWorkflowStore, type MemoryWorkflowStore } from "../../src/workflow-store/memory/index.ts"
 import { awaitAny, call, defineRequest, defineWorkflow, Now, ok, type Workflow } from "../../src/core/index.ts"
 import { dashboardRoutes, localOrBearerToken, type DashboardOptions } from "../../src/dashboard/index.ts"
 import { createWorker, handler } from "../../src/runtime/index.ts"

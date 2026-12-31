@@ -3,7 +3,7 @@ import { Consumer, stringDeserializers, type MessagesStream } from "@platformati
 import type { OrderEventSource, VersionedOrderEvent } from "../../app/live/orderEventSource.ts"
 import { OrderId } from "../../core/brand.ts"
 import type { OrderEvent } from "../../core/orders/index.ts"
-import { eventsTopic } from "@pure-fp-backend/framework/adapters/kafka"
+import { eventsTopic } from "@pure-fp-backend/framework/event-bus/kafka"
 
 export type KafkaOrderEventsOptions = {
   /** Bootstrap brokers, `host:port` each. */
@@ -20,7 +20,7 @@ export type KafkaOrderEventsOptions = {
   readonly log?: (message: string) => void
 }
 
-/** The payload key the outbox writer stamps with the order's version once the event is applied (`adapters/pg/outboxWriter.ts`). */
+/** The payload key the outbox writer stamps with the order's version once the event is applied (the framework's `outbox/outboxWriter.ts`). */
 const aggregateVersionKey = "aggregateVersion"
 
 const orderEventTypes: readonly string[] = ["OrderPlaced", "OrderReserved", "OrderPaid", "OrderShipped", "OrderCancelled"] satisfies readonly OrderEvent["type"][]

@@ -2,13 +2,13 @@ import { afterAll, beforeAll, beforeEach } from "vitest"
 import {
   createDatabase,
   defaultDatabaseUrl,
-  processedRequests,
   query,
   type Database,
 } from "@pure-fp-backend/framework/db"
+import { processedRequests } from "@pure-fp-backend/framework/dedup"
 import { migrationsDirectory } from "../../adapters/pg/migrations.ts"
 import { orders, stockHolds, stockItems } from "../../adapters/pg/schema/index.ts"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { outbox } from "@pure-fp-backend/framework/outbox"
 
 /** A migrated database whose tables are emptied before every test; closed after the file's tests. */
 export const useDatabase = (): Database => {

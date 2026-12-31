@@ -1,5 +1,5 @@
 import { describe } from "vitest"
-import { memoryWorkflowStore } from "../../../src/adapters/memory/index.ts"
+import { memoryWorkflowStore } from "../../../src/workflow-store/memory/index.ts"
 import { workflowStoreContract } from "../../../src/testing/workflowStoreContract.ts"
 
 describe("memoryWorkflowStore", () => {

@@ -21,15 +21,15 @@ A domain failure is an `err` result. A rejection means "no answer": the runtime 
 
 Adapters are plain `Promise`-returning functions on purpose: every library on npm is, and the interpreter wraps them in one place ([9. The runtime is an internal detail](9-effect-is-internal.md)).
 
-Some ports are interfaces rather than requests, because the runtime itself needs them: [`WorkflowStore`](../../packages/framework/src/runtime/workflowStore.ts) (histories, signals, leases), [`EventBus`](../../packages/framework/src/relay/eventBus.ts) (what the relay publishes to) and [`Database`](../../packages/framework/src/db/database.ts) (the transaction an adapter works in).
+Some ports are interfaces rather than requests, because the runtime itself needs them: [`WorkflowStore`](../../packages/framework/src/runtime/workflowStore.ts) (histories, signals, leases), [`EventBus`](../../packages/framework/src/event-bus/eventBus.ts) (what the relay publishes to) and [`Database`](../../packages/framework/src/db/database.ts) (the transaction an adapter works in).
 
 ## Three adapters per port
 
 | Kind | What it is | Examples |
 |---|---|---|
-| In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../adapters/memory/memoryOrderStore.ts), [`memoryStockStore`](../../adapters/memory/memoryStockStore.ts), [`memoryPaymentProvider`](../../adapters/memory/payments.ts), [`memoryWorkflowStore`](../../packages/framework/src/adapters/memory/workflowStore.ts) |
-| Live | the real system | [`pgOrderStore`](../../adapters/pg/orders.ts), [`pgStockStore`](../../adapters/pg/stock.ts), [`pgPaymentProvider`](../../adapters/pg/payments.ts), [`pgWorkflowStore`](../../packages/framework/src/adapters/pg/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/adapters/kafka/eventBus.ts) |
-| Fault-injecting | wraps any adapter and makes it fail on purpose | [`faulty`](../../packages/framework/src/adapters/faulty/handlers.ts), [`faultyWorkflowStore`](../../packages/framework/src/adapters/faulty/workflowStore.ts), [`faultyEventBus`](../../packages/framework/src/adapters/faulty/eventBus.ts) |
+| In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../adapters/memory/memoryOrderStore.ts), [`memoryStockStore`](../../adapters/memory/memoryStockStore.ts), [`memoryPaymentProvider`](../../adapters/memory/payments.ts), [`memoryWorkflowStore`](../../packages/framework/src/workflow-store/memory/workflowStore.ts) |
+| Live | the real system | [`pgOrderStore`](../../adapters/pg/orders.ts), [`pgStockStore`](../../adapters/pg/stock.ts), [`pgPaymentProvider`](../../adapters/pg/payments.ts), [`dbWorkflowStore`](../../packages/framework/src/workflow-store/db/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/event-bus/kafka/eventBus.ts) |
+| Fault-injecting | wraps any adapter and makes it fail on purpose | [`faulty`](../../packages/framework/src/testing/faults/handlers.ts), [`faultyWorkflowStore`](../../packages/framework/src/workflow-store/faulty/workflowStore.ts), [`faultyEventBus`](../../packages/framework/src/event-bus/faulty/eventBus.ts) |
 
 `faulty(handlers, { random, rates })` can reject a call before it runs, reject it after its effect stands (applied, no answer), answer a version conflict, or let time pass first. It is how [seeded simulation](../simulation.md) finds bugs that only appear when a response is lost.
 
@@ -39,7 +39,7 @@ A backend is one of these sets, chosen at start: [`memoryBackend`](../../app/rol
 
 A Postgres row and a domain `Order` are different types. Each table has a typed mapper in each direction in the adapter (`orderToRow`, `orderFromRow`) ([`mappers/orders.ts`](../../adapters/pg/mappers/orders.ts)). `orderFromRow` returns a `Result`: a row that cannot be a valid order (a paid order without a charge, a stray hold on a pending one) is a `CorruptRow`, never a half-valid object. A fast-check property checks that every order state round-trips through a row and back ([`test/adapters/pg/mappers/orders.test.ts`](../../test/adapters/pg/mappers/orders.test.ts)).
 
-The Postgres adapters receive only a transaction handle, `Tx`, and wrap every call in [`dbHandler`](../../packages/framework/src/db/dbHandler.ts), which gives each request framework-level dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). An adapter cannot open its own connection and so cannot write outside the transaction.
+The Postgres adapters receive only a transaction handle, `Tx`, and wrap every call in [`dbHandler`](../../packages/framework/src/dedup/dbHandler.ts), which gives each request framework-level dedup ([5. The outbox and the inbox](5-outbox-and-inbox.md)). An adapter cannot open its own connection and so cannot write outside the transaction.
 
 ## An in-memory adapter is a claim until it is tested
 

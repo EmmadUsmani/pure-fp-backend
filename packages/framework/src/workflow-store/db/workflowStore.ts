@@ -13,7 +13,7 @@ import {
 } from "../../runtime/index.ts"
 import { decodeCursor, encodeCursor, invalidCursor } from "../../runtime/cursor.ts"
 import { query, type Database, type Tx } from "../../db/index.ts"
-import { history, instances, schedules, signals } from "./schema/index.ts"
+import { history, instances, schedules, signals } from "./schema.ts"
 
 /** An explicit jsonb value: a bare JS `null` would be written as SQL NULL, and `undefined` as nothing at all. */
 const json = (value: unknown): SQL => sql`${JSON.stringify(value) ?? "null"}::jsonb`
@@ -92,7 +92,7 @@ const needsWork = (nowEpochMillis: number): SQL | undefined =>
  * application's database (the default) or in a separate one: `database` is simply another connection URL.
  * Every payload goes through `codec` on the way in and out.
  */
-export const pgWorkflowStore = (
+export const dbWorkflowStore = (
   database: Database,
   { codec = identityCodec }: { readonly codec?: PayloadCodec } = {},
 ): WorkflowStore => {

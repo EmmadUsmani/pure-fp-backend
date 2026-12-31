@@ -1,5 +1,6 @@
 import { ok } from "@pure-fp-backend/framework"
-import { cleanupProcessedRequests, type Database } from "@pure-fp-backend/framework/db"
+import { cleanupProcessedRequests } from "@pure-fp-backend/framework/dedup"
+import type { Database } from "@pure-fp-backend/framework/db"
 import { handler, type Handlers } from "@pure-fp-backend/framework/runtime"
 import { CleanupProcessedRequests } from "../../core/maintenance/index.ts"
 

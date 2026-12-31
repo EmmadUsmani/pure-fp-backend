@@ -12,7 +12,7 @@ import {
   sleepUntil,
   type Workflow,
 } from "../../src/core/index.ts"
-import { memoryWorkflowStore } from "../../src/adapters/memory/index.ts"
+import { memoryWorkflowStore } from "../../src/workflow-store/memory/index.ts"
 import { createDurableRuntime, handler, type Handlers } from "../../src/runtime/index.ts"
 import { createDurableRuntimeTraced } from "../../src/runtime/durable.ts"
 

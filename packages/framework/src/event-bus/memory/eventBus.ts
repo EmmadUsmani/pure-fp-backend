@@ -1,4 +1,4 @@
-import type { EventBus, OutboxEvent } from "../../relay/index.ts"
+import type { EventBus, OutboxEvent } from "../eventBus.ts"
 
 export type MemoryEventBus = {
   readonly bus: EventBus

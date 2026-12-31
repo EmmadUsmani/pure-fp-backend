@@ -29,7 +29,7 @@ Only in the shell, and only behind those signatures:
 - [`packages/framework/src/runtime/interpret.ts`](../../packages/framework/src/runtime/interpret.ts): wraps a handler's promise with `Effect.tryPromise`, applies `Effect.timeout` and an exponential `Effect.retry`, runs the items of an `All` with `Effect.forEach`, and adds a span per request and per workflow.
 - [`packages/framework/src/runtime/advance.ts`](../../packages/framework/src/runtime/advance.ts) and [`runEphemeral.ts`](../../packages/framework/src/runtime/runEphemeral.ts): the loops that step a workflow, written as Effect generators and run to a `Promise` at the edge with `Effect.runPromise`.
 - [`db/`](../../packages/framework/src/db/database.ts): SQL transactions on `@effect/sql-pg`, hidden behind `Database.transaction(work)`. The Drizzle query builder only compiles SQL; the Effect client runs it ([`bridge.ts`](../../packages/framework/src/db/bridge.ts)).
-- [`packages/framework/src/relay/relay.ts`](../../packages/framework/src/relay/relay.ts): `LISTEN/NOTIFY` and the supervise loop. [`packages/framework/src/http/createApp.ts`](../../packages/framework/src/http/createApp.ts): the HTTP server. [`scheduler.ts`](../../packages/framework/src/runtime/scheduler.ts): cron parsing.
+- [`packages/framework/src/outbox/relay.ts`](../../packages/framework/src/outbox/relay.ts): `LISTEN/NOTIFY` and the supervise loop. [`packages/framework/src/http/createApp.ts`](../../packages/framework/src/http/createApp.ts): the HTTP server. [`scheduler.ts`](../../packages/framework/src/runtime/scheduler.ts): cron parsing.
 - [`http/schemas.ts`](../../http/schemas.ts): the example app writes its route schemas with Effect's `Schema` and hands them over as Standard Schemas. Any Standard Schema library would do.
 
 Two helpers, `runEphemeralTraced` and `createDurableRuntimeTraced`, take an Effect `Tracer` so tests can capture spans. They are marked `@internal`: not exported from [`packages/framework/src/runtime/index.ts`](../../packages/framework/src/runtime/index.ts), and stripped from the published declarations.
@@ -42,11 +42,11 @@ The package exposes one entry point per concern, so an app imports only what it 
 |---|---|---|
 | `@pure-fp-backend/framework` | the pure core | none |
 | `.../runtime` | interpreter, durable runtime, worker, scheduler, handlers, the store port | none (`effect` is a dependency) |
-| `.../http`, `.../db`, `.../relay` | HTTP app, Postgres layer and migrations, outbox relay | `drizzle-orm` |
+| `.../http`, `.../db`, `.../outbox`, `.../dedup` | HTTP app, Postgres layer and migrations, the outbox and its relay, request deduplication | `drizzle-orm` (all but `http`) |
 | `.../mcp` | the MCP server | `@modelcontextprotocol/sdk` |
 | `.../consumers`, `.../consumers/kafka`, `.../consumers/rabbit` | message handling, then one entry per broker | `@platformatic/kafka` or `rabbitmq-client`, for the broker's entry only |
-| `.../adapters/memory`, `.../adapters/pg`, `.../adapters/kafka`, `.../adapters/faulty` | workflow store and event bus adapters, fault injection | `drizzle-orm` (pg), `@platformatic/kafka` (kafka) |
-| `.../testing`, `.../testing/pg`, `.../cli`, `.../eslint` | test kit, debugging commands, lint preset | `vitest`, `fast-check` (testing); `eslint` (preset) |
+| `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers | `drizzle-orm` (db), `@platformatic/kafka` (kafka) |
+| `.../testing`, `.../testing/db`, `.../cli`, `.../eslint` | test kit (with handler fault injection), debugging commands, lint preset | `vitest`, `fast-check` (testing); `eslint` (preset) |
 
 [`test/publicApi.test.ts`](../../packages/framework/test/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review, and the test has no exceptions: a WebSocket route is a callback interface ([`WebSocketLike`](../../packages/framework/src/http/websocket.ts), `send` returning a `Promise` and `onMessage` / `onClose` listeners) that `http/` adapts to Effect's `Socket` internally, in [`serveSocketRoute.ts`](../../packages/framework/src/http/serveSocketRoute.ts).
 
@@ -65,7 +65,7 @@ A handler is where a user's code meets the interpreter. This one is the whole ad
 handler(Now, async () => ok({ epochMillis: Date.now() }))   // packages/framework/src/runtime/builtins.ts
 ```
 
-The interpreter calls it inside `Effect.tryPromise`, passes an `AbortSignal` that fires on timeout, retries a rejection with backoff and turns exhaustion into `Unavailable`. The handler returns a `Promise` of a `Result` and nothing else. The same function is used unchanged by the live worker, by [`faulty`](../../packages/framework/src/adapters/faulty/handlers.ts) and by the simulation.
+The interpreter calls it inside `Effect.tryPromise`, passes an `AbortSignal` that fires on timeout, retries a rejection with backoff and turns exhaustion into `Unavailable`. The handler returns a `Promise` of a `Result` and nothing else. The same function is used unchanged by the live worker, by [`faulty`](../../packages/framework/src/testing/faults/handlers.ts) and by the simulation.
 
 ## Limits
 

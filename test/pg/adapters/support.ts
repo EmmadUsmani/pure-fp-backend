@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm"
 import { orders, stockHolds, stockItems } from "../../../adapters/pg/schema/index.ts"
-import { outbox } from "@pure-fp-backend/framework/adapters/pg"
+import { outbox } from "@pure-fp-backend/framework/outbox"
 import { query, type Database } from "@pure-fp-backend/framework/db"
 
 export const outboxRows = (database: Database) =>

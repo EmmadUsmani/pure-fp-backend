@@ -1,5 +1,5 @@
 import type { WorkflowStore } from "../../runtime/index.ts"
-import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
+import { chooseFault, injectedFault, type FaultOptions } from "../../testing/faults/fault.ts"
 
 export type StoreMethod = keyof WorkflowStore
 

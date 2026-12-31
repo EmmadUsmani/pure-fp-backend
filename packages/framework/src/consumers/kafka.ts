@@ -1,6 +1,6 @@
 import { Consumer, ProduceAcks, Producer, stringDeserializers, stringSerializers, type Message, type MessagesStream } from "@platformatic/kafka"
 import type { Result, Workflow } from "../core/index.ts"
-import { eventIdHeader } from "../adapters/kafka/index.ts"
+import { eventIdHeader } from "../event-bus/kafka/index.ts"
 import type { StandardSchemaV1 } from "../http/index.ts"
 import type { RuntimeOptions } from "../runtime/index.ts"
 import { defaultMaxAttempts, handleMessage, type MessageOutcome } from "./consume.ts"

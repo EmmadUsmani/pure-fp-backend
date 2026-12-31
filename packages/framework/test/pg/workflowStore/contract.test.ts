@@ -1,13 +1,13 @@
 import { describe } from "vitest"
-import { pgWorkflowStore } from "../../../src/adapters/pg/index.ts"
+import { dbWorkflowStore } from "../../../src/workflow-store/db/index.ts"
 import { workflowStoreContract } from "../../../src/testing/workflowStoreContract.ts"
-import { storedWorkflowData, useWorkflowDatabase } from "../../../src/testing/pg.ts"
+import { storedWorkflowData, useWorkflowDatabase } from "../../../src/testing/db.ts"
 
 const database = useWorkflowDatabase()
 
-describe("pgWorkflowStore", () => {
+describe("dbWorkflowStore", () => {
   workflowStoreContract((options) => ({
-    store: pgWorkflowStore(database, options),
+    store: dbWorkflowStore(database, options),
     stored: () => storedWorkflowData(database),
   }))
 })

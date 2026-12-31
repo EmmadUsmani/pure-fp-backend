@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach } from "vitest"
-import { history, instances, schedules, signals } from "../adapters/pg/index.ts"
+import { history, instances, schedules, signals } from "../workflow-store/db/index.ts"
 import { createDatabase, defaultDatabaseUrl, query, type Database } from "../db/index.ts"
 
 /** A migrated database whose `workflow` tables are emptied before every test; closed after the file's tests. */

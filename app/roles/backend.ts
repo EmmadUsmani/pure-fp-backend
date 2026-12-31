@@ -1,4 +1,4 @@
-import { kafkaEventBus } from "@pure-fp-backend/framework/adapters/kafka"
+import { kafkaEventBus } from "@pure-fp-backend/framework/event-bus/kafka"
 import { kafkaOrderEvents } from "../../adapters/kafka/index.ts"
 import {
   loggingEventBus,
@@ -8,13 +8,13 @@ import {
   memoryPaymentProvider,
   memoryStockStore,
 } from "../../adapters/memory/index.ts"
-import { memoryWorkflowStore } from "@pure-fp-backend/framework/adapters/memory"
+import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
 import type { MemoryCharge, MemoryOrderStore, MemoryStockStore } from "../../adapters/memory/index.ts"
 import { pgMaintenance, pgOrderStore, pgPaymentProvider, pgStockStore } from "../../adapters/pg/index.ts"
-import { pgWorkflowStore } from "@pure-fp-backend/framework/adapters/pg"
+import { dbWorkflowStore } from "@pure-fp-backend/framework/workflow-store/db"
 import { createDatabase, type Database } from "@pure-fp-backend/framework/db"
 import type { OrderEventSource } from "../live/index.ts"
-import type { EventBus } from "@pure-fp-backend/framework/relay"
+import type { EventBus } from "@pure-fp-backend/framework/outbox"
 import { combineHandlers, type Handlers, type WorkflowStore } from "@pure-fp-backend/framework/runtime"
 import type { AppConfig } from "./config.ts"
 
@@ -81,7 +81,7 @@ export const pgBackend = ({
   const workflowDatabase = workflowDatabaseUrl === undefined ? database : createDatabase({ url: workflowDatabaseUrl })
   return {
     handlers: combineHandlers(pgOrderStore(database), pgStockStore(database), pgPaymentProvider(database), pgMaintenance(database)),
-    workflowStore: pgWorkflowStore(workflowDatabase),
+    workflowStore: dbWorkflowStore(workflowDatabase),
     liveEvents: kafkaBrokers === undefined ? noLiveEvents : kafkaOrderEvents({ brokers: kafkaBrokers }),
     outbox: { database, url: databaseUrl, bus: kafka ?? loggingEventBus() },
     close: async () => {

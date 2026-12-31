@@ -47,7 +47,7 @@ One workflow can be run by several interpreters, because a request is data:
 | The live runtime | the real handler, with retries and a timeout | [`runEphemeral`](../../packages/framework/src/runtime/runEphemeral.ts), [`createWorker`](../../packages/framework/src/runtime/worker.ts) |
 | `replay` | the recorded result from a stored history | [`replay`](../../packages/framework/src/core/workflow/replay.ts) |
 | `drive` | a plain function, in a test | [`drive`](../../packages/framework/src/core/workflow/drive.ts), [`test/core/checkout/world.ts`](../../test/core/checkout/world.ts) |
-| The fault injector | the real handler, wrapped to fail in chosen ways | [`adapters/faulty`](../../packages/framework/src/adapters/faulty/index.ts) |
+| The fault injector | the real handler, wrapped to fail in chosen ways | [`testing/faults`](../../packages/framework/src/testing/faults/index.ts) |
 | The model checker | every answer the world could give | [`models/checkout.tla.ts`](../../models/checkout.tla.ts) |
 
 That is why the checkout test needs no mocking library: its "world" is a function from a request to an answer. It is also how a model checker can run the shipped `checkout` workflow rather than a hand-written copy of it.

@@ -1,5 +1,5 @@
-import type { MemoryEventBus } from "../adapters/memory/index.ts"
-import type { OutboxEvent } from "../relay/index.ts"
+import type { MemoryEventBus } from "../event-bus/memory/index.ts"
+import type { OutboxEvent } from "../event-bus/eventBus.ts"
 
 export type ConsumerFate = "applyAndAck" | "dieBeforeApplying" | "dieBeforeAck"
 

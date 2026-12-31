@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ok, type HistoryEntry } from "../../../src/core/index.ts"
-import { memoryWorkflowStore } from "../../../src/adapters/memory/index.ts"
+import { memoryWorkflowStore } from "../../../src/workflow-store/memory/index.ts"
 import { aesGcmCodec } from "../../../src/runtime/index.ts"
 
 // What every WorkflowStore must do is in test/contract/workflowStoreContract.ts; this is what only the memory store has.

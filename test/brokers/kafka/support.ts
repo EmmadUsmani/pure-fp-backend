@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { Admin, Consumer, Producer, stringDeserializers, stringSerializers } from "@platformatic/kafka"
 import { afterAll } from "vitest"
-import { parseBrokers } from "@pure-fp-backend/framework/adapters/kafka"
+import { parseBrokers } from "@pure-fp-backend/framework/event-bus/kafka"
 
 export const brokers = parseBrokers(process.env.KAFKA_BROKERS ?? "localhost:59092")
 
