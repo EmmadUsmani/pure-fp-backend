@@ -3,7 +3,7 @@ import { beforeEach } from "vitest"
 import { history, instances, schedules, signals } from "@pure-fp-backend/framework/workflow-store/db"
 import { paymentCharges, paymentVoids } from "../../modules/payments/index.ts"
 import { defaultDatabaseUrl, query, type Database } from "@pure-fp-backend/framework/db"
-import { createDurableWorker, createWebApp, pgBackend, type Backend } from "../roles/index.ts"
+import { createDurableWorker, createWebApp, dbBackend, type Backend } from "../roles/index.ts"
 import type { DurableWorker } from "@pure-fp-backend/framework/runtime"
 import { client, seedFor } from "../roles/support.fixtures.ts"
 import { useDatabase } from "./database.fixtures.ts"
@@ -25,11 +25,11 @@ export const chargeRows = (database: Database) =>
   database.transaction((tx) => tx.rows(query.select().from(paymentCharges).orderBy(asc(paymentCharges.chargeId))))
 
 /** A Postgres backend, its web application and a worker, closed after the test. */
-export const startPgApp = async (
+export const startDbApp = async (
   cleanup: (close: () => Promise<void>) => void,
   options: { readonly stock?: string; readonly workerOptions?: Parameters<typeof createDurableWorker>[1] } = {},
 ): Promise<{ readonly backend: Backend; readonly worker: DurableWorker } & ReturnType<typeof client>> => {
-  const backend = pgBackend({ databaseUrl })
+  const backend = dbBackend({ databaseUrl })
   cleanup(() => backend.close())
   const app = await createWebApp(backend, { seed: seedFor(options.stock ?? "sku-a=5,sku-b=5") })
   return { backend, worker: createDurableWorker(backend, options.workerOptions), ...client(app) }

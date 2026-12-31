@@ -1,6 +1,6 @@
 import type { IdempotencyKey, RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
-import { pgOrderStore } from "./db.ts"
+import { dbOrderStore } from "./db.ts"
 import { outboxEventId, writeOutbox } from "@pure-fp-backend/framework/outbox"
 import { orders } from "./db.schema.ts"
 import { processedRequests } from "@pure-fp-backend/framework/dedup"
@@ -14,7 +14,7 @@ import { useDatabase } from "../../app/testkit/database.fixtures.ts"
 import { orderStoreContract } from "./orderStoreContract.fixtures.ts"
 
 const database = useDatabase()
-const handlers = pgOrderStore(database)
+const handlers = dbOrderStore(database)
 
 const placed: OrderEvent = { type: "OrderPlaced", orderId: o1, lines, totalCents: total }
 const cancelled: OrderEvent = { type: "OrderCancelled", reason: "customer" }
@@ -27,7 +27,7 @@ const call = <P, E, A>(definition: RequestDefinition<string, P, E, A>, payload: 
     signal: new AbortController().signal,
   })
 
-describe("pgOrderStore outbox", () => {
+describe("dbOrderStore outbox", () => {
   it("writes one outbox row per event in the save's transaction, with ids derived from the step key", async () => {
     await call(SaveOrder, { order: pending, expectedVersion: 0, events: [placed, cancelled] }, "wf/2")
 
@@ -114,7 +114,7 @@ describe("pgOrderStore outbox", () => {
   })
 })
 
-describe("pgOrderStore corrupt rows", () => {
+describe("dbOrderStore corrupt rows", () => {
   const insertRaw = (overrides: Partial<typeof orders.$inferInsert>) =>
     database.transaction((tx) =>
       tx.execute(
@@ -142,7 +142,7 @@ describe("pgOrderStore corrupt rows", () => {
 
 describe("postgres adapters", () => {
   orderStoreContract(() => ({
-    handlers: pgOrderStore(database),
+    handlers: dbOrderStore(database),
     events: outboxEvents<OrderEvent>(database, "order"),
   }))
 })

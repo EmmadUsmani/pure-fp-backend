@@ -1,5 +1,5 @@
 export * from "./index.pure.ts"
-export { pgOrderStore } from "./db.ts"
+export { dbOrderStore } from "./db.ts"
 export { orderFromRow, orderToRow, type OrderRow } from "./db.mapper.ts"
 export { orders } from "./db.schema.ts"
 export { orderRoutes } from "./http.ts"
@@ -14,3 +14,4 @@ export {
   warehouseShipments,
   type ShipmentDispatched,
 } from "./warehouse.ts"
+export { ordersModule } from "./module.ts"

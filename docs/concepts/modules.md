@@ -2,7 +2,7 @@
 
 A module is one feature's contribution to an application: its workflows and schedules, the handlers that carry out its requests, its HTTP routes, MCP tools and message consumers. `createBackend` wires a list of modules to a driver. Both are in `@pure-fp-backend/framework/module` ([`src/module/`](../../packages/framework/src/module/index.ts)).
 
-The example app does not use it yet (planned).
+Every feature of the example app is one: each folder under [`src/modules/`](../../src/modules) has a `module.ts`.
 
 ## The manifest
 
@@ -38,26 +38,25 @@ It throws when:
 
 ## Example
 
+The orders module, [`src/modules/orders/module.ts`](../../src/modules/orders/module.ts):
+
 ```ts
-// Capture and capture belong in a .pure.ts file; they are shown inline to keep the example in one piece.
-import { call, defineRequest, defineWorkflow, ok } from "@pure-fp-backend/framework"
-import { createBackend, dbDriver, defineModule, memoryDriver } from "@pure-fp-backend/framework/module"
-import { createDatabase } from "@pure-fp-backend/framework/db"
-import { handler } from "@pure-fp-backend/framework/runtime"
-
-const Capture = defineRequest<{ readonly orderId: string }, never, void>()("payments/Capture")
-const capture = defineWorkflow({ name: "payments.capture" }, (input: { readonly orderId: string }) => call(Capture.make(input)))
-
-const payments = defineModule({
-  name: "payments",
-  workflows: [capture],
-  handlers: {
-    memory: () => handler(Capture, async () => ok(undefined)),
-    db: ({ database }) => handler(Capture, async ({ orderId }) => ok(await captureCharge(database, orderId))),
-  },
+export const ordersModule = defineModule({
+  name: "orders",
+  workflows: [getOrder, markShipped],
+  handlers: { memory: () => memoryOrderStore().handlers, db: ({ database }) => dbOrderStore(database) },
+  routes: orderRoutes,
+  tools: orderTools,
+  consumers: [warehouseShipments],
 })
-
-const url = process.env["DATABASE_URL"]
-const driver = url === undefined ? memoryDriver() : dbDriver({ database: createDatabase({ url }) })
-const backend = createBackend({ modules: [payments], driver })
 ```
+
+The others show the rest of the manifest: [checkout](../../src/modules/checkout/module.ts) builds its handlers over the workflow store, so both drivers share them, and consumes a Kafka topic; [maintenance](../../src/modules/maintenance/module.ts) has a schedule; [live](../../src/modules/live/module.ts) has only a workflow, because its hub and socket route hold connections and are wired by the app.
+
+[`src/app/modules.ts`](../../src/app/modules.ts) lists them, and [`src/app/roles/backend.ts`](../../src/app/roles/backend.ts) wires the list:
+
+```ts
+createBackend({ modules, driver: dbDriver({ database, workflowDatabase }) })
+```
+
+Around that the app adds what is its own: the live socket's order events, the outbox for the relay, `close`, and the route and tool that show a workflow's status. The in-memory backend swaps in stores it keeps a reference to, so tests can look inside them.

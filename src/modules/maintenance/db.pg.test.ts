@@ -4,13 +4,13 @@ import { processedRequests } from "@pure-fp-backend/framework/dedup"
 import { query } from "@pure-fp-backend/framework/db"
 import type { Handler, HandlerContext } from "@pure-fp-backend/framework/runtime"
 import { useAppDatabase } from "../../app/testkit/appDatabase.fixtures.ts"
-import { pgPaymentProvider } from "../payments/index.ts"
+import { dbPaymentProvider } from "../payments/index.ts"
 import { VoidAuthorization } from "../payments/index.pure.ts"
-import { pgMaintenance } from "./db.ts"
+import { dbMaintenance } from "./db.ts"
 import { CleanupProcessedRequests } from "./requests.pure.ts"
 
 const database = useAppDatabase()
-const provider = pgPaymentProvider(database)
+const provider = dbPaymentProvider(database)
 
 const contextAt = (path: string): HandlerContext => ({
   workflowId: "wf",
@@ -26,8 +26,8 @@ const call = <Type extends string, Payload, E, A>(
   path = "0",
 ) => (handlers[definition.type] as Handler<Payload, E, A>)(payload, contextAt(path))
 
-describe("pgMaintenance", () => {
-  const handlers = pgMaintenance(database)
+describe("dbMaintenance", () => {
+  const handlers = dbMaintenance(database)
 
   it("deletes the dedup rows created before the cutoff and reports how many", async () => {
     await call(provider, VoidAuthorization, { authorizationId: "auth-1" })

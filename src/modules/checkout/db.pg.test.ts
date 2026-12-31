@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
-import { pgOrderStore } from "../orders/index.ts"
-import { pgStockStore } from "../inventory/index.ts"
+import { dbOrderStore } from "../orders/index.ts"
+import { dbStockStore } from "../inventory/index.ts"
 import { checkoutHandlers } from "./runtime.ts"
 import { outboxEventId } from "@pure-fp-backend/framework/outbox"
 import { processedRequests } from "@pure-fp-backend/framework/dedup"
@@ -13,7 +13,7 @@ import { orderRows, outboxRows } from "../../app/testkit/rows.fixtures.ts"
 import { useDatabase } from "../../app/testkit/database.fixtures.ts"
 
 const database = useDatabase()
-const handlers = combineHandlers(pgOrderStore(database), pgStockStore(database), checkoutHandlers(memoryWorkflowStore()))
+const handlers = combineHandlers(dbOrderStore(database), dbStockStore(database), checkoutHandlers(memoryWorkflowStore()))
 
 describe("placeOrder and cancelOrder against the Postgres adapters", () => {
   it("places and cancels an order, leaving its row and its events in the outbox", async () => {

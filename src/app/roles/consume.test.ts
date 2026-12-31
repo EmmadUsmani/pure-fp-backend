@@ -1,10 +1,8 @@
 import { call, defineWorkflow, NewId, ok } from "@pure-fp-backend/framework"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { checkoutHandlers } from "../../modules/checkout/index.ts"
 import { handleMessage, messageWorkflowId } from "@pure-fp-backend/framework/consumers"
 import { memoryBackend } from "./index.ts"
-import { combineHandlers } from "@pure-fp-backend/framework/runtime"
 import { placeOrder } from "../../modules/checkout/index.pure.ts"
 import { OrderLineSchema } from "../../modules/orders/index.ts"
 
@@ -15,7 +13,7 @@ const cart = { cartId: "cart-1", lines: [{ sku: "sku-a", quantity: 2, unitPriceC
 
 const setup = () => {
   const backend = memoryBackend()
-  const runtime = { handlers: combineHandlers(backend.handlers, checkoutHandlers(backend.workflowStore)) }
+  const runtime = { handlers: backend.handlers }
   const logged: string[] = []
   const handle = (messageId: string, payload: unknown, extra: { readonly attempt?: number; readonly maxAttempts?: number } = {}) =>
     handleMessage({ messageId, payload, schema, workflow: placeOrder, toInput: ({ lines }) => ({ lines }), runtime, log: (line) => logged.push(line), ...extra })

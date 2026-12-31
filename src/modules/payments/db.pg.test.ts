@@ -1,6 +1,6 @@
 import { stepKey, type PayloadOf, type RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
-import { pgPaymentProvider } from "./db.ts"
+import { dbPaymentProvider } from "./db.ts"
 import { createDatabase } from "@pure-fp-backend/framework/db"
 import type { Handler, HandlerContext } from "@pure-fp-backend/framework/runtime"
 import type { ReservedHold } from "../inventory/index.pure.ts"
@@ -9,7 +9,7 @@ import { cents, chargeId, o1 } from "../orders/orders.fixtures.ts"
 import { chargeRows, databaseUrl, useAppDatabase } from "../../app/testkit/appDatabase.fixtures.ts"
 
 const database = useAppDatabase()
-const provider = pgPaymentProvider(database)
+const provider = dbPaymentProvider(database)
 
 const contextAt = (path: string): HandlerContext => ({
   workflowId: "wf",
@@ -33,7 +33,7 @@ const capturePayload = (authorizationId: string): PayloadOf<ReturnType<typeof Ca
   holds: [hold],
 })
 
-describe("pgPaymentProvider", () => {
+describe("dbPaymentProvider", () => {
   it("implements every payment request", () => {
     expect(Object.keys(provider).sort()).toEqual(["payments/Capture", "payments/Refund", "payments/VoidAuthorization"])
   })
@@ -50,7 +50,7 @@ describe("pgPaymentProvider", () => {
     const first = await call(provider, CapturePayment, capturePayload("auth-1"), "4")
     const restarted = createDatabase({ url: databaseUrl })
     try {
-      const again = await call(pgPaymentProvider(restarted), CapturePayment, capturePayload("auth-1"), "4")
+      const again = await call(dbPaymentProvider(restarted), CapturePayment, capturePayload("auth-1"), "4")
       expect(again).toEqual(first)
     } finally {
       await restarted.close()

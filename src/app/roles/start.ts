@@ -1,15 +1,17 @@
 import { bearerTokenAuthorizer, createMcpServer } from "@pure-fp-backend/framework/mcp"
 import { serveHttp } from "../mcp/http.ts"
-import { tools } from "../mcp/tools.ts"
-import { type Backend, createBackend } from "./backend.ts"
+import { cartCheckedOut } from "../../modules/checkout/index.ts"
+import { warehouseShipments } from "../../modules/orders/index.ts"
+import { appTools } from "../mcp/tools.ts"
+import type { ConsumerDefinition } from "@pure-fp-backend/framework/module"
+import { type Backend, openBackend } from "./backend.ts"
 import { defaultMcpHost, defaultMcpPort, type AppConfig, type Role } from "./config.ts"
-import { appHandlers } from "./handlers.ts"
 import {
-  createCartConsumer,
   createCronScheduler,
   createDurableWorker,
+  createKafkaConsumer,
   createOutboxRelay,
-  createWarehouseConsumer,
+  createRabbitConsumer,
   createWebApp,
 } from "./roles.ts"
 
@@ -29,6 +31,15 @@ type SingleRole = Exclude<Role, "all">
 type Starter = (backend: Backend, config: AppConfig) => Promise<Stoppable | undefined>
 
 const log = (role: SingleRole, message: string): void => console.log(`[${role}] ${message}`)
+
+/** What each consumer does, for the line logged when it starts. */
+const consumerPurposes = new Map<ConsumerDefinition, string>([
+  [cartCheckedOut, "placing an order for each cart.checked_out event"],
+  [warehouseShipments, "marking an order shipped for each warehouse ShipmentDispatched event"],
+])
+
+const logConsuming = (definition: ConsumerDefinition): void =>
+  log("consumer", consumerPurposes.get(definition) ?? `consuming ${definition.kind === "kafka" ? definition.topic : definition.queue}`)
 
 const starters: Readonly<Record<SingleRole, Starter>> = {
   web: async (backend, config) => {
@@ -52,7 +63,8 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
     }
   },
   mcp: async (backend, config) => {
-    const handlers = appHandlers(backend)
+    const { handlers } = backend
+    const tools = appTools(backend.tools)
     const authorize = bearerTokenAuthorizer(config.mcpWriteToken)
     const host = config.mcpHost ?? defaultMcpHost
     const endpoint = await serveHttp(config.mcpPort ?? defaultMcpPort, () => createMcpServer({ tools, handlers, authorize }), host)
@@ -78,17 +90,24 @@ const starters: Readonly<Record<SingleRole, Starter>> = {
       for (const running of started.toReversed()) await running.stop()
     }
     try {
-      if (config.kafkaBrokers !== undefined) {
-        const carts = createCartConsumer(backend, { brokers: config.kafkaBrokers, log: (message) => log("consumer", message) })
-        await carts.start()
-        started.push(carts)
-        log("consumer", "placing an order for each cart.checked_out event")
+      const { kafkaBrokers, rabbitUrl } = config
+      if (kafkaBrokers !== undefined) {
+        for (const definition of backend.consumers) {
+          if (definition.kind !== "kafka") continue
+          const consumer = createKafkaConsumer(backend, definition, { brokers: kafkaBrokers, log: (message) => log("consumer", message) })
+          await consumer.start()
+          started.push(consumer)
+          logConsuming(definition)
+        }
       }
-      if (config.rabbitUrl !== undefined) {
-        const shipments = createWarehouseConsumer(backend, { url: config.rabbitUrl, log: (message) => log("consumer", message) })
-        await shipments.start()
-        started.push(shipments)
-        log("consumer", "marking an order shipped for each warehouse ShipmentDispatched event")
+      if (rabbitUrl !== undefined) {
+        for (const definition of backend.consumers) {
+          if (definition.kind !== "rabbit") continue
+          const consumer = createRabbitConsumer(backend, definition, { url: rabbitUrl, log: (message) => log("consumer", message) })
+          await consumer.start()
+          started.push(consumer)
+          logConsuming(definition)
+        }
       }
     } catch (thrown) {
       await stopAll()
@@ -110,7 +129,7 @@ const rolesOf = ({ role, databaseUrl }: AppConfig): readonly SingleRole[] =>
 
 /** Starts the configured role, or every role the backend supports for `all`, and returns the handle that stops them. */
 export const startApp = async (config: AppConfig): Promise<RunningApp> => {
-  const backend = createBackend(config)
+  const backend = openBackend(config)
   const started: Stoppable[] = []
   const stop = async (): Promise<void> => {
     for (const running of started.toReversed()) await running.stop()

@@ -1,8 +1,8 @@
 export {
-  createBackend,
   memoryBackend,
   noLiveEvents,
-  pgBackend,
+  openBackend,
+  dbBackend,
   type Backend,
   type MemoryBackend,
   type OutboxSource,
@@ -17,13 +17,15 @@ export {
   type Role,
   type StockSeed,
 } from "./config.ts"
-export { appHandlers, openHandlers, type OpenedHandlers } from "./handlers.ts"
+export { openHandlers, type OpenedHandlers } from "./handlers.ts"
 export { cleanupSchedule, durableWorkflows, schedules } from "./durable.ts"
 export {
   createCartConsumer,
   createCronScheduler,
   createDurableWorker,
+  createKafkaConsumer,
   createOutboxRelay,
+  createRabbitConsumer,
   createWarehouseConsumer,
   createWebApp,
   type CartConsumerOptions,

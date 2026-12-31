@@ -28,12 +28,12 @@ Some ports are interfaces rather than requests, because the runtime itself needs
 | Kind | What it is | Examples |
 |---|---|---|
 | In-memory | plain objects, fast, no Docker | [`memoryOrderStore`](../../src/modules/orders/memory.ts), [`memoryStockStore`](../../src/modules/inventory/memory.ts), [`memoryPaymentProvider`](../../src/modules/payments/memory.ts), [`memoryWorkflowStore`](../../packages/framework/src/workflow-store/memory/workflowStore.ts) |
-| Live | the real system | [`pgOrderStore`](../../src/modules/orders/db.ts), [`pgStockStore`](../../src/modules/inventory/db.ts), [`pgPaymentProvider`](../../src/modules/payments/db.ts), [`dbWorkflowStore`](../../packages/framework/src/workflow-store/db/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/event-bus/kafka/eventBus.ts) |
+| Live | the real system | [`dbOrderStore`](../../src/modules/orders/db.ts), [`dbStockStore`](../../src/modules/inventory/db.ts), [`dbPaymentProvider`](../../src/modules/payments/db.ts), [`dbWorkflowStore`](../../packages/framework/src/workflow-store/db/workflowStore.ts), [`kafkaEventBus`](../../packages/framework/src/event-bus/kafka/eventBus.ts) |
 | Fault-injecting | wraps any adapter and makes it fail on purpose | [`faulty`](../../packages/framework/src/testing/faults/handlers.ts), [`faultyWorkflowStore`](../../packages/framework/src/workflow-store/faulty/workflowStore.ts), [`faultyEventBus`](../../packages/framework/src/event-bus/faulty/eventBus.ts) |
 
 `faulty(handlers, { random, rates })` can reject a call before it runs, reject it after its effect stands (applied, no answer), answer a version conflict, or let time pass first. It is how [seeded simulation](../simulation.md) finds bugs that only appear when a response is lost.
 
-A backend is one of these sets, chosen at start: [`memoryBackend`](../../src/app/roles/backend.ts) or [`pgBackend`](../../src/app/roles/backend.ts). Nothing above that line changes.
+A backend is one of these sets, chosen at start: [`memoryBackend`](../../src/app/roles/backend.ts) or [`dbBackend`](../../src/app/roles/backend.ts). Nothing above that line changes.
 
 ## Rows are not domain values
 
@@ -61,5 +61,5 @@ The contract covers what workflows rely on: absent state loads as version 0, a s
 ## In the code
 
 - A feature is one folder under `src/modules/`. Its ports are in [`requests.pure.ts`](../../src/modules/orders/requests.pure.ts), its adapters in [`memory.ts`](../../src/modules/orders/memory.ts) and [`db.ts`](../../src/modules/orders/db.ts) beside it.
-- The adapters are wired into backends in [`src/app/roles/backend.ts`](../../src/app/roles/backend.ts).
+- Each module names its adapters per driver in its `module.ts` ([Modules](../concepts/modules.md)), and [`src/app/roles/backend.ts`](../../src/app/roles/backend.ts) wires the modules to one driver.
 - Next: [5. The outbox and the inbox](5-outbox-and-inbox.md).

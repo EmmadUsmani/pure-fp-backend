@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { createDurableWorker, createWebApp, pgBackend } from "./index.ts"
+import { createDurableWorker, createWebApp, dbBackend } from "./index.ts"
 import { client, seedFor } from "./support.fixtures.ts"
 import { databaseUrl, useAppDatabase } from "../testkit/appDatabase.fixtures.ts"
 
@@ -12,7 +12,7 @@ afterEach(async () => {
 
 describe("the dashboard of the web role on Postgres", () => {
   it("lists the checkout of a placed order, parked on its payment, and shows its history", async () => {
-    const backend = pgBackend({ databaseUrl })
+    const backend = dbBackend({ databaseUrl })
     closers.push(() => backend.close())
     const app = await createWebApp(backend, { seed: seedFor("sku-a=5,sku-b=5"), dashboard: { authorize: () => true } })
     const worker = createDurableWorker(backend)

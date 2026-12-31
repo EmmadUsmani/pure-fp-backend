@@ -20,7 +20,7 @@ const currentVersion = async (tx: Tx, orderId: OrderId): Promise<number> => {
  * so a repeated idempotency key returns the first call's result. `Load` rejects on a corrupt row (an
  * infrastructure fault the runtime retries and reports as `Unavailable`), never a domain outcome.
  */
-export const pgOrderStore = (database: Database): Handlers =>
+export const dbOrderStore = (database: Database): Handlers =>
   combineHandlers(
     dbHandler(LoadOrder, database, async ({ orderId }, tx) => {
       const [row] = await tx.rows(query.select().from(orders).where(eq(orders.id, orderId)))

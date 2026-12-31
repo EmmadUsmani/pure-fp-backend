@@ -16,7 +16,7 @@ How each kind of job maps:
 | Start background work from a request | create the instance with an id derived from the request's idempotency key; starting it twice is a no-op | `checkout/Start` creates `checkout:<orderId>` ([`src/modules/checkout/runtime.ts`](../../src/modules/checkout/runtime.ts)) |
 | Run something later | the workflow yields `SleepUntil`; the worker parks it until then | [`sleepUntil`](../../packages/framework/src/core/workflow/combinators.pure.ts) |
 | Wait for something to happen | the workflow yields `AwaitAny` on named signals, with an optional deadline; a webhook or event delivers the signal | the checkout's `payment.authorized` / `order.cancelled` |
-| Run on a schedule | the scheduler creates one instance per cron tick, with the id `name:<tick time>` | [`createScheduler`](../../packages/framework/src/runtime/scheduler.ts), [`src/app/roles/durable.ts`](../../src/app/roles/durable.ts) |
+| Run on a schedule | the scheduler creates one instance per cron tick, with the id `name:<tick time>` | [`createScheduler`](../../packages/framework/src/runtime/scheduler.ts), [`src/modules/maintenance/schedule.ts`](../../src/modules/maintenance/schedule.ts) |
 | Fan out | `startChild` creates a child instance with its own history; `awaitChild` waits for it | [`child.pure.ts`](../../packages/framework/src/core/workflow/child.pure.ts) |
 
 The cron id is why a tick runs once: instance creation is idempotent by id, so any number of schedulers can try the same tick and only one instance exists. The tick time is the logical date, passed as the workflow's input. A catch-up run after downtime for Monday's tick still processes Monday, however late it runs, because the workflow reads the date from its input and not from the clock.

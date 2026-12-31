@@ -4,8 +4,8 @@ import { stockHolds, stockItems } from "../../modules/inventory/index.ts"
 import { query } from "@pure-fp-backend/framework/db"
 import { cleanupProcessedRequests } from "../../modules/maintenance/index.pure.ts"
 import { CapturePayment } from "../../modules/payments/index.pure.ts"
-import { createDurableWorker, pgBackend } from "./index.ts"
-import { chargeRows, databaseUrl, startPgApp, useAppDatabase } from "../testkit/appDatabase.fixtures.ts"
+import { createDurableWorker, dbBackend } from "./index.ts"
+import { chargeRows, databaseUrl, startDbApp, useAppDatabase } from "../testkit/appDatabase.fixtures.ts"
 import { orderRows } from "../testkit/rows.fixtures.ts"
 import type { WorkflowStore } from "@pure-fp-backend/framework/runtime"
 
@@ -25,7 +25,7 @@ const stockOf = (sku: string) =>
 
 describe("the application on Postgres: HTTP, durable checkout and worker", () => {
   it("pays an order: reserve, wait for the webhook, capture once, commit", async () => {
-    const { worker, place, order, checkout, authorize } = await startPgApp(track)
+    const { worker, place, order, checkout, authorize } = await startDbApp(track)
 
     const placed = await place()
     await worker.runOnce()
@@ -48,7 +48,7 @@ describe("the application on Postgres: HTTP, durable checkout and worker", () =>
   })
 
   it("cancelling while the checkout waits cancels the order and releases the holds, charging nothing", async () => {
-    const { worker, place, order, checkout, send } = await startPgApp(track)
+    const { worker, place, order, checkout, send } = await startDbApp(track)
     const placed = await place()
     await worker.runOnce()
 
@@ -62,7 +62,7 @@ describe("the application on Postgres: HTTP, durable checkout and worker", () =>
   })
 
   it("a declined authorization refunds nothing because nothing was charged, and cancels the order", async () => {
-    const { worker, place, order, authorize } = await startPgApp(track)
+    const { worker, place, order, authorize } = await startDbApp(track)
     const placed = await place()
     await worker.runOnce()
     await authorize(placed.id, "decline-1")
@@ -74,7 +74,7 @@ describe("the application on Postgres: HTTP, durable checkout and worker", () =>
   })
 
   it("runs the maintenance workflow of a cron tick against the application's database", async () => {
-    const { backend, worker } = await startPgApp(track)
+    const { backend, worker } = await startDbApp(track)
     const tick = Date.UTC(2027, 0, 11, 3, 0, 0)
     await backend.workflowStore.create({
       id: "maintenance.cleanupProcessedRequests:2027-01-11T03:00:00.000Z",
@@ -102,7 +102,7 @@ describe("the application on Postgres: HTTP, durable checkout and worker", () =>
     it("another worker takes over after the lease runs out, and the payment is captured once", async () => {
       const leaseMillis = 300
       const logs: string[] = []
-      const first = await startPgApp(track, { workerOptions: { owner: "worker-1", leaseMillis, log: (message) => logs.push(message) } })
+      const first = await startDbApp(track, { workerOptions: { owner: "worker-1", leaseMillis, log: (message) => logs.push(message) } })
       const placed = await first.place()
       await first.worker.runOnce()
       await first.authorize(placed.id)
@@ -116,7 +116,7 @@ describe("the application on Postgres: HTTP, durable checkout and worker", () =>
       expect(await chargeRows(database)).toHaveLength(1)
       expect((await first.checkout(placed.id)).steps.map((step) => step.type)).not.toContain(CapturePayment.type)
 
-      const takeover = pgBackend({ databaseUrl })
+      const takeover = dbBackend({ databaseUrl })
       track(() => takeover.close())
       const successor = createDurableWorker(takeover, { owner: "worker-2", leaseMillis })
       expect(await successor.runOnce()).toBe(0)

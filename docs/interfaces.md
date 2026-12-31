@@ -10,9 +10,9 @@ Nothing else belongs in an interface. Business rules stay in the workflow, so a 
 
 | Interface | Trigger | Binding | Read more |
 |---|---|---|---|
-| HTTP | a request | `route({ method, path, input, workflow, respond })` from [`@pure-fp-backend/framework/http`](../packages/framework/src/http), each module's `http.ts`, listed in [`src/app/http/routes.ts`](../src/app/http/routes.ts) | [Running the app](running.md) |
+| HTTP | a request | `route({ method, path, input, workflow, respond })` from [`@pure-fp-backend/framework/http`](../packages/framework/src/http), each module's `http.ts`, named in its `module.ts` ([Modules](concepts/modules.md)); the app adds the workflow status route in [`src/app/http/routes.ts`](../src/app/http/routes.ts) | [Running the app](running.md) |
 | WebSocket | a message on a connection | see the page | [the WebSocket page](live.md) |
-| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` from [`@pure-fp-backend/framework/mcp`](../packages/framework/src/mcp), each module's `mcp.ts`, listed in [`src/app/mcp/tools.ts`](../src/app/mcp/tools.ts) | below |
+| MCP | a tool call from a model | `tool({ name, input, workflow, respond, writes })` from [`@pure-fp-backend/framework/mcp`](../packages/framework/src/mcp), each module's `mcp.ts`, named in its `module.ts`; the app adds `getWorkflowStatus` in [`src/app/mcp/tools.ts`](../src/app/mcp/tools.ts) | below |
 | CLI | an argument list | [`src/app/cli/orders`](../src/app/cli/orders), entry [`src/app/cli/ordersMain.ts`](../src/app/cli/ordersMain.ts) | below |
 | Broker consumer | a message from Kafka or RabbitMQ | [`@pure-fp-backend/framework/consumers`](../packages/framework/src/consumers) | [Brokers](brokers.md) |
 

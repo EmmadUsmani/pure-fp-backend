@@ -1,11 +1,13 @@
 import type { Workflow } from "@pure-fp-backend/framework"
-import { checkout } from "../../modules/checkout/index.pure.ts"
-import { cleanupProcessedRequests } from "../../modules/maintenance/index.pure.ts"
+import type { Schedule } from "@pure-fp-backend/framework/runtime"
 import { cleanupSchedule } from "../../modules/maintenance/index.ts"
+import { modules } from "../modules.ts"
 
 /** Every workflow a worker runs. */
-export const durableWorkflows: readonly Workflow[] = [checkout, cleanupProcessedRequests]
+export const durableWorkflows: readonly Workflow[] = modules
+  .flatMap((module) => module.workflows)
+  .filter(({ durability }) => durability === "durable")
 
 export { cleanupSchedule }
 
-export const schedules = [cleanupSchedule]
+export const schedules: readonly Schedule[] = modules.flatMap((module) => module.schedules)

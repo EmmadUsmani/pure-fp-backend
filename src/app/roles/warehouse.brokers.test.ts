@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createWarehouseConsumer, pgBackend, startApp, warehouseShipments } from "./index.ts"
+import { createWarehouseConsumer, dbBackend, startApp, warehouseShipments } from "./index.ts"
 import {
   eventually,
   exists,
@@ -18,7 +18,7 @@ const databaseUrl = process.env.DATABASE_URL ?? "postgres://pfb:pfb@127.0.0.1:55
 describe("the warehouse consumer in the application", () => {
   it("marks an order shipped from the application's own consumer", async () => {
     const { topology: names, warehouse } = await harness("role")
-    const backend = pgBackend({ databaseUrl })
+    const backend = dbBackend({ databaseUrl })
     onCleanup(() => backend.close())
     const orderId = await paidOrder()
     const consumer = createWarehouseConsumer(backend, { url, exchange: names.exchange, queue: names.queue, retryBackoffMillis: 20 })
