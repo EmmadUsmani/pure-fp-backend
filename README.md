@@ -6,7 +6,7 @@
 
 **Status:** work in progress. This is a teaching repo that builds the idea end to end with a checkout example.
 
-Everything below describes the design. Phases 0–11 exist today: the framework as a workspace package (`@pure-fp-backend/framework`, with code generation, a test kit, a lint preset and a workflow dashboard), the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, Kafka and RabbitMQ consumers, an HTTP app run as process roles, the same workflows behind a WebSocket, an MCP server and a CLI ([`docs/interfaces.md`](docs/interfaces.md)), a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols. Phase 12 (pluggable durability backends, including Temporal) is **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
+Everything below describes the design. Phases 0–11b exist today: the framework as a workspace package (`@pure-fp-backend/framework`, with code generation, a test kit, a lint preset and a workflow dashboard), the pure domain, the workflow runtime (ephemeral and durable, with workers, leases, sticky execution, child workflows, versioning and cron), Postgres adapters with an outbox relay, Kafka and RabbitMQ consumers, an HTTP app run as process roles, the same workflows behind a WebSocket, an MCP server and a CLI ([`docs/interfaces.md`](docs/interfaces.md)), a crash-and-resume demo, a debugging CLI, and TLA-ts models of the critical protocols, all organised as feature modules. Phase 12 (pluggable durability backends, including Temporal) is **planned**. See [`docs/running.md`](docs/running.md) to run it and [`docs/models.md`](docs/models.md) for the models.
 
 ## The idea in one paragraph
 
@@ -133,6 +133,7 @@ Phases are built in order. Each one ships with its tests and a docs page.
 - [x] **Phase 9, brokers:** Kafka and RabbitMQ consumers with an inbox, and an end-to-end smoke test.
 - [x] **Phase 10, more interfaces, same workflows:** WebSocket (with a second planted bug, a snapshot race), an MCP server and a CLI.
 - [x] **Phase 11, extract the framework** as a package (`packages/framework`): runtime, entry points, code generation (`pnpm generate`), test kit, lint preset and a workflow dashboard. Not published to npm yet.
+- [x] **Phase 11b, feature modules:** the app and the framework are organised by feature, not by layer; purity is marked by the `.pure.ts` suffix; modules are declared with `defineModule` and wired with `createBackend`.
 - [ ] **Phase 12, pluggable durability backends:** per-workflow ephemeral, embedded or external engines, including running the checkout saga on Temporal.
 
 Planned documentation is indexed in [`docs/README.md`](docs/README.md).
