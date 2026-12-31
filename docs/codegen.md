@@ -61,5 +61,5 @@ Every file starts with a comment that says how it was made and that you may edit
 To refresh the committed demo after changing the generator, run `UPDATE_GOLDENS=1` with the codegen tests:
 
 ```sh
-UPDATE_GOLDENS=1 pnpm test packages/framework/test/codegen
+UPDATE_GOLDENS=1 pnpm test packages/framework/src/codegen
 ```

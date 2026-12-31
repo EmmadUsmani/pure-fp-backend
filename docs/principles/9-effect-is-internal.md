@@ -48,7 +48,7 @@ The package exposes one entry point per concern, so an app imports only what it 
 | `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers | `drizzle-orm` (db), `@platformatic/kafka` (kafka) |
 | `.../testing`, `.../testing/db`, `.../cli`, `.../eslint` | test kit (with handler fault injection), debugging commands, lint preset | `vitest`, `fast-check` (testing); `eslint` (preset) |
 
-[`test/publicApi.test.ts`](../../packages/framework/test/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review, and the test has no exceptions: a WebSocket route is a callback interface ([`WebSocketLike`](../../packages/framework/src/http/websocket.ts), `send` returning a `Promise` and `onMessage` / `onClose` listeners) that `http/` adapts to Effect's `Socket` internally, in [`serveSocketRoute.ts`](../../packages/framework/src/http/serveSocketRoute.ts).
+[`publicApi.test.ts`](../../packages/framework/publicApi.test.ts) builds the package and checks every one of them: no declaration reachable from the entry point imports `effect`, and every package its declarations import is a dependency or a declared peer. The policy below is no longer only review, and the test has no exceptions: a WebSocket route is a callback interface ([`WebSocketLike`](../../packages/framework/src/http/websocket.ts), `send` returning a `Promise` and `onMessage` / `onClose` listeners) that `http/` adapts to Effect's `Socket` internally, in [`serveSocketRoute.ts`](../../packages/framework/src/http/serveSocketRoute.ts).
 
 ## Why
 

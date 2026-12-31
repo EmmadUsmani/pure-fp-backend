@@ -1,6 +1,6 @@
 # Model checking
 
-`models/` holds [TLA-ts](https://www.tla-ts.com) models. A model imports the real code from `core/` (`decide` and `evolve`, or a whole workflow) and explores every order of events from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. `pnpm tla` checks every `models/**/*.tla.ts` file and CI runs it after `pnpm test`.
+`models/` holds [TLA-ts](https://www.tla-ts.com) models. A model imports the real code from `core/` (`decide` and `evolve`, or a whole workflow) and explores every order of events from a small, fixed set of inputs, so the checks run against the shipped code rather than a hand-written copy of it. The app's models are in `models/`; the framework's two protocol models sit next to the code they model, under `packages/framework/src/`. `pnpm tla` checks every `*.tla.ts` file in both places and CI runs it after `pnpm test`.
 
 ## Orders (`models/orders.tla.ts`)
 
@@ -79,7 +79,7 @@ Two checkouts race for the last unit of one SKU. Each runs the real `reserveStoc
 
 Invariants: `neverOversold` and `atMostOneHoldWins` (never more than the one unit held), `outcomeMatchesHolds` (an instance that reported success holds the unit; one that failed holds nothing), `loserFailsCleanly` (exactly one reserved, the other got `InsufficientStock`) and `replayIsDeterministic`; `bothFinish` is the liveness property, with both steps fair. As a check on the model itself, a store that ignores `expectedVersion` (last write wins) makes both instances report success while only one hold survives, which violates `outcomeMatchesHolds`.
 
-## Relay (`models/relay.tla.ts`)
+## Relay (`packages/framework/src/outbox/relay.tla.ts`)
 
 The outbox relay and one consumer, as a protocol. Unlike the models above it does not import the code under test: it mirrors the steps of `runOnce`, which claims a batch of unsent rows, publishes them in order and marks the published ones sent in one transaction, and the consumer's dedup on the event id.
 
@@ -109,7 +109,7 @@ As a check on the model itself, a consumer that skips the dedup applies an event
 - Order assumes the outbox rows of one aggregate are written in the order of their events, which the writer's optimistic concurrency provides.
 - The bus is a single log with one consumer; a consumer that crashes between applying and recording an event is not modelled.
 
-## Worker leases (`models/worker.tla.ts`)
+## Worker leases (`packages/framework/src/runtime/worker.tla.ts`)
 
 The durable worker protocol, as an abstract model: it does not import the worker, it mirrors the steps `runOnce` and `advance` take against the workflow store. One workflow instance with three steps, two workers (`W1`, `W2`), leases that run out, process crashes, and an external system that records each step's effect.
 
