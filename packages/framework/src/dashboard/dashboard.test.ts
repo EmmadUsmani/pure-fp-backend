@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { memoryWorkflowStore, type MemoryWorkflowStore } from "../workflow-store/memory/index.ts"
-import { ok } from "../core/index.ts"
+import { ok } from "../core/index.pure.ts"
 import { dashboardRoutes, localOrBearerToken, type InstanceReport, type SummaryView } from "./index.ts"
 import { dashboardOver, get, nowMillis, populatedStore, textOf, workflows } from "./dashboard.fixtures.ts"
 

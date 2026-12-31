@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { Effect, type Tracer } from "effect"
-import { Now, ok, type Workflow } from "../core/index.ts"
+import { Now, ok, type Workflow } from "../core/index.pure.ts"
 import { createAdvance, replayEveryStepByDefault, type Advance } from "./advance.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 import type { RetryPolicies } from "./policy.ts"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { IdempotencyKey, nonEmptyId, nonNegativeInt } from "./brand.ts"
+import { IdempotencyKey, nonEmptyId, nonNegativeInt } from "./brand.pure.ts"
 
 describe("brand constructors", () => {
   it("nonEmptyId accepts non-empty strings and rejects the empty one", () => {

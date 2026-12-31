@@ -11,7 +11,7 @@ import {
   sleep,
   sleepUntil,
   type Workflow,
-} from "../core/index.ts"
+} from "../core/index.pure.ts"
 import { memoryWorkflowStore } from "../workflow-store/memory/index.ts"
 import { createDurableRuntime, handler, type Handlers } from "./index.ts"
 import { createDurableRuntimeTraced } from "./durable.ts"

@@ -11,7 +11,7 @@ The payoffs that only functional programming gives come from one move: **separat
 - **Deterministic replay and simulation.** With time, randomness and ids as recorded requests, a stored history reproduces a run exactly, and one seed reproduces a simulated run line for line ([replay](../concepts/replay.md), [simulation](../simulation.md)).
 - **Effects and errors in the types.** `call` returns `Outcome<R>`, so a workflow must handle every error its request can produce, including `Unavailable`. Illegal states are unrepresentable: a `PaidOrder` has a `chargeId`, a `PendingOrder` has no way to carry one, and a `switch` that misses a status does not compile.
 - **Retries, timeouts and compensation as ordinary combinators.** `retryUntilOk`, `all`, `saga` and `withCompensation` are functions over generators, tested like any code, and they appear in the history like any step.
-- **Tests without mocks.** A fake is a function from a request to an answer ([`drive`](../../packages/framework/src/core/workflow/drive.ts)).
+- **Tests without mocks.** A fake is a function from a request to an answer ([`drive`](../../packages/framework/src/core/workflow/drive.pure.ts)).
 
 ## What it does not buy
 
@@ -31,7 +31,7 @@ Temporal, Restate and DBOS give crash-safe workflows to ordinary imperative code
 ## What it costs
 
 - **An interpreter layer.** Every effect passes through request, handler and interpreter. This is separation rather than indirection (the workflow genuinely does not know who answers), but it is still code to write and a layer to debug. A reader tracing "what happens when I call `LoadOrder`" has to find the handler.
-- **TypeScript cannot enforce purity.** Nothing marks a function pure or checks that a generator is deterministic. The repo uses lint rules and a dependency rule for `core/` ([principle 6](../principles/6-enforced-purity.md)) and relies on replay and the models to catch the rest. That is a convention with tooling, not a guarantee.
+- **TypeScript cannot enforce purity.** Nothing marks a function pure or checks that a generator is deterministic. The repo uses lint rules and a dependency rule for pure code ([principle 6](../principles/6-enforced-purity.md)) and relies on replay and the models to catch the rest. That is a convention with tooling, not a guarantee.
 - **No higher-kinded types, no do-notation.** TypeScript cannot abstract over a type constructor, so a generic `Monad` is out. Generators with `yield*` give the sequencing syntax. The price is signatures such as `Generator<Request, Result<E, A>, unknown>` everywhere and a `call` wrapper to recover the typed result.
 - **Ceremony.** Each request type needs a definition, a handler per adapter, and for Postgres a mapper between rows and domain values and a contract test. The `Result` plumbing (`if (!loaded.ok) return loaded`) is repetitive. Code generation, planned for Phase 11, aims to remove much of it; until it exists, the repo does not claim to.
 - **State needs a place.** Naturally stateful things (connections, caches, a lease flag) cannot live in a workflow. They are handled by folds, by references changed only through pure transitions, or by ports ([state](../concepts/state.md)).

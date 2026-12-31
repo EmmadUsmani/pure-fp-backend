@@ -27,7 +27,7 @@ One page per principle in the [README](../README.md#principles), each linking to
 | [3. Workflows are generators, and their state is their history](principles/3-workflows-and-history.md) | `replay`, ephemeral and durable workflows, the combinators and step keys |
 | [4. Ports and adapters](principles/4-ports-and-adapters.md) | Request types as ports, in-memory, Postgres and fault-injecting adapters, contract tests |
 | [5. The outbox is the only way events leave](principles/5-outbox-and-inbox.md) | The transactional outbox, the relay, and the inbox as a workflow id |
-| [6. The build enforces purity](principles/6-enforced-purity.md) | The dependency rule and the lint rules for `core/`, and what they miss |
+| [6. The build enforces purity](principles/6-enforced-purity.md) | The dependency rules and the lint rules for pure code, and what they miss |
 | [7. A ladder of verification](principles/7-verification-ladder.md) | Types, example tests, property tests, simulation, models, and what each misses |
 | [8. Every channel has one owner](principles/8-channel-ownership.md) | Who owns each endpoint, topic, exchange and queue, and the anti-patterns |
 | [9. The runtime is an internal detail](principles/9-effect-is-internal.md) | Where Effect is used, and why no signature a user writes mentions it |

@@ -1,5 +1,5 @@
 import { Cron, Result } from "effect"
-import type { Workflow } from "../core/index.ts"
+import type { Workflow } from "../core/index.pure.ts"
 import { pollingLoop } from "./pollingLoop.ts"
 import type { WorkflowStore } from "./workflowStore.ts"
 

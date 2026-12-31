@@ -13,7 +13,7 @@ import {
   type Request,
   type Result,
   type Unavailable,
-} from "../core/index.ts"
+} from "../core/index.pure.ts"
 import type { Handler, HandlerContext, Handlers } from "./handler.ts"
 import { policyFor, type RetryPolicies, type RetryPolicy } from "./policy.ts"
 

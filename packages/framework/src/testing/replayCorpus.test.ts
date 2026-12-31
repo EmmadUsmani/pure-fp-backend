@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { replayEntry, type CorpusEntry } from "./replayCorpus.ts"
-import { call, defineRequest, defineWorkflow, drive } from "../core/workflow/index.ts"
-import { ok } from "../core/result.ts"
+import { call, defineRequest, defineWorkflow, drive } from "../core/workflow/index.pure.ts"
+import { ok } from "../core/result.pure.ts"
 
 const Reserve = defineRequest<{ readonly sku: string }, never, string>()("Reserve")
 const Charge = defineRequest<{ readonly cents: number }, never, string>()("Charge")

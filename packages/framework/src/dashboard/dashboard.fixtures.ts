@@ -1,5 +1,5 @@
 import { memoryWorkflowStore, type MemoryWorkflowStore } from "../workflow-store/memory/index.ts"
-import { awaitAny, call, defineRequest, defineWorkflow, Now, ok, type Workflow } from "../core/index.ts"
+import { awaitAny, call, defineRequest, defineWorkflow, Now, ok, type Workflow } from "../core/index.pure.ts"
 import { dashboardRoutes, localOrBearerToken, type DashboardOptions } from "./index.ts"
 import { createWorker, handler } from "../runtime/index.ts"
 

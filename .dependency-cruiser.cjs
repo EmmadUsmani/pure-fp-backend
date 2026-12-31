@@ -2,11 +2,11 @@
 module.exports = {
   forbidden: [
     {
-      name: "framework-core-is-pure",
-      comment: "The framework's core is plain TypeScript: it may import only other files under its own core/.",
+      name: "pure-files-import-only-pure-files",
+      comment: "A .pure.ts file may import only .pure.ts files, the framework's pure entry among them.",
       severity: "error",
-      from: { path: "^packages/framework/src/core/", pathNot: "\\.(test|fixtures)\\.ts$" },
-      to: { pathNot: "^packages/framework/src/core/" },
+      from: { path: "\\.pure\\.ts$" },
+      to: { pathNot: "\\.pure\\.ts$" },
     },
     {
       name: "app-core-is-pure",
@@ -14,7 +14,7 @@ module.exports = {
         "The app's core/ is plain TypeScript: it may import only other files under core/ and the framework's pure entry.",
       severity: "error",
       from: { path: "^core/" },
-      to: { pathNot: ["^core/", "^packages/framework/src/core/index\\.ts$"] },
+      to: { pathNot: ["^core/", "^packages/framework/src/core/index\\.pure\\.ts$"] },
     },
     {
       name: "framework-does-not-import-the-app",

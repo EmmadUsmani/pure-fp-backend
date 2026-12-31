@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { createApp, socketRoute, type ListeningServer, type RawHandler, type SocketInfo } from "./index.ts"
-import { defineRequest, ok } from "../core/index.ts"
+import { defineRequest, ok } from "../core/index.pure.ts"
 import { handler } from "../runtime/index.ts"
 
 const Unused = defineRequest<Record<string, never>, never, number>()("test/Unused")

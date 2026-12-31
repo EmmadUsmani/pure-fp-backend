@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { err, ok } from "../result.ts"
+import { err, ok } from "../result.pure.ts"
 import {
   call,
   defineRequest,
@@ -12,7 +12,7 @@ import {
   replayLive,
   type History,
   type HistoryEntry,
-} from "./index.ts"
+} from "./index.pure.ts"
 
 const Charge = defineRequest<{ readonly cents: number }, never, string>()("Charge")
 const Notify = defineRequest<{ readonly to: string }>()("Notify")

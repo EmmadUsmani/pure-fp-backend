@@ -1,8 +1,8 @@
-import { deepEqual } from "./equal.ts"
-import { Patched } from "./framework.ts"
-import type { History } from "./history.ts"
-import type { Request } from "./request.ts"
-import type { Workflow } from "./workflow.ts"
+import { deepEqual } from "./equal.pure.ts"
+import { Patched } from "./framework.pure.ts"
+import type { History } from "./history.pure.ts"
+import type { Request } from "./request.pure.ts"
+import type { Workflow } from "./workflow.pure.ts"
 
 export type Replayed<O> =
   /** The first yield with no recorded result: what the interpreter must do next. */

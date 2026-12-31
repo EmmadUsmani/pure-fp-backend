@@ -1,4 +1,4 @@
-import { err, ok, type HistoryEntry } from "../../core/index.ts"
+import { err, ok, type HistoryEntry } from "../../core/index.pure.ts"
 import {
   identityCodec,
   type InstancePage,

@@ -45,7 +45,7 @@ export const checkout = defineWorkflow(
 3. **A workflow is a generator, and its state is its history.** It yields requests, and its state is the list of `{ request, result }` entries so far. A pure `replay(workflow, history)` rebuilds where it is. Every operation is a workflow, including routes, consumers, jobs, schedules and reads. Durability is chosen per workflow: *ephemeral* workflows run in memory with no stored history, *durable* ones persist it.
 4. **Ports and adapters.** Each port has live, in-memory and fault-injecting adapters, so the same workflow runs against all three.
 5. **The outbox is the only way events leave.** The domain write and the outbox row commit in one transaction, and a relay publishes the rows. The mirror image, the inbox, deduplicates incoming messages.
-6. **The build enforces purity.** Lint rules keep `core/` free of dependencies, `throw` and mutation, and ban `Date.now`, `Math.random`, ID generation and I/O globals there. Time and randomness arrive as requests, so they are recorded and replayable.
+6. **The build enforces purity.** A dependency rule and lint rules keep pure code (`.pure.ts` files, and the app's `core/`) free of dependencies, `throw` and mutation, and ban `Date.now`, `Math.random`, ID generation and I/O globals there. Time and randomness arrive as requests, so they are recorded and replayable.
 7. **A ladder of verification.** Types, example tests on in-memory adapters, property tests, seeded fault-injection simulation, then TLA-ts models of the critical protocols. Each rung catches what the one below it cannot.
 8. **Every channel has one owner.** Commands come in through the receiver's API, events go out through the owner's stream, and nobody writes into another service's broker resources.
 9. **The runtime is an internal detail.** Users write workflows and, at most, adapters. The public API does not expose the effect library the interpreter is built on (Effect), so it can be replaced later.
@@ -71,7 +71,7 @@ Folder layout:
 
 ```
 packages/framework/   @pure-fp-backend/framework, the reusable part (see Packages)
-  src/core/     pure: workflow API, replay, Result; zero dependencies
+  src/core/     pure (*.pure.ts): workflow API, replay, Result; zero dependencies
   src/runtime/  the interpreter, workers, scheduler and workflow-store port
   src/http/     createApp: routes and WebSocket routes over Effect's HTTP server
   src/db/       database, transactions, migrations
@@ -174,7 +174,7 @@ The repo is a pnpm workspace. `packages/framework` is `@pure-fp-backend/framewor
 | `.../db`, `.../dedup`, `.../outbox` | Postgres transactions and migrations (the framework's own tables), `dbHandler` (idempotent writes), the outbox and its relay |
 | `.../workflow-store/{memory,db,faulty}`, `.../event-bus/{memory,kafka,faulty}` | the workflow store and event bus drivers |
 | `.../testing`, `.../testing/db`, `.../cli` | the test kit (handler fault injection, seeded random, fake clock, the store contract suite, `replayCorpus`) and the `workflow:inspect` / `workflow:replay` commands |
-| `.../eslint` | the lint preset that enforces purity (`purityRules`) |
+| `.../eslint` | the lint preset that enforces purity (`purityRules`, `defineInPureFiles`) |
 
 Effect stays inside the package; no declaration of these entry points imports it, except the socket route type in `.../http` ([principle 9](docs/principles/9-effect-is-internal.md)). Kafka, RabbitMQ, the MCP SDK, Vitest and fast-check are optional peer dependencies, so an app installs only the ones its subpaths need. In the workspace the exports point at the TypeScript sources; `pnpm --filter @pure-fp-backend/framework build` emits `dist/` with declarations, which `publishConfig.exports` points at.
 

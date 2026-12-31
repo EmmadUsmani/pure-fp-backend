@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { defineRequest, ok } from "../core/index.ts"
+import { defineRequest, ok } from "../core/index.pure.ts"
 import { combineHandlers, handler } from "./handler.ts"
 
 const Ping = defineRequest<{ readonly n: number }, never, number>()("Ping")

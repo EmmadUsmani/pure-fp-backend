@@ -1,4 +1,4 @@
-import { call, defineRequest, defineWorkflow, ok } from "../core/index.ts"
+import { call, defineRequest, defineWorkflow, ok } from "../core/index.pure.ts"
 import { createApp, route, type RouteInput, type StandardSchemaV1 } from "./index.ts"
 import { handler } from "../runtime/index.ts"
 

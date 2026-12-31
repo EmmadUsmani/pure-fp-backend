@@ -1,6 +1,6 @@
-import type { History } from "./history.ts"
-import type { Request } from "./request.ts"
-import type { Workflow } from "./workflow.ts"
+import type { History } from "./history.pure.ts"
+import type { Request } from "./request.pure.ts"
+import type { Workflow } from "./workflow.pure.ts"
 
 export type Driven<O> = { readonly output: O; readonly history: History }
 

@@ -1,4 +1,4 @@
-import { err } from "../../core/index.ts"
+import { err } from "../../core/index.pure.ts"
 import type { Handler, Handlers } from "../../runtime/index.ts"
 import { chooseFault, injectedFault, type FaultOptions } from "./fault.ts"
 

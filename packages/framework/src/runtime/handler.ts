@@ -1,4 +1,4 @@
-import type { IdempotencyKey, RequestDefinition, Result } from "../core/index.ts"
+import type { IdempotencyKey, RequestDefinition, Result } from "../core/index.pure.ts"
 
 /** What the runtime tells an adapter about the step it is carrying out. */
 export type HandlerContext = {

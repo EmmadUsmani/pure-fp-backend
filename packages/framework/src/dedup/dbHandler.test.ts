@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { defineRequest, ok, type IdempotencyKey, type Result } from "../core/index.ts"
+import { defineRequest, ok, type IdempotencyKey, type Result } from "../core/index.pure.ts"
 import { dbHandler, processedRequests } from "./index.ts"
 import { query, type Database, type Tx } from "../db/index.ts"
 import type { HandlerContext } from "../runtime/index.ts"

@@ -11,7 +11,7 @@ import {
   ok,
   sleepUntil,
   type Request,
-} from "../core/index.ts"
+} from "../core/index.pure.ts"
 import { combineHandlers, handler, runEphemeral, type HandlerContext } from "./index.ts"
 
 const Wait = defineRequest<{ readonly millis: number; readonly label: string }, never, string>()("test/Wait")

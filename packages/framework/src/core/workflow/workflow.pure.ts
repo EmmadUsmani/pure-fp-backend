@@ -1,4 +1,4 @@
-import type { Outcome, Request } from "./request.ts"
+import type { Outcome, Request } from "./request.pure.ts"
 
 /** A workflow body: a generator that yields requests and returns its output. It never performs I/O. */
 export type WorkflowBody<I, O> = (input: I) => Generator<Request, O, unknown>

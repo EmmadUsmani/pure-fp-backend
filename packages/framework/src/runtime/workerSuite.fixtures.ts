@@ -16,7 +16,7 @@ import {
   sleepUntil,
   startChild,
   type Workflow,
-} from "../core/index.ts"
+} from "../core/index.pure.ts"
 import {
   createWorker,
   handler,

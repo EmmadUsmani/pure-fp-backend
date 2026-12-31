@@ -1,5 +1,5 @@
-import { ok } from "../result.ts"
-import { All, defineRequest, type Request } from "./index.ts"
+import { ok } from "../result.pure.ts"
+import { All, defineRequest, type Request } from "./index.pure.ts"
 
 export const Step = defineRequest<{ readonly label: string }, never, string>()("Step")
 

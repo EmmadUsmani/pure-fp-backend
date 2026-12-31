@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { err, ok } from "../result.ts"
+import { err, ok } from "../result.pure.ts"
 import {
   call,
   defineRequest,
@@ -10,7 +10,7 @@ import {
   type History,
   type Request,
   type Unavailable,
-} from "./index.ts"
+} from "./index.pure.ts"
 
 const Reserve = defineRequest<{ readonly sku: string }, never, string>()("Reserve")
 const Charge = defineRequest<{ readonly cents: number }, never, string>()("Charge")

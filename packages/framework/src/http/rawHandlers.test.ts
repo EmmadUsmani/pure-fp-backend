@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { call, defineRequest, defineWorkflow, ok } from "../core/index.ts"
+import { call, defineRequest, defineWorkflow, ok } from "../core/index.pure.ts"
 import { createApp, route, type RawHandler } from "./index.ts"
 import { handler } from "../runtime/index.ts"
 import { testApp } from "./http.fixtures.ts"

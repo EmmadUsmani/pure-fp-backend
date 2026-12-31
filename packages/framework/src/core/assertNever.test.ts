@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { assertNever } from "./assertNever.ts"
+import { assertNever } from "./assertNever.pure.ts"
 
 describe("assertNever", () => {
   it("throws when reached at runtime", () => {

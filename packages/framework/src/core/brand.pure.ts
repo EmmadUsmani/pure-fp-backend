@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "./result.ts"
+import { err, ok, type Result } from "./result.pure.ts"
 
 declare const brand: unique symbol
 
