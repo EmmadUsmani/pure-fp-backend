@@ -1,25 +1,21 @@
 import { kafkaEventBus } from "@pure-fp-backend/framework/event-bus/kafka"
-import { kafkaOrderEvents, memoryLiveEvents, type OrderEventSource } from "../../modules/live/index.ts"
-import { loggingEventBus } from "../loggingEventBus.ts"
-import { memoryMaintenance, pgMaintenance } from "../../modules/maintenance/index.ts"
-import { memoryOrderStore, type MemoryOrderStore, pgOrderStore } from "../../modules/orders/index.ts"
-import { memoryPaymentProvider, type MemoryCharge, pgPaymentProvider } from "../../modules/payments/index.ts"
-import { memoryStockStore, type MemoryStockStore, pgStockStore } from "../../modules/inventory/index.ts"
-import { memoryWorkflowStore } from "@pure-fp-backend/framework/workflow-store/memory"
-import { dbWorkflowStore } from "@pure-fp-backend/framework/workflow-store/db"
 import { createDatabase, type Database } from "@pure-fp-backend/framework/db"
+import { createBackend, dbDriver, memoryDriver, type Backend as ModuleBackend, type Module } from "@pure-fp-backend/framework/module"
 import type { EventBus } from "@pure-fp-backend/framework/outbox"
-import { combineHandlers, type Handlers, type WorkflowStore } from "@pure-fp-backend/framework/runtime"
+import type { Handlers } from "@pure-fp-backend/framework/runtime"
+import { memoryStockStore, type MemoryStockStore, inventoryModule } from "../../modules/inventory/index.ts"
+import { kafkaOrderEvents, memoryLiveEvents, type OrderEventSource } from "../../modules/live/index.ts"
+import { memoryOrderStore, type MemoryOrderStore, ordersModule } from "../../modules/orders/index.ts"
+import { memoryPaymentProvider, type MemoryCharge, paymentsModule } from "../../modules/payments/index.ts"
+import { loggingEventBus } from "../loggingEventBus.ts"
+import { modules } from "../modules.ts"
 import type { AppConfig } from "./config.ts"
 
 /** Where the application's outbox lives, for the relay: only a database-backed application has one. */
 export type OutboxSource = { readonly database: Database; readonly url: string; readonly bus: EventBus }
 
-/** Everything the roles share: the adapters that carry out the domain's requests, and the workflow store. */
-export type Backend = {
-  /** Orders, stock, payments and maintenance. */
-  readonly handlers: Handlers
-  readonly workflowStore: WorkflowStore
+/** Everything the roles share: the modules wired to a driver, plus what only the application knows about. */
+export type Backend = ModuleBackend & {
   /** Where the live socket learns that an order changed. */
   readonly liveEvents: OrderEventSource
   readonly outbox?: OutboxSource
@@ -45,9 +41,20 @@ export const memoryBackend = (): MemoryBackend => {
   const stock = memoryStockStore()
   const payments = memoryPaymentProvider({ approveUnknown: true })
   const live = memoryLiveEvents()
+  // These modules get the stores made here in place of ones of their own, so that they can be looked into.
+  const exposed = new Map<string, Handlers>([
+    [ordersModule.name, orders.handlers],
+    [inventoryModule.name, stock.handlers],
+    [paymentsModule.name, payments.handlers],
+  ])
+  const withExposedStore = (module: Module): Module => {
+    const handlers = exposed.get(module.name)
+    return handlers === undefined ? module : { ...module, handlers: { ...module.handlers, memory: () => handlers } }
+  }
+  const backend = createBackend({ modules: modules.map(withExposedStore), driver: memoryDriver() })
   return {
-    handlers: live.observe(combineHandlers(orders.handlers, stock.handlers, payments.handlers, memoryMaintenance())),
-    workflowStore: memoryWorkflowStore(),
+    ...backend,
+    handlers: live.observe(backend.handlers),
     liveEvents: live.source,
     orders,
     stock,
@@ -61,7 +68,7 @@ export const memoryBackend = (): MemoryBackend => {
  * The relay publishes the outbox to Kafka when `kafkaBrokers` is given and only logs it otherwise, and the live
  * socket reads order changes back from Kafka's `order.events`; without Kafka the socket has no changes to report.
  */
-export const pgBackend = ({
+export const dbBackend = ({
   databaseUrl,
   workflowDatabaseUrl,
   kafkaBrokers,
@@ -74,8 +81,7 @@ export const pgBackend = ({
   const kafka = kafkaBrokers === undefined ? undefined : kafkaEventBus({ brokers: kafkaBrokers })
   const workflowDatabase = workflowDatabaseUrl === undefined ? database : createDatabase({ url: workflowDatabaseUrl })
   return {
-    handlers: combineHandlers(pgOrderStore(database), pgStockStore(database), pgPaymentProvider(database), pgMaintenance(database)),
-    workflowStore: dbWorkflowStore(workflowDatabase),
+    ...createBackend({ modules, driver: dbDriver({ database, workflowDatabase }) }),
     liveEvents: kafkaBrokers === undefined ? noLiveEvents : kafkaOrderEvents({ brokers: kafkaBrokers }),
     outbox: { database, url: databaseUrl, bus: kafka ?? loggingEventBus() },
     close: async () => {
@@ -86,5 +92,6 @@ export const pgBackend = ({
   }
 }
 
-export const createBackend = ({ databaseUrl, workflowDatabaseUrl, kafkaBrokers }: Pick<AppConfig, "databaseUrl" | "workflowDatabaseUrl" | "kafkaBrokers">): Backend =>
-  databaseUrl === undefined ? memoryBackend() : pgBackend({ databaseUrl, workflowDatabaseUrl, kafkaBrokers })
+/** The backend the configuration asks for: Postgres when there is a `databaseUrl`, memory otherwise. */
+export const openBackend = ({ databaseUrl, workflowDatabaseUrl, kafkaBrokers }: Pick<AppConfig, "databaseUrl" | "workflowDatabaseUrl" | "kafkaBrokers">): Backend =>
+  databaseUrl === undefined ? memoryBackend() : dbBackend({ databaseUrl, workflowDatabaseUrl, kafkaBrokers })

@@ -1,5 +1,6 @@
 export * from "./index.pure.ts"
-export { pgStockStore } from "./db.ts"
+export { dbStockStore } from "./db.ts"
 export { settledHoldDetails, stockFromRows, stockToRows, type StockHoldRow, type StockItemRow } from "./db.mapper.ts"
 export { stockHolds, stockItems } from "./db.schema.ts"
 export { memoryStockStore, type MemoryStockStore } from "./memory.ts"
+export { inventoryModule } from "./module.ts"

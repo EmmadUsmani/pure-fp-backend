@@ -5,7 +5,7 @@ import { eventsTopic, kafkaEventBus } from "@pure-fp-backend/framework/event-bus
 import { createApp } from "@pure-fp-backend/framework/http"
 import { liveOperations } from "../liveOperations.ts"
 import { createRelay, type EventBus } from "@pure-fp-backend/framework/outbox"
-import { appHandlers, createDurableWorker, parseConfig, pgBackend, startApp } from "./index.ts"
+import { createDurableWorker, parseConfig, dbBackend, startApp } from "./index.ts"
 import { seedStock } from "./seedStock.ts"
 import { routes } from "../http/routes.ts"
 import { client as httpClient, seedFor, waitFor } from "./support.fixtures.ts"
@@ -68,9 +68,9 @@ describe("the live hub fed by Kafka", () => {
   const topic = trackTopic(eventsTopic(aggregatetype))
 
   const setup = async () => {
-    const backend = pgBackend({ databaseUrl })
+    const backend = dbBackend({ databaseUrl })
     cleanups.push(() => backend.close())
-    const handlers = appHandlers(backend)
+    const handlers = backend.handlers
     await seedStock(handlers, seedFor("sku-a=5,sku-b=5"))
     const hub = await createLiveHub({
       events: kafkaOrderEvents({ brokers, topic, groupId: groupName("live"), clientId: `${runId}-live` }),

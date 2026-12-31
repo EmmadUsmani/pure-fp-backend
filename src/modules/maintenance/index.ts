@@ -1,4 +1,5 @@
 export * from "./index.pure.ts"
-export { pgMaintenance } from "./db.ts"
+export { dbMaintenance } from "./db.ts"
 export { memoryMaintenance } from "./memory.ts"
 export { cleanupSchedule } from "./schedule.ts"
+export { maintenanceModule } from "./module.ts"

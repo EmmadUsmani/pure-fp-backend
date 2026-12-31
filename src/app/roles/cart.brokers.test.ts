@@ -1,13 +1,12 @@
 import { call, defineWorkflow, NewId, ok } from "@pure-fp-backend/framework"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { StartCheckout, placeOrder } from "../../modules/checkout/index.pure.ts"
-import { checkoutHandlers } from "../../modules/checkout/index.ts"
+import { StartCheckout } from "../../modules/checkout/index.pure.ts"
 import { instances } from "@pure-fp-backend/framework/workflow-store/db"
 import { orders } from "../../modules/orders/index.ts"
 import { kafkaConsumer, type KafkaConsumer } from "@pure-fp-backend/framework/consumers/kafka"
 import { query } from "@pure-fp-backend/framework/db"
-import { cartCheckedOut, createCartConsumer, pgBackend, type Backend } from "./index.ts"
+import { cartCheckedOut, createCartConsumer, dbBackend, type Backend } from "./index.ts"
 import { combineHandlers, handler } from "@pure-fp-backend/framework/runtime"
 import { cartSimulator, randomCart, type CartCheckedOutEvent } from "../../../simulators/cart.ts"
 import { useAppDatabase, databaseUrl } from "../testkit/appDatabase.fixtures.ts"
@@ -34,7 +33,7 @@ afterEach(async () => {
 })
 
 const backend = (): Backend => {
-  const created = pgBackend({ databaseUrl })
+  const created = dbBackend({ databaseUrl })
   cleanups.push(() => created.close())
   return created
 }
@@ -90,9 +89,9 @@ describe("the cart consumer", () => {
       topic,
       deadLetterTopic,
       schema: cartCheckedOut.schema,
-      workflow: placeOrder,
+      workflow: cartCheckedOut.workflow,
       toInput: cartCheckedOut.toInput,
-      runtime: { handlers: combineHandlers(shared.handlers, checkoutHandlers(shared.workflowStore), failingStart), policies: { [StartCheckout.type]: { maxAttempts: 1 } } },
+      runtime: { handlers: combineHandlers(shared.handlers, failingStart), policies: { [StartCheckout.type]: { maxAttempts: 1 } } },
       maxAttempts: 1000,
       retryBackoffMillis: 20,
       log: quiet,

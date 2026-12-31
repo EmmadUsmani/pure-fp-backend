@@ -44,7 +44,7 @@ const lockAuthorization = (tx: Tx, authorizationId: string) =>
  * always charges, and voiding an authorization refunds its charges once and makes later captures of it fail.
  * It declines no capture unless the authorization id starts with `decline`.
  */
-export const pgPaymentProvider = (database: Database): Handlers =>
+export const dbPaymentProvider = (database: Database): Handlers =>
   combineHandlers(
     handler(CapturePayment, (payload, context) =>
       database.transaction(async (tx) => {

@@ -1,19 +1,16 @@
-import { checkoutHandlers, cartCheckedOut } from "../../modules/checkout/index.ts"
-import { markShipped } from "../../modules/orders/index.pure.ts"
-import { placeOrder } from "../../modules/checkout/index.pure.ts"
+import { cartCheckedOut } from "../../modules/checkout/index.ts"
 import { kafkaConsumer, type KafkaConsumer, type KafkaConsumerOptions } from "@pure-fp-backend/framework/consumers/kafka"
 import { rabbitConsumer, startWhenPossible, type RabbitConsumer, type RabbitConsumerOptions } from "@pure-fp-backend/framework/consumers/rabbit"
-import { routes } from "../http/routes.ts"
+import { appRoutes } from "../http/routes.ts"
 import { dashboardRoutes, type DashboardOptions } from "@pure-fp-backend/framework/dashboard"
 import { createApp, type App } from "@pure-fp-backend/framework/http"
 import { createLiveHub, liveRoute } from "../../modules/live/index.ts"
 import { liveOperations } from "../liveOperations.ts"
+import type { KafkaConsumerDefinition, RabbitConsumerDefinition } from "@pure-fp-backend/framework/module"
 import { createRelay, type Relay } from "@pure-fp-backend/framework/outbox"
-import { combineHandlers, createScheduler, createWorker, type DurableWorker, type Scheduler, type WorkerOptions } from "@pure-fp-backend/framework/runtime"
+import { createScheduler, createWorker, type DurableWorker, type Scheduler, type WorkerOptions } from "@pure-fp-backend/framework/runtime"
 import type { Backend } from "./backend.ts"
 import type { StockSeed } from "./config.ts"
-import { durableWorkflows, schedules } from "./durable.ts"
-import { appHandlers } from "./handlers.ts"
 import { seedStock } from "./seedStock.ts"
 import { warehouseShipments } from "../../modules/orders/index.ts"
 
@@ -33,66 +30,84 @@ export type WebAppOptions = {
  * read-only workflow dashboard over the same workflow store.
  */
 export const createWebApp = async (backend: Backend, { seed = [], dashboard = {} }: WebAppOptions = {}): Promise<WebApp> => {
-  const handlers = appHandlers(backend)
+  const { handlers } = backend
   await seedStock(handlers, seed)
   const hub = await createLiveHub({ events: backend.liveEvents, ...liveOperations({ handlers }) })
-  const pages = dashboardRoutes({ store: backend.workflowStore, workflows: durableWorkflows, ...dashboard })
-  const app = createApp(routes, { handlers, sockets: [liveRoute(hub)], fetchHandlers: [(request, { remoteAddress }) => pages.handle(request, remoteAddress)] })
+  const pages = dashboardRoutes({ store: backend.workflowStore, workflows: backend.durableWorkflows, ...dashboard })
+  const app = createApp(appRoutes(backend.routes), { handlers, sockets: [liveRoute(hub)], fetchHandlers: [(request, { remoteAddress }) => pages.handle(request, remoteAddress)] })
   return { ...app, close: () => hub.close() }
 }
 
 /** Runs the durable workflows (the checkout and the maintenance job) from the workflow store. */
 export const createDurableWorker = (backend: Backend, options: Partial<WorkerOptions> = {}): DurableWorker =>
-  createWorker({ workflows: durableWorkflows, store: backend.workflowStore, handlers: backend.handlers, ...options })
+  createWorker({ workflows: backend.durableWorkflows, store: backend.workflowStore, handlers: backend.handlers, ...options })
 
 /** Starts the instance of each cron tick as it comes due. */
-export const createCronScheduler = (backend: Backend): Scheduler => createScheduler({ store: backend.workflowStore, schedules })
+export const createCronScheduler = (backend: Backend): Scheduler => createScheduler({ store: backend.workflowStore, schedules: backend.schedules })
 
 /** Publishes the outbox; undefined for a backend without one. */
 export const createOutboxRelay = ({ outbox }: Backend): Relay | undefined =>
   outbox === undefined ? undefined : createRelay({ database: outbox.database, bus: outbox.bus, url: outbox.url })
 
-/** What a test or a deployment may change about the cart consumer; the defaults are the application's own. */
+/** What a test or a deployment may change about a Kafka consumer; the defaults are its definition's. */
 export type CartConsumerOptions = Pick<
   Partial<KafkaConsumerOptions<unknown, unknown, never>>,
   "groupId" | "topic" | "deadLetterTopic" | "maxAttempts" | "retryBackoffMillis" | "concurrency" | "log" | "clientId"
 > & { readonly brokers: readonly string[] }
 
-/** Consumes the cart service's `cart.checked_out` events and places an order for each, once, however often one is delivered. */
-export const createCartConsumer = (backend: Backend, { brokers, ...overrides }: CartConsumerOptions): KafkaConsumer =>
+/** Runs a module's Kafka consumer definition on the backend's handlers. */
+export const createKafkaConsumer = (
+  backend: Backend,
+  { topic, groupId, schema, workflow, toInput, deadLetterTopic }: KafkaConsumerDefinition,
+  { brokers, ...overrides }: CartConsumerOptions,
+): KafkaConsumer =>
   kafkaConsumer({
     brokers,
-    groupId: cartCheckedOut.groupId,
-    topic: cartCheckedOut.topic,
-    schema: cartCheckedOut.schema,
-    workflow: placeOrder,
-    toInput: cartCheckedOut.toInput,
-    runtime: { handlers: combineHandlers(backend.handlers, checkoutHandlers(backend.workflowStore)) },
+    groupId,
+    topic,
+    schema,
+    workflow,
+    toInput,
+    ...(deadLetterTopic === undefined ? {} : { deadLetterTopic }),
+    runtime: { handlers: backend.handlers },
     ...overrides,
   })
 
-/** What a test or a deployment may change about the warehouse consumer; the defaults are the application's own. */
+/** Consumes the cart service's `cart.checked_out` events and places an order for each, once, however often one is delivered. */
+export const createCartConsumer = (backend: Backend, options: CartConsumerOptions): KafkaConsumer =>
+  createKafkaConsumer(backend, cartCheckedOut, options)
+
+/** What a test or a deployment may change about a RabbitMQ consumer; the defaults are its definition's. */
 export type WarehouseConsumerOptions = Pick<
   Partial<RabbitConsumerOptions<unknown, unknown, never>>,
   "queue" | "exchange" | "maxAttempts" | "deadLetterExchange" | "log"
 > & { readonly url: string; readonly retryBackoffMillis?: number }
 
 /**
- * Consumes the warehouse's `ShipmentDispatched` events and marks each order shipped, once, however often one is
- * delivered. Starting does not wait for the warehouse: until it has declared its exchange the consumer keeps trying.
+ * Runs a module's RabbitMQ consumer definition on the backend's handlers. Starting does not wait for the producer:
+ * until it has declared its exchange the consumer keeps trying.
  */
-export const createWarehouseConsumer = (backend: Backend, { url, retryBackoffMillis, ...overrides }: WarehouseConsumerOptions): RabbitConsumer =>
+export const createRabbitConsumer = (
+  backend: Backend,
+  { exchange, queue, routingKey, schema, workflow, toInput, deadLetterExchange }: RabbitConsumerDefinition,
+  { url, retryBackoffMillis, ...overrides }: WarehouseConsumerOptions,
+): RabbitConsumer =>
   startWhenPossible(
     rabbitConsumer({
       url,
-      exchange: warehouseShipments.exchange,
-      queue: warehouseShipments.queue,
-      routingKey: warehouseShipments.routingKey,
-      schema: warehouseShipments.schema,
-      workflow: markShipped,
-      toInput: warehouseShipments.toInput,
+      exchange,
+      queue,
+      routingKey,
+      schema,
+      workflow,
+      toInput,
+      ...(deadLetterExchange === undefined ? {} : { deadLetterExchange }),
       runtime: { handlers: backend.handlers },
       ...overrides,
     }),
     { ...(retryBackoffMillis === undefined ? {} : { retryBackoffMillis }), ...(overrides.log === undefined ? {} : { log: overrides.log }) },
   )
+
+/** Consumes the warehouse's `ShipmentDispatched` events and marks each order shipped, once, however often one is delivered. */
+export const createWarehouseConsumer = (backend: Backend, options: WarehouseConsumerOptions): RabbitConsumer =>
+  createRabbitConsumer(backend, warehouseShipments, options)

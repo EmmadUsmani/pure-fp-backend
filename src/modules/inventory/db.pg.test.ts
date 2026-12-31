@@ -1,6 +1,6 @@
 import type { IdempotencyKey, RequestDefinition } from "@pure-fp-backend/framework"
 import { describe, expect, it } from "vitest"
-import { pgStockStore } from "./db.ts"
+import { dbStockStore } from "./db.ts"
 import { stockHolds, stockItems } from "./db.schema.ts"
 import { outboxEventId } from "@pure-fp-backend/framework/outbox"
 import { query } from "@pure-fp-backend/framework/db"
@@ -13,7 +13,7 @@ import { useDatabase } from "../../app/testkit/database.fixtures.ts"
 import { stockStoreContract } from "./stockStoreContract.fixtures.ts"
 
 const database = useDatabase()
-const handlers = pgStockStore(database)
+const handlers = dbStockStore(database)
 
 const hold = { holdId: holdId("h1"), orderId: orderId("o1"), quantity: quantity(2) }
 const reserved: StockItem = { sku, onHand: quantity(5), holds: [hold], settled: [] }
@@ -30,7 +30,7 @@ const call = <P, E, A>(definition: RequestDefinition<string, P, E, A>, payload: 
     signal: new AbortController().signal,
   })
 
-describe("pgStockStore rows", () => {
+describe("dbStockStore rows", () => {
   it("writes the item and one row per hold", async () => {
     await call(SaveStock, { item: reserved, expectedVersion: 0, events: [reservedEvent] }, "wf/1")
 
@@ -62,7 +62,7 @@ describe("pgStockStore rows", () => {
   })
 })
 
-describe("pgStockStore outbox", () => {
+describe("dbStockStore outbox", () => {
   it("writes one outbox row per event, as a stock aggregate keyed by the SKU", async () => {
     await call(SaveStock, { item: reserved, expectedVersion: 0, events: [restocked, reservedEvent] }, "wf/3")
 
@@ -93,7 +93,7 @@ describe("pgStockStore outbox", () => {
   })
 })
 
-describe("pgStockStore corrupt rows", () => {
+describe("dbStockStore corrupt rows", () => {
   const insertItem = () => database.transaction((tx) => tx.execute(query.insert(stockItems).values({ sku, onHand: 3, version: 1 })))
 
   it("rejects a Load of an item with a negative onHand, naming the table and the key", async () => {
@@ -123,7 +123,7 @@ describe("pgStockStore corrupt rows", () => {
 
 describe("postgres adapters", () => {
   stockStoreContract(() => ({
-    handlers: pgStockStore(database),
+    handlers: dbStockStore(database),
     events: outboxEvents<InventoryEvent>(database, "stock"),
   }))
 })

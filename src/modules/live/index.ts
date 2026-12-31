@@ -4,3 +4,4 @@ export { decodeOrderEvent, kafkaOrderEvents, type KafkaOrderEventsOptions } from
 export { memoryLiveEvents, type MemoryLiveEvents } from "./memory.ts"
 export type { OrderEventSource, VersionedOrderEvent } from "./orderEventSource.ts"
 export { liveRoute } from "./route.ts"
+export { liveModule } from "./module.ts"

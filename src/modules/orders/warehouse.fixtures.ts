@@ -3,7 +3,7 @@ import { call, defineRequest, defineWorkflow, ok, type Result, type Workflow } f
 import { Connection } from "rabbitmq-client"
 import { afterAll, afterEach, beforeAll } from "vitest"
 import { migrationsDirectory } from "../../app/testkit/database.fixtures.ts"
-import { pgOrderStore } from "./db.ts"
+import { dbOrderStore } from "./db.ts"
 import { orders } from "./db.schema.ts"
 import { outbox } from "@pure-fp-backend/framework/outbox"
 import { markShippedInput, shipmentDispatchedKey, shipmentDispatchedSchema } from "./warehouse.ts"
@@ -23,7 +23,7 @@ import { chargeId, holdId, lines } from "./orders.fixtures.ts"
 export const url = process.env.RABBITMQ_URL ?? "amqp://pfb:pfb@localhost:55672"
 
 export const database = createDatabase({ url: process.env.DATABASE_URL ?? defaultDatabaseUrl, migrations: migrationsDirectory })
-export const realHandlers = pgOrderStore(database)
+export const realHandlers = dbOrderStore(database)
 
 /** Names every broker resource and order of a run with a prefix unique to it, so runs never meet and cleanup is exact. */
 const runId = `pfb-test-${randomUUID().slice(0, 8)}`

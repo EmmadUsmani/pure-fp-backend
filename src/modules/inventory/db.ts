@@ -58,7 +58,7 @@ const replaceHolds = async (tx: Tx, sku: Sku, holds: readonly StockHoldRow[]): P
  * `stock_holds` row per hold. Holds come back ordered by hold id; nothing in the domain depends on their order.
  * Every call runs through `dbHandler`. `Load` rejects on a corrupt row (an infrastructure fault, not a domain outcome).
  */
-export const pgStockStore = (database: Database): Handlers =>
+export const dbStockStore = (database: Database): Handlers =>
   combineHandlers(
     dbHandler(LoadStock, database, async ({ sku }, tx) => {
       const [itemRow] = await tx.rows(query.select().from(stockItems).where(eq(stockItems.sku, sku)))
