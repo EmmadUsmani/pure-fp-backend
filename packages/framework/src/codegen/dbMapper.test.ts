@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { Customer } from "../../../../examples/codegen-demo/customer/domain.ts"
-import { customerFromRow, customerToRow, describeCorruptRow, valueOrThrow } from "../../../../examples/codegen-demo/customer/mapper.ts"
-import { articleFromRow, articleToRow } from "../../../../examples/codegen-demo/article/mapper.ts"
+import type { Customer } from "../../../../examples/codegen-demo/customer/types.pure.ts"
+import { customerFromRow, customerToRow, describeCorruptRow, valueOrThrow } from "../../../../examples/codegen-demo/customer/db.mapper.ts"
+import { articleFromRow, articleToRow } from "../../../../examples/codegen-demo/article/db.mapper.ts"
 
 const customer: Customer = {
   id: "c-1",

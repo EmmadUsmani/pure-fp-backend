@@ -1,15 +1,18 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { asc, eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { articleFromRow } from "../../../../examples/codegen-demo/article/mapper.ts"
-import { pgArticleStore } from "../../../../examples/codegen-demo/article/pgStore.ts"
-import { LoadArticle, SaveArticle } from "../../../../examples/codegen-demo/article/requests.ts"
-import { pgCustomerStore } from "../../../../examples/codegen-demo/customer/pgStore.ts"
-import { LoadCustomer, SaveCustomer } from "../../../../examples/codegen-demo/customer/requests.ts"
-import { articles, customers } from "../../../../examples/codegen-demo/schema.ts"
+import { articleFromRow } from "../../../../examples/codegen-demo/article/db.mapper.ts"
+import { dbArticleStore } from "../../../../examples/codegen-demo/article/db.ts"
+import { LoadArticle, SaveArticle } from "../../../../examples/codegen-demo/article/requests.pure.ts"
+import { dbCustomerStore } from "../../../../examples/codegen-demo/customer/db.ts"
+import { customerModule } from "../../../../examples/codegen-demo/customer/module.ts"
+import { LoadCustomer, SaveCustomer } from "../../../../examples/codegen-demo/customer/requests.pure.ts"
+import { articles } from "../../../../examples/codegen-demo/article/db.schema.ts"
+import { customers } from "../../../../examples/codegen-demo/customer/db.schema.ts"
 import { outbox } from "../outbox/index.ts"
 import { createDatabase, defaultDatabaseUrl, query } from "../db/index.ts"
 import { processedRequests } from "../dedup/index.ts"
+import { createBackend, dbDriver } from "../module/index.ts"
 import { invoker } from "../testing/index.ts"
 import { ada, customerStoreContract } from "./customerStoreContract.fixtures.ts"
 import { demoDirectory } from "./demo.fixtures.ts"
@@ -54,17 +57,23 @@ const outboxFor = (aggregatetype: string) =>
     ),
   )
 
-describe("the generated Postgres store", () => {
+describe("the generated database store", () => {
   customerStoreContract(() => ({
-    handlers: pgCustomerStore(database),
+    handlers: dbCustomerStore(database),
     events: async () =>
       (await outboxFor("customer")).map(({ payload }) =>
         Object.fromEntries(Object.entries(payload as object).filter(([key]) => key !== "aggregateVersion")) as { readonly type: string },
       ),
   }))
 
+  it("is wired into a backend by the generated module manifest", async () => {
+    const { handlers } = createBackend({ modules: [customerModule], driver: dbDriver({ database }) })
+    await invoker(handlers)(SaveCustomer, { customer: ada, expectedVersion: 0, events: [] })
+    expect(await database.transaction((tx) => tx.rows(query.select({ id: customers.id }).from(customers)))).toEqual([{ id: "c-1" }])
+  })
+
   it("writes the row, and one outbox row per event stamped with the new version, in one transaction", async () => {
-    const call = invoker(pgCustomerStore(database))
+    const call = invoker(dbCustomerStore(database))
     await call(SaveCustomer, { customer: ada, expectedVersion: 0, events: [{ type: "CustomerSignedUp" }, { type: "CustomerWelcomed" }] })
     await call(SaveCustomer, { customer: { ...ada, tier: "gold" }, expectedVersion: 1, events: [{ type: "CustomerUpgraded" }] })
 
@@ -78,7 +87,7 @@ describe("the generated Postgres store", () => {
   })
 
   it("writes no outbox row and keeps the stored row when a save conflicts", async () => {
-    const call = invoker(pgCustomerStore(database))
+    const call = invoker(dbCustomerStore(database))
     await call(SaveCustomer, { customer: ada, expectedVersion: 0, events: [{ type: "CustomerSignedUp" }] })
 
     const stale = await call(SaveCustomer, { customer: { ...ada, name: "Other" }, expectedVersion: 0, events: [{ type: "CustomerRenamed" }] })
@@ -89,7 +98,7 @@ describe("the generated Postgres store", () => {
   })
 
   it("rejects a Load of a corrupt row instead of answering", async () => {
-    const call = invoker(pgCustomerStore(database))
+    const call = invoker(dbCustomerStore(database))
     await call(SaveCustomer, { customer: ada, expectedVersion: 0, events: [] })
     await database.transaction((tx) => tx.execute(query.update(customers).set({ tier: sql`'platinum'` }).where(eq(customers.id, "c-1"))))
 
@@ -97,7 +106,7 @@ describe("the generated Postgres store", () => {
   })
 
   it("stores a table keyed by a database-assigned number, and conflicts on it too", async () => {
-    const call = invoker(pgArticleStore(database))
+    const call = invoker(dbArticleStore(database))
     const article = { id: 41, title: "T", rating: 3.5, scores: [1, 2], publishedAt: "2026-05-06T00:00:00.000Z" }
 
     expect(await call(SaveArticle, { article, expectedVersion: 0, events: [{ type: "ArticlePublished" }] })).toEqual({ ok: true, value: { version: 1 } })

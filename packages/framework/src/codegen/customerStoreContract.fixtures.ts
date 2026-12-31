@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import type { Customer, CustomerEvent } from "../../../../examples/codegen-demo/customer/domain.ts"
-import { LoadCustomer, SaveCustomer } from "../../../../examples/codegen-demo/customer/requests.ts"
+import type { Customer, CustomerEvent } from "../../../../examples/codegen-demo/customer/types.pure.ts"
+import { LoadCustomer, SaveCustomer } from "../../../../examples/codegen-demo/customer/requests.pure.ts"
 import type { Handlers } from "../runtime/index.ts"
 import { invoker } from "../testing/index.ts"
 

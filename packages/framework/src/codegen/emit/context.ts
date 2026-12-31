@@ -15,3 +15,6 @@ export type EmitContext = {
 }
 
 export type Emitter = (context: EmitContext) => string
+
+/** Where the starter types are written, and what the other files import them from when no domain module is given. */
+export const generatedTypesModule = "./types.pure.ts"

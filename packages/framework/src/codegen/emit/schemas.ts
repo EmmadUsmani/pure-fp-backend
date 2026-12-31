@@ -40,7 +40,7 @@ const asTimestamp: Checker<string> = (value, field) =>
 
 const isOptional = ({ nullable, defaulted }: ColumnModel): boolean => nullable || defaulted
 
-export const emitInputSchema: Emitter = ({ header, names, table }) => {
+export const emitSchemas: Emitter = ({ header, names, table }) => {
   const { pascal } = names
   const inputs = table.columns
     .filter(({ generated }) => !generated)

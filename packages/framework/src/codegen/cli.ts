@@ -12,7 +12,7 @@ export const usage = `usage: pfb-generate entity --table <module>#<export> --ent
   --table    the module that exports the Drizzle table, and the export's name (./app/schema/customers.ts#customers)
   --entity   the PascalCase entity name (Customer)
   --out      the folder to write <entity>/ into
-  --domain   the module exporting <Entity> and <Entity>Event; omitted, a starter domain.ts is generated
+  --domain   the .pure.ts module exporting <Entity> and <Entity>Event; omitted, a starter types.pure.ts is generated
   --force    overwrite generated files that differ from what would be written`
 
 const isPath = (specifier: string): boolean => specifier.startsWith(".") || path.isAbsolute(specifier)
@@ -22,6 +22,12 @@ const specifierFrom = (entityDirectory: string, specifier: string): string => {
   if (!isPath(specifier)) return specifier
   const relative = path.relative(entityDirectory, path.resolve(specifier))
   return relative.startsWith(".") ? relative : `./${relative}`
+}
+
+/** `requests.pure.ts` imports the domain module, and a pure file may import only pure files. A package name can't be checked here. */
+const assertPureDomain = (specifier: string): void => {
+  if (!isPath(specifier) || specifier.endsWith(".pure.ts")) return
+  throw new Error(`--domain must be a .pure.ts module, because the generated requests.pure.ts imports it; got ${specifier}`)
 }
 
 const loadTable = async (specifier: string, exportName: string): Promise<PgTable> => {
@@ -54,6 +60,7 @@ export const main = async (argv: readonly string[], out: (line: string) => void 
       out(usage)
       return 2
     }
+    if (values.domain !== undefined) assertPureDomain(values.domain)
     const entityDirectory = path.resolve(values.out, entityNames(values.entity).camel)
     const written = generateEntity({
       table: await loadTable(tableModule, tableExportName),
