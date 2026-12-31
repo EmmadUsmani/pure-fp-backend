@@ -1,4 +1,4 @@
-/** A computation that either succeeded with `value` or failed with `error`. core/ never throws. */
+/** A computation that either succeeded with `value` or failed with `error`. Pure code never throws. */
 export type Result<E, A> =
   | { readonly ok: true; readonly value: A }
   | { readonly ok: false; readonly error: E }

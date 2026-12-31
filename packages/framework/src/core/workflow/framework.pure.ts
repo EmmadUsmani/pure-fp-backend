@@ -1,5 +1,5 @@
-import type { Result } from "../result.ts"
-import { defineRequest, type Request } from "./request.ts"
+import type { Result } from "../result.pure.ts"
+import { defineRequest, type Request } from "./request.pure.ts"
 
 /**
  * Several requests run concurrently as one step. Item `i` of step `p` is keyed with path `${p}.${i}`

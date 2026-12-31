@@ -1,5 +1,5 @@
-import { ContinueAsNew, Patched } from "./framework.ts"
-import type { Request } from "./request.ts"
+import { ContinueAsNew, Patched } from "./framework.pure.ts"
+import type { Request } from "./request.pure.ts"
 
 /**
  * Ends this run and starts a fresh run of the same workflow id with an empty history and `input`. Use it to

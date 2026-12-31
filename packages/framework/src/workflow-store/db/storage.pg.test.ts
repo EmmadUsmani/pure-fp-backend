@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { and, eq } from "drizzle-orm"
 import { describe, expect, it } from "vitest"
-import { ok, type HistoryEntry } from "../../core/index.ts"
+import { ok, type HistoryEntry } from "../../core/index.pure.ts"
 import { history, dbWorkflowStore, signals } from "./index.ts"
 import { query } from "../../db/index.ts"
 import { aesGcmCodec } from "../../runtime/index.ts"

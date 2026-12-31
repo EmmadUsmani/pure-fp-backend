@@ -1,6 +1,6 @@
 import { Tracer } from "effect"
 import { describe, expect, it } from "vitest"
-import { call, defineRequest, defineWorkflow, err, NewId, Now, ok, type Request } from "../core/index.ts"
+import { call, defineRequest, defineWorkflow, err, NewId, Now, ok, type Request } from "../core/index.pure.ts"
 import { combineHandlers, defaultPolicy, handler, runEphemeral, type HandlerContext } from "./index.ts"
 import { runEphemeralTraced } from "./runEphemeral.ts"
 

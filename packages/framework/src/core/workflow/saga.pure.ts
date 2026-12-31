@@ -1,7 +1,7 @@
-import type { Result } from "../result.ts"
-import { INITIAL_BACKOFF_MILLIS, nextBackoff, sleep } from "./combinators.ts"
-import { isCompensate, type Undo } from "./framework.ts"
-import type { Request } from "./request.ts"
+import type { Result } from "../result.pure.ts"
+import { INITIAL_BACKOFF_MILLIS, nextBackoff, sleep } from "./combinators.pure.ts"
+import { isCompensate, type Undo } from "./framework.pure.ts"
+import type { Request } from "./request.pure.ts"
 
 /** Re-runs one undo until it succeeds, sleeping with exponential backoff (1 s doubling, capped at 60 s) between attempts. */
 function* undoUntilSucceeds(undo: Undo, backoffMillis: number): Generator<Request, void, unknown> {

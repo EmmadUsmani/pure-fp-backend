@@ -1,4 +1,4 @@
-import type { History, HistoryEntry, Request, Result } from "../core/index.ts"
+import type { History, HistoryEntry, Request, Result } from "../core/index.pure.ts"
 
 export type InstanceStatus = "running" | "waiting" | "completed" | "failed"
 

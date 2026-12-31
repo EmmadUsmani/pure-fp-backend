@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { replay, type History, type Workflow } from "../core/index.ts"
+import { replay, type History, type Workflow } from "../core/index.pure.ts"
 import { workflowRegistry } from "../runtime/index.ts"
 
 /** A history recorded by an earlier deploy, with the workflow and input it was recorded from. */

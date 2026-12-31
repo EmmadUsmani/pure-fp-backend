@@ -1,4 +1,4 @@
-import { defineRequest } from "./request.ts"
+import { defineRequest } from "./request.pure.ts"
 
 /** The current time, recorded in the history so a replay sees the same value. */
 export const Now = defineRequest<void, never, { readonly epochMillis: number }>()("framework/Now")

@@ -50,7 +50,7 @@ describe("the public entry points (principle 9: effect is internal)", () => {
   })
 
   it("emits declaration files whose relative imports name .js files, as the published JavaScript does", () => {
-    const entry = path.join(outDirectory, "core", "index.d.ts")
+    const entry = path.join(outDirectory, "core", "index.pure.d.ts")
     const relative = reachableImports(entry).filter(({ specifier }) => specifier.startsWith("."))
     expect(relative.length).toBeGreaterThan(0)
     expect(relative.filter(({ specifier }) => !specifier.endsWith(".js"))).toEqual([])

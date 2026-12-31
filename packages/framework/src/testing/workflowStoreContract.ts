@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import * as fc from "fast-check"
 import { beforeEach, describe, expect, it } from "vitest"
-import { err, ok, type HistoryEntry } from "../core/index.ts"
+import { err, ok, type HistoryEntry } from "../core/index.pure.ts"
 import {
   aesGcmCodec,
   type PayloadCodec,

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import type { Workflow } from "../core/index.ts"
+import type { Workflow } from "../core/index.pure.ts"
 import type { InstanceSummary, WorkflowStore } from "../runtime/index.ts"
 import { localOrBearerToken, type Authorize } from "./authorize.ts"
 import { detailPage, listPage, messagePage } from "./pages.ts"

@@ -1,5 +1,5 @@
-import type { IdempotencyKey } from "../brand.ts"
-import type { Request } from "./request.ts"
+import type { IdempotencyKey } from "../brand.pure.ts"
+import type { Request } from "./request.pure.ts"
 
 /** One step of a workflow run: where it happened, what was asked and what came back. */
 export type HistoryEntry = {

@@ -1,8 +1,8 @@
-import { err, ok, type Result } from "../result.ts"
-import { awaitAny, type AwaitOptions } from "./combinators.ts"
-import { StartChild, type AwaitAnyTimeout } from "./framework.ts"
-import type { Request, Unavailable } from "./request.ts"
-import { call, type Workflow } from "./workflow.ts"
+import { err, ok, type Result } from "../result.pure.ts"
+import { awaitAny, type AwaitOptions } from "./combinators.pure.ts"
+import { StartChild, type AwaitAnyTimeout } from "./framework.pure.ts"
+import type { Request, Unavailable } from "./request.pure.ts"
+import { call, type Workflow } from "./workflow.pure.ts"
 
 declare const outputOf: unique symbol
 

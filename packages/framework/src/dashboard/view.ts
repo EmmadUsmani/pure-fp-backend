@@ -1,4 +1,4 @@
-import { assertNever, type History, type Workflow } from "../core/index.ts"
+import { assertNever, type History, type Workflow } from "../core/index.pure.ts"
 import type { InstanceStatus, InstanceSummary, Waiting, WorkflowInstance } from "../runtime/index.ts"
 import { compact, outcomeOf, type Verdict } from "../cli/format.ts"
 import { findWorkflow, replayAt, type Position } from "../cli/position.ts"

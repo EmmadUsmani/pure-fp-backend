@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { err, ok, type Result } from "../result.ts"
+import { err, ok, type Result } from "../result.pure.ts"
 import {
   AwaitAny,
   StartChild,
@@ -15,7 +15,7 @@ import {
   type Request,
   type Unavailable,
   type Workflow,
-} from "./index.ts"
+} from "./index.pure.ts"
 
 const doubler = defineWorkflow({ name: "doubler" }, function* (input: number) {
   yield* []

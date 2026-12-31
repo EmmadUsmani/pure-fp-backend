@@ -1,20 +1,22 @@
 # 6. The build enforces purity
 
-Replay, model checking and fakes all depend on workflows being deterministic and `core/` being free of effects. TypeScript cannot express either rule, so the repo enforces them with tools that fail the build.
+Replay, model checking and fakes all depend on workflows being deterministic and the pure code being free of effects. TypeScript cannot express either rule, so the repo enforces them with tools that fail the build.
 
 ## What is enforced
 
 `pnpm check` runs typecheck, lint, dependency rules, tests and the models. CI runs the same steps ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). The purity rules are in two files.
 
-### `core/` imports nothing outside `core/`
+Purity is marked by the file name. A file ending in `.pure.ts` is pure code, and every import carries its extension, so each import line shows whether its target is pure. The framework marks its pure files this way. The example app's `core/` folder does not use the suffix yet, so the config also names it.
 
-[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has two purity rules. `framework-core-is-pure`: a file under the framework package's `src/core/` may import only other files under it. `app-core-is-pure`: a file under the app's `core/` may import only other files under `core/` and the framework's pure entry point (`@pure-fp-backend/framework`). No library, no `app/`, no `adapters/`. `core/` also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
+### A `.pure.ts` file imports only `.pure.ts` files
 
-The layering that follows: `core/` is the vocabulary (types, decisions, workflows, `replay`), `app/` is the interpreter and the services, `adapters/` implements ports. Dependencies point inward.
+[`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs) has two purity rules. `pure-files-import-only-pure-files`: a `.pure.ts` file may import only other `.pure.ts` files, the framework's pure entry point (`@pure-fp-backend/framework`) among them. No library and no Node built-in. `app-core-is-pure`: a file under the app's `core/` may import only other files under `core/` and that entry point. No library, no `app/`, no `adapters/`. Pure code also may not have import cycles (`no-circular` applies everywhere). Run it with `pnpm check:deps`.
 
-### Lint rules for `core/**/*.ts`
+The layering that follows: the pure code is the vocabulary (types, decisions, workflows, `replay`), `app/` is the interpreter and the services, `adapters/` implements ports. Dependencies point inward.
 
-[`eslint.config.js`](../../eslint.config.js) applies these to everything under `core/` and the framework's `src/core/`. The rules live in the framework's lint preset ([`purityRules`](../../packages/framework/src/eslint.ts), exported as `@pure-fp-backend/framework/eslint`), so another project can apply them to its own core:
+### Lint rules for pure code
+
+[`eslint.config.js`](../../eslint.config.js) applies these to every `.pure.ts` file and to the app's `core/`. The rules live in the framework's lint preset ([`purityRules`](../../packages/framework/src/eslint.ts), exported as `@pure-fp-backend/framework/eslint`), which covers `**/*.pure.ts` by default, so another project can apply them to its own code:
 
 | Rule | Bans | Why |
 |---|---|---|
@@ -24,9 +26,13 @@ The layering that follows: `core/` is the vocabulary (types, decisions, workflow
 | `functional/immutable-data` | mutation of objects and arrays | a pure function does not change its arguments |
 | `functional/no-let` | `let` | no reassignable locals |
 
-Two narrow exceptions are written into the config. [`packages/framework/src/core/assertNever.ts`](../../packages/framework/src/core/assertNever.ts) may `throw`, because it marks code that must be unreachable after an exhaustive `switch`. And `packages/framework/src/core/workflow/replay*.ts` may use `let`, because `replay` is a loop over a generator and a local counter is the clear way to write it ([generator purity](../concepts/generator-purity.md)).
+Two narrow exceptions are written into the config. [`packages/framework/src/core/assertNever.pure.ts`](../../packages/framework/src/core/assertNever.pure.ts) may `throw`, because it marks code that must be unreachable after an exhaustive `switch`. And `packages/framework/src/core/workflow/replay*.pure.ts` may use `let`, because `replay` is a loop over a generator and a local counter is the clear way to write it ([generator purity](../concepts/generator-purity.md)).
 
-The error message on each rule names the fix: *"core/ must be deterministic: `Date.now` reads the clock. Yield a `Now` request instead."*
+The error message on each rule names the fix: *"Pure code must be deterministic: `new Date()` reads the clock. Yield a `Now` request instead."*
+
+### Workflows and requests are defined in pure files
+
+The rules above only see files that carry the suffix, so a forgotten suffix would let a workflow skip them. The preset has one rule of its own for that, `pure-fp-backend/define-in-pure-files`: calling `defineWorkflow` or `defineRequest` in a file that does not end in `.pure.ts` is an error. Tests (`*.test.ts`) and test helpers (`*.fixtures.ts`) are exempt, because they define throwaway workflows inline. Turn it on with `defineInPureFiles({ files })`. It matches the two names, so a renamed import gets past it. The repo applies it to `packages/`; the app joins when its workflows move to `.pure.ts` files.
 
 ### Types
 
@@ -43,14 +49,14 @@ const now = yield* durably(() => call(Now.make()))   // checkout's payment deadl
 
 [`builtinHandlers`](../../packages/framework/src/runtime/builtins.ts) answers them live: `Now` reads the clock, and `NewId` derives a UUID-shaped id from the step's idempotency key, so a retried run with the same workflow id generates the same ids. The durable runtime answers `Now` from its own clock, which the simulation drives.
 
-The rules apply to `core/` only. `app/` and `adapters/` legitimately use clocks, randomness and I/O: they are the interpreter and the edge.
+The rules apply to pure code only. `app/` and `adapters/` legitimately use clocks, randomness and I/O: they are the interpreter and the edge.
 
 ## What this does not catch
 
 The lint rules are a net, not a proof. They ban the obvious doors. They do not catch:
 
-- A workflow reading a module-level variable that something else mutates, or a closure over mutable state. `functional/immutable-data` helps within `core/`, not across it.
-- A third-party function that reads the clock. `core/` cannot import any, which is the point of the dependency rule.
+- A workflow reading a module-level variable that something else mutates, or a closure over mutable state. `functional/immutable-data` helps within pure code, not across it.
+- A third-party function that reads the clock. Pure code cannot import any, which is the point of the dependency rule.
 - A new nondeterministic global the list has not heard of. The list is explicit, not inferred.
 - Non-determinism that is not about effects at all: a workflow whose requests depend on iteration order of an object, say. The replay check catches that when it happens ([replay](../concepts/replay.md)).
 
@@ -58,10 +64,10 @@ TypeScript has no way to mark a function pure, so this is convention plus toolin
 
 ## Seeing a rule fire
 
-Add `const t = Date.now()` to any file under `core/` and run `pnpm lint`. ESLint reports `Date.now` as restricted and prints the rule's message: *core/ must be deterministic: `Date.now` is nondeterministic or performs I/O. Yield a request instead.*
+Add `const t = Date.now()` to any `.pure.ts` file and run `pnpm lint`. ESLint reports `Date.now` as restricted and prints the rule's message: *Pure code must be deterministic: `Date.now` is nondeterministic or performs I/O. Yield a request instead.*
 
 ## In the code
 
 - [`eslint.config.js`](../../eslint.config.js), [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), [`tsconfig.json`](../../tsconfig.json)
-- [`packages/framework/src/core/result.ts`](../../packages/framework/src/core/result.ts), [`packages/framework/src/core/assertNever.ts`](../../packages/framework/src/core/assertNever.ts), [`core/brand.ts`](../../core/brand.ts)
+- [`packages/framework/src/core/result.pure.ts`](../../packages/framework/src/core/result.pure.ts), [`packages/framework/src/core/assertNever.pure.ts`](../../packages/framework/src/core/assertNever.pure.ts), [`core/brand.ts`](../../core/brand.ts)
 - Next: [7. A ladder of verification](7-verification-ladder.md).

@@ -1,6 +1,6 @@
 import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { err, ok, type Result } from "../result.ts"
+import { err, ok, type Result } from "../result.pure.ts"
 import {
   All,
   Compensate,
@@ -15,7 +15,7 @@ import {
   withCompensation,
   type Request,
   type Unavailable,
-} from "./index.ts"
+} from "./index.pure.ts"
 import { Step, answering, labelOf } from "./workflow.fixtures.ts"
 
 const step = (label: string): Request => Step.make({ label })

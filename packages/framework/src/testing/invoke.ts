@@ -1,4 +1,4 @@
-import { stepKey, type RequestDefinition } from "../core/index.ts"
+import { stepKey, type RequestDefinition } from "../core/index.pure.ts"
 import type { Handler, Handlers } from "../runtime/index.ts"
 
 /**

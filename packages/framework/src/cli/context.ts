@@ -1,4 +1,4 @@
-import type { Workflow } from "../core/index.ts"
+import type { Workflow } from "../core/index.pure.ts"
 import type { WorkflowStore } from "../runtime/index.ts"
 
 /** What a command needs: the store to read, the code to replay against and where to print. */

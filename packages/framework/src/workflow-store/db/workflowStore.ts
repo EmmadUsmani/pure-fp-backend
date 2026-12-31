@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
-import { err, ok, type HistoryEntry, type Request } from "../../core/index.ts"
+import { err, ok, type HistoryEntry, type Request } from "../../core/index.pure.ts"
 import {
   identityCodec,
   type InstancePage,

@@ -1,4 +1,4 @@
-import type { Result } from "../result.ts"
+import type { Result } from "../result.pure.ts"
 
 declare const resolvesTo: unique symbol
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { NewId, Now, ok } from "../core/index.ts"
+import { NewId, Now, ok } from "../core/index.pure.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 
 /** A UUID-shaped (version 8) id derived from `key`, so the same step key always yields the same id. */

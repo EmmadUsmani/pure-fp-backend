@@ -16,7 +16,7 @@ import {
   type Result,
   type Unavailable,
   type Workflow,
-} from "../core/index.ts"
+} from "../core/index.pure.ts"
 import { builtinHandlers } from "./builtins.ts"
 import { combineHandlers, handler, type Handlers } from "./handler.ts"
 import { interpretDurable } from "./interpret.ts"

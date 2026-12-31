@@ -1,4 +1,4 @@
-import type { Workflow } from "../core/index.ts"
+import type { Workflow } from "../core/index.pure.ts"
 import type { StandardSchemaV1Props } from "../http/index.ts"
 import { runEphemeral, type RuntimeOptions } from "../runtime/index.ts"
 

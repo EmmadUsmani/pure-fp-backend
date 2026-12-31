@@ -1,5 +1,5 @@
-import { err, ok, type Result } from "../result.ts"
-import { Now } from "./builtins.ts"
+import { err, ok, type Result } from "../result.pure.ts"
+import { Now } from "./builtins.pure.ts"
 import {
   All,
   AwaitAny,
@@ -8,9 +8,9 @@ import {
   SleepUntil,
   type AwaitAnyTimeout,
   type Undo,
-} from "./framework.ts"
-import type { Outcome, Request, Unavailable, ValueOf } from "./request.ts"
-import { call } from "./workflow.ts"
+} from "./framework.pure.ts"
+import type { Outcome, Request, Unavailable, ValueOf } from "./request.pure.ts"
+import { call } from "./workflow.pure.ts"
 
 /** A sub-workflow: a generator that yields requests and returns its result. */
 export type Branch<A = unknown> = Generator<Request, A, unknown>

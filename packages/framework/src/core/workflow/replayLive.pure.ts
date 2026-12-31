@@ -1,9 +1,9 @@
-import { deepEqual } from "./equal.ts"
-import { Patched } from "./framework.ts"
-import type { History } from "./history.ts"
-import type { Request } from "./request.ts"
-import type { Replayed } from "./replay.ts"
-import type { Workflow } from "./workflow.ts"
+import { deepEqual } from "./equal.pure.ts"
+import { Patched } from "./framework.pure.ts"
+import type { History } from "./history.pure.ts"
+import type { Request } from "./request.pure.ts"
+import type { Replayed } from "./replay.pure.ts"
+import type { Workflow } from "./workflow.pure.ts"
 
 /** Where a workflow stands after a replay or a step, with the generator still running at that point. */
 export type Live<O> = {
